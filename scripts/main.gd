@@ -699,16 +699,25 @@ func responsive_layout() -> void:
 	if not menu:return
 	var logical:=Vector2(get_window().content_scale_size)
 	var compact:=aspect<1.6
+	var screen_height:=float(actual.y)
+	if OS.has_feature("web"):screen_height=float(JavaScriptBridge.eval("document.getElementById('canvas').getBoundingClientRect().height"))
+	var touch_ratio:=maxf(1,logical.y/maxf(1,screen_height))
 	menu.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
 	var hero_width:=minf(656,logical.y*.3*1.5)
 	var menu_y:=141+hero_width/1.5+28
 	menu.position=Vector2(24,menu_y) if compact else Vector2(logical.x/2+140,30)
 	menu.size=Vector2(logical.x-48,logical.y-menu_y-24) if compact else Vector2(460,660)
 	resize_menu_buttons(menu,compact)
+	fit_menu_scrolling(menu,touch_ratio)
 	if options:
 		options.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
-		options.position=Vector2((logical.x-650)/2,maxf(20,(logical.y-620)/2))
-		options.size=Vector2(650,minf(620,logical.y-40))
+		options.size=Vector2(minf(logical.x-32,maxf(650,560*touch_ratio)),minf(logical.y-32,maxf(620,560*touch_ratio)))
+		options.position=(logical-options.size)*.5
+		options.fit(touch_ratio)
+
+func fit_menu_scrolling(node:Node,ratio:float) -> void:
+	if node is ScrollContainer:node.scroll_deadzone=roundi(12*ratio)
+	for child in node.get_children():fit_menu_scrolling(child,ratio)
 
 func resize_menu_buttons(node:Node,compact:bool) -> void:
 	if node is Button:
@@ -726,6 +735,9 @@ func toggle_camera() -> void:
 
 func toggle_options() -> void:
 	camera_drag_button=0
+	if touch_controls:
+		touch_controls.release_inputs()
+		touch_controls.enabled=false
 	if options.visible:
 		options.hide()
 		get_tree().paused = options_was_paused

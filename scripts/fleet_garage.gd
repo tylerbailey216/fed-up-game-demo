@@ -49,6 +49,7 @@ func fit() -> void:
 	var screen_height:=float(get_window().size.y)
 	if OS.has_feature("web"):screen_height=float(JavaScriptBridge.eval("document.getElementById('canvas').getBoundingClientRect().height"))
 	var ratio:=size.y/maxf(1,screen_height)
+	game.fit_menu_scrolling(self,ratio)
 	var button_height:=maxf(52,44*ratio)
 	for action in actions:
 		action.custom_minimum_size.y=button_height
