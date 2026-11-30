@@ -121,7 +121,7 @@ func fit(ratio:float) -> void:
 	for state in ["tab_selected","tab_unselected","tab_hovered"]:
 		var style:=StyleBoxFlat.new();style.bg_color=Color("48265f") if state=="tab_selected" else Color("23172f")
 		style.border_color=Color("ffd044") if state=="tab_selected" else Color("9371a5");style.set_border_width_all(2)
-		style.content_margin_top=12*ratio;style.content_margin_bottom=12*ratio
+		style.content_margin_top=15*ratio;style.content_margin_bottom=15*ratio
 		style.content_margin_left=12*ratio;style.content_margin_right=12*ratio
 		bar.add_theme_stylebox_override(state,style)
 		tabs.add_theme_stylebox_override(state,style)
