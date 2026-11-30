@@ -83,7 +83,7 @@ func _ready() -> void:
 	if "--city-curb-return-test" in args or "--city-curb-return-capture" in args:location="city"
 	if "--scenery-test" in args:location="motorway"
 	if "--fleet-test" in args:location="arcade"
-	if "--incident-test" in args or "--incident" in args:location="arcade"
+	if "--incident-test" in args:location="arcade"
 	outerbelt=location=="motorway";arcade=location=="arcade" and not legacy_test
 	zen=not arcade and not legacy_test and (str(get_tree().get_meta("game_mode",""))=="zen" or not validation_run or "--zen" in args or "--zen-test" in args or "--zen-switch-test" in args or "--location-switch-test" in args)
 	if "--city-curb-return-test" in args or "--city-curb-return-capture" in args:zen=true

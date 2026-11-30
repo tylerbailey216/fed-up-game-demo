@@ -65,7 +65,9 @@ def save(message,preview=False):
     initial=source_id()
     run([GODOT,'--headless','--path','.', '--fixed-fps','60','--','--arcade-test'],env)
     run([GODOT,'--headless','--path','.', '--fixed-fps','60','--','--fleet-test'],env)
-    if preview:run([GODOT,'--headless','--path','.', '--fixed-fps','60','--','--incident-test'],env)
+    if preview:
+        run([GODOT,'--headless','--path','.', '--fixed-fps','60','--','--incident-test'],env)
+        run([GODOT,'--headless','--path','.', '--fixed-fps','60','--','--incident','--arcade-switch-test'],env)
     run([GODOT,'--headless','--path','.', '--fixed-fps','60','--','--curb-return-test'],env)
     run([GODOT,'--headless','--path','.', '--fixed-fps','60','--','--city-curb-return-test'],env)
     run([GODOT,'--headless','--path','.', '--fixed-fps','60','--','--scenery-test'],env)
