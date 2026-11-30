@@ -38,6 +38,28 @@ func _process(delta:float) -> void:
 	var confirm:Rect2=game.garage.confirm.get_global_rect()
 	var state:Dictionary={"garage":game.garage.visible,"vehicle":game.vehicle_id,"driving":game.driving,"deliveries":game.fleet.deliveries,"cards":cards,"confirm":[confirm.get_center().x,confirm.get_center().y],"disabled":game.garage.confirm.disabled,"viewport":[game.garage.size.x,game.garage.size.y],"y":game.van.position.y,"flight":game.flight.enabled,"wheels":game.vehicle_visuals.wheels.size()}
 	state.legs=game.vehicle_visuals.turkey_legs.size()
+	state.menu=game.menu.visible
+	state.options=game.options.visible
+	state.tab=game.options.tabs.current_tab
+	state.buttons=[]
+	menu_controls(game.menu,state.buttons)
+	menu_controls(game.options,state.buttons)
+	state.checks={}
+	for field in game.options.checks:state.checks[field]=game.dashboard.get(field)
+	state.volume=game.master_volume
+	state.muted=game.options.mute_toggle.button_pressed
+	state.headlights=game.van.headlights
+	state.tabs=[]
+	state.tab_sizes=[]
+	var tab_bar:TabBar=game.options.tabs.get_tab_bar()
+	for i in tab_bar.tab_count:
+		var bounds:Rect2=tab_bar.get_tab_rect(i);bounds.position+=tab_bar.global_position
+		state.tabs.append([bounds.get_center().x,bounds.get_center().y])
+		state.tab_sizes.append([bounds.size.x,bounds.size.y])
+	state.touch_regions={}
+	for key in game.touch_controls.regions:
+		var point:Vector2=game.touch_controls.regions[key].get_center()*game.touch_controls.size.x/720
+		state.touch_regions[key]=[point.x,point.y]
 	state.reindeer=game.vehicle_visuals.reindeer_legs.size()/4
 	state.snow=is_instance_valid(game.sleigh_snow) and game.sleigh_snow.visible
 	state.bells=game.audio_manager.players.sleigh_bells.playing
@@ -55,3 +77,10 @@ func _process(delta:float) -> void:
 	if game.flight_button:
 		var button:Vector2=game.flight_button.get_global_rect().get_center();state.flight_button=[button.x,button.y]
 	JavaScriptBridge.eval("window.fedupFleet="+JSON.stringify(state))
+
+func menu_controls(node:Node,items:Array) -> void:
+	if node is Control and not node.is_visible_in_tree():return
+	if node is BaseButton or node is Slider or node is TabBar:
+		var rect:Rect2=node.get_global_rect()
+		items.append({"text":node.text if node is BaseButton else node.get_class(),"rect":[rect.position.x,rect.position.y,rect.size.x,rect.size.y],"pressed":node.button_pressed if node is BaseButton else false})
+	for child in node.get_children():menu_controls(child,items)
