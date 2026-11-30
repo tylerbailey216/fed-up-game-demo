@@ -950,7 +950,7 @@ func return_to_menu() -> void:
 	menu_art.show()
 	set_menu_camera()
 	menu_title.text = "TAKE YOUR TIME." if zen else "LET'S DRIVE."
-	start_button.text = "Resume drive"
+	start_button.text = "Resume drive" if has_started else ("Start Zen Drive" if zen else "Start Delivery Mayhem")
 	start_button.grab_focus()
 
 func reset_van() -> void:

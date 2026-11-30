@@ -82,5 +82,10 @@ func menu_controls(node:Node,items:Array) -> void:
 	if node is Control and not node.is_visible_in_tree():return
 	if node is BaseButton or node is Slider or node is TabBar:
 		var rect:Rect2=node.get_global_rect()
-		items.append({"text":node.text if node is BaseButton else node.get_class(),"rect":[rect.position.x,rect.position.y,rect.size.x,rect.size.y],"pressed":node.button_pressed if node is BaseButton else false})
+		var clip:Rect2=Rect2(Vector2.ZERO,game.get_viewport().get_visible_rect().size)
+		var ancestor:Node=node.get_parent()
+		while ancestor is Control:
+			if ancestor.clip_contents:clip=clip.intersection(ancestor.get_global_rect())
+			ancestor=ancestor.get_parent()
+		items.append({"text":node.text if node is BaseButton else node.get_class(),"rect":[rect.position.x,rect.position.y,rect.size.x,rect.size.y],"clip":[clip.position.x,clip.position.y,clip.size.x,clip.size.y],"pressed":node.button_pressed if node is BaseButton else false})
 	for child in node.get_children():menu_controls(child,items)
