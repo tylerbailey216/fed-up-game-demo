@@ -49,7 +49,7 @@ func world_point(point:Vector2) -> bool:
 	return point.y<h-Layout.deck_height(h) and Rect2(0,0,720,h).has_point(point)
 
 func _process(delta:float) -> void:
-	var active:bool=game.driving and not game.paused and not game.options.visible and not (game.cargo and game.cargo.complete) and (game.dashboard.compact_layout() or OS.has_feature("mobile") or "--touch" in OS.get_cmdline_user_args())
+	var active:bool=game.driving and not game.paused and not game.options.visible and (not (game.cargo and game.cargo.complete) or (game.incident and game.incident.recalling())) and game.van.active and (game.dashboard.compact_layout() or OS.has_feature("mobile") or "--touch" in OS.get_cmdline_user_args())
 	if enabled and not active:release_inputs()
 	enabled=active;visible=active
 	if active and not game.arcade and "camera" in fingers.values():

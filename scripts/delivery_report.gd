@@ -32,6 +32,7 @@ func _process(delta:float) -> void:
 	if not game.cargo.complete:
 		visible=false;was_open=false;report_age=0;animation_progress=0
 		return
+	if game.incident and game.incident.blocking_report():hide();was_open=false;return
 	var open:bool=game.driving and not game.paused and not game.options.visible
 	visible=open
 	# Main runs while paused; the report must freeze rather than restarting its

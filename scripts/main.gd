@@ -55,6 +55,7 @@ var flight_button:Button
 var sleigh_snow:MultiMeshInstance3D
 var automated_run:=false
 var has_started:=false
+var incident:Node3D
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -82,6 +83,7 @@ func _ready() -> void:
 	if "--city-curb-return-test" in args or "--city-curb-return-capture" in args:location="city"
 	if "--scenery-test" in args:location="motorway"
 	if "--fleet-test" in args:location="arcade"
+	if "--incident-test" in args or "--incident" in args:location="arcade"
 	outerbelt=location=="motorway";arcade=location=="arcade" and not legacy_test
 	zen=not arcade and not legacy_test and (str(get_tree().get_meta("game_mode",""))=="zen" or not validation_run or "--zen" in args or "--zen-test" in args or "--zen-switch-test" in args or "--location-switch-test" in args)
 	if "--city-curb-return-test" in args or "--city-curb-return-capture" in args:zen=true
@@ -173,6 +175,11 @@ func _ready() -> void:
 	add_child(audio_manager)
 	if arcade:
 		gameplay_feedback=preload("res://scripts/gameplay_feedback.gd").new();gameplay_feedback.game=self;add_child(gameplay_feedback)
+	if arcade and ("--incident" in args or "--incident-test" in args):
+		incident=preload("res://scripts/alien_incident.gd").new();incident.game=self;add_child(incident)
+	if "--incident-test" in args:
+		var tests:=preload("res://scripts/incident_tests.gd").new();add_child(tests)
+		await tests.run(self);return
 	if "--browser-controls-qa" in args and OS.has_feature("web"):
 		var fixture:Node=preload("res://scripts/arcade_browser_qa.gd").new() if arcade else (preload("res://scripts/zen_browser_qa.gd").new() if zen else preload("res://scripts/browser_controls_qa.gd").new());fixture.game=self;add_child(fixture)
 	if "--feedback-test" in args or "--feedback-capture" in args:
@@ -906,6 +913,8 @@ func request_start() -> void:
 	else:open_garage()
 
 func open_garage() -> void:
+	if incident and incident.state in ["call","recall","hatching","revealed"]:
+		van.notify_driver("FINISH THE RECALL BEFORE CHANGING VEHICLES");return
 	if has_started and cargo and not cargo.complete and not zen:
 		start_drive();van.notify_driver("FINISH THIS DELIVERY BEFORE CHANGING VEHICLES" if arcade else "CHOOSE YOUR NEXT VEHICLE BEFORE STARTING A NEW DRIVE")
 		return

@@ -32,12 +32,14 @@ func update_camera(delta:=0.0) -> void:
 	if not game.cargo:return
 	var walking:bool=game.cargo.on_foot
 	var subject:Node3D=game.cargo.actor if walking else game.van
+	var reveal:bool=game.incident and game.incident.state in ["hatching","revealed"]
+	if reveal:subject=game.incident.parcel
 	var camera:Camera3D=game.cargo.actor.camera if walking else game.van.camera
 	game.van.cockpit=false;game.van.camera_high=true
 	game.van.camera_orbit=0;game.van.camera_pitch=0;game.van.camera_zoom=1
 	game.cargo.actor.camera_angle=BEARING;game.cargo.actor.camera_pitch=0;game.cargo.actor.camera_zoom=1
 	var focus:Vector3=subject.global_position+Vector3.UP*(1.0 if walking else 1.6)
-	if not walking:focus+=game.van.global_basis*game.van.vehicle_center
+	if not walking and not reveal:focus+=game.van.global_basis*game.van.vehicle_center
 	# Smooth translation only. Transfers, teleports and preset changes snap once.
 	if not initialized or followed!=subject or delta<=0 or focus.distance_squared_to(focus_position)>400:
 		focus_position=focus;initialized=true;followed=subject
@@ -46,6 +48,7 @@ func update_camera(delta:=0.0) -> void:
 	var aspect:=viewport_size.x/maxf(1,viewport_size.y)
 	camera.fov=64;camera.keep_aspect=Camera3D.KEEP_HEIGHT
 	var distance:float=(24.0 if walking else 32.0)*(1.28 if preset==1 else 1.0)
+	if reveal:distance=12
 	# Preserve useful horizontal room on narrow phones without stretching art.
 	if aspect<.8:distance*=1.18
 	var offset:=Basis(Vector3.UP,BEARING)*Vector3(0,sin(ELEVATION),cos(ELEVATION))*distance
@@ -61,7 +64,7 @@ func update_camera(delta:=0.0) -> void:
 	if not camera.is_current():camera.make_current()
 	game.highway.update_cutaways(camera,focus,walking,delta)
 	# The parked truck stays solid. Hide its drawing only when it covers the worker.
-	var truck_covers_worker:=false
+	var truck_covers_worker:=reveal
 	if walking:
 		var from:=camera.global_position
 		# Oriented truck bounds: transform the sight line into its local space.
@@ -71,4 +74,4 @@ func update_camera(delta:=0.0) -> void:
 		if game.highway.segment_covers(from,to,game.van.vehicle_center+Vector3(-half.x,-.1,-half.z),game.van.vehicle_center+Vector3(half.x,game.van.vehicle_bounds.y+.8,half.z)):
 			truck_covers_worker=true
 	game.van.body.visible=not truck_covers_worker
-	truck_outline.visible=truck_covers_worker
+	truck_outline.visible=truck_covers_worker and not reveal

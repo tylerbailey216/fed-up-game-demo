@@ -1,0 +1,45 @@
+extends Control
+## Branded radio-call panels. Hidden entirely during the drive-back objective.
+const FACE=preload("res://assets/fonts/BarlowCondensed-Bold.ttf")
+const LOGO=preload("res://assets/fonts/Bangers-Regular.ttf")
+const INK=preload("res://scripts/dashboard_ink.gd")
+var story:Node
+var card:PanelContainer
+var heading:Label
+var message:Label
+var next:Button
+var skip_button:Button
+
+func _ready() -> void:
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT);mouse_filter=Control.MOUSE_FILTER_IGNORE
+	card=PanelContainer.new();add_child(card)
+	var style:=StyleBoxFlat.new();style.bg_color=Color("201b30");style.border_color=Color("ffd044");style.set_border_width_all(3);style.set_corner_radius_all(16);style.set_content_margin_all(14);card.add_theme_stylebox_override("panel",style)
+	var column:=VBoxContainer.new();column.add_theme_constant_override("separation",10);card.add_child(column)
+	heading=Label.new();heading.add_theme_font_override("font",LOGO);heading.modulate=Color("ffd044");column.add_child(heading)
+	heading.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	message=Label.new();message.add_theme_font_override("font",FACE);message.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;message.modulate=Color("f3ebd8");column.add_child(message)
+	var row:=HBoxContainer.new();row.add_theme_constant_override("separation",10);column.add_child(row)
+	next=Button.new();next.size_flags_horizontal=Control.SIZE_EXPAND_FILL;next.text="NEXT";next.pressed.connect(story.advance);row.add_child(next)
+	skip_button=Button.new();skip_button.text="SKIP CALL";skip_button.size_flags_horizontal=Control.SIZE_EXPAND_FILL;skip_button.pressed.connect(story.skip);row.add_child(skip_button)
+	for button in [next,skip_button]:button.theme=story.game.menu.theme;button.add_theme_font_override("font",LOGO)
+	hide()
+
+func _process(_delta:float) -> void:
+	if not visible:return
+	var viewport_size:=get_viewport_rect().size;size=viewport_size
+	var css_height:=float(get_window().size.y)
+	if OS.has_feature("web"):css_height=float(JavaScriptBridge.eval("document.getElementById('canvas').getBoundingClientRect().height"))
+	var ratio:=viewport_size.y/maxf(1,css_height)
+	var width:=minf(800,viewport_size.x-32)
+	card.size.x=width;message.custom_minimum_size.x=width-32
+	heading.add_theme_font_size_override("font_size",roundi(23*ratio));message.add_theme_font_size_override("font_size",roundi(18*ratio))
+	for button in [next,skip_button]:button.custom_minimum_size.y=maxf(48,44*ratio);button.add_theme_font_size_override("font_size",roundi(18*ratio))
+	if story.state=="call":
+		heading.text="URGENT CALL / "+story.LINES[story.line][0]+" / %d OF %d" % [story.line+1,story.LINES.size()]
+		message.text=story.LINES[story.line][1];next.text="ACCEPT RECALL" if story.line==story.LINES.size()-1 else "NEXT"
+	else:
+		heading.text="SPECIAL DELIVERY / TOO LATE!" if story.state=="hatching" else "ALIEN EGG INCIDENT / REVEAL COMPLETE"
+		message.text="That was definitely not packing foam..." if story.state=="hatching" else "The hatchling's location is marked. Phase 1 ends here. Giant growth and the three-strike encounter are the next milestone."
+		next.text="BACK TO DISPATCH"
+	next.visible=story.state!="hatching";skip_button.visible=story.state=="call"
+	card.size.y=0;card.position=Vector2((viewport_size.x-width)*.5,viewport_size.y-card.get_combined_minimum_size().y-20)

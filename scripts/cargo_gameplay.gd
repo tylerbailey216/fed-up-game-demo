@@ -145,6 +145,7 @@ func damage_hit(level:float) -> void:
 func next_stage() -> void:
 	if zen_drive:return
 	if not complete:return
+	if game.incident:game.incident.reset()
 	for item in packages:
 		if is_instance_valid(item.body):item.body.queue_free()
 	packages.clear();carrying={};actor.held.hide();actor.set_enabled(false)
@@ -165,7 +166,7 @@ func next_stage() -> void:
 	else:game.van.notify_driver("STAGE %d / %s / %d PACKAGES" % [stage_index+1,stages[stage_index].name,quota])
 
 func can_enter_truck() -> bool:
-	return on_foot and not complete and not game.van.wrecked and actor.position.distance_to(game.van.position)<=5
+	return on_foot and (not complete or (game.incident and game.incident.recalling())) and not game.van.wrecked and actor.position.distance_to(game.van.position)<=5
 
 func entry_instruction(touch:=false) -> String:
 	if not on_foot:return ""
@@ -214,7 +215,7 @@ func toggle_foot() -> void:
 	game.van.notify_driver("ON FOOT - WASD move / Shift run / X enter truck")
 
 func interact() -> void:
-	if not complete:toggle_foot()
+	if not complete or (game.incident and game.incident.recalling()):toggle_foot()
 
 func secure_package(item:Dictionary,target:String) -> void:
 	if item.state!="returning":return
@@ -316,6 +317,7 @@ func _physics_process(delta:float) -> void:
 	update_checkpoint(delta)
 
 func objective() -> String:
+	if game.incident and not game.incident.objective().is_empty():return game.incident.objective()
 	if zen_drive:return zen_drive.objective()
 	if complete:return "DEMO COMPLETE / ALL %d DELIVERED" % quota
 	if on_foot and not game.van.wrecked:return entry_instruction()

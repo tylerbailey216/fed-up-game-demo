@@ -1,0 +1,103 @@
+extends Node3D
+## Opt-in Phase 1 narrative inside Delivery Mayhem. Combat is not enabled.
+var game:Node
+var state:="delivery"
+var line:=0
+var clock:=0.0
+var completion_age:=0.0
+var report_dismissed:=false
+var target:=Vector3(0,.05,0)
+var parcel:Node3D
+var marker:Label3D
+var panel:Control
+var recalled_job:=""
+const LINES=[
+	["DISPATCH","Outstanding work! Every package accounted for. Just one minor issue."],
+	["DRIVER","What kind of issue?"],
+	["DISPATCH","One parcel wasn't meant to be delivered. It contains an alien egg. Rapid growth. Very unstable."],
+	["DRIVER","You sent me out with WHAT?!"],
+	["DISPATCH","We're reviewing who authorized it. Meanwhile, go back to Public Lane and bring that parcel in."],
+	["DRIVER","And if it's already hatched?"],
+	["DISPATCH","Then we're going to need a bigger truck. RECALL ORDER: Public Lane / Cross Town."]]
+
+func _ready() -> void:
+	process_mode=Node.PROCESS_MODE_PAUSABLE
+	parcel=preload("res://scripts/alien_parcel.gd").new();add_child(parcel);parcel.position=target;parcel.rotation.y=PI;parcel.hide()
+	marker=Label3D.new();marker.font=preload("res://assets/fonts/Bangers-Regular.ttf");marker.text="! RECALL / ALIEN PARCEL\nSTOP HERE";marker.position=target+Vector3.UP*4;marker.font_size=56;marker.pixel_size=.022;marker.modulate=Color("ffd044");marker.outline_size=12;marker.billboard=BaseMaterial3D.BILLBOARD_ENABLED;add_child(marker);marker.hide()
+	panel=preload("res://scripts/incident_panel.gd").new();panel.story=self;game.hud.add_child(panel)
+
+func blocking_report() -> bool:
+	return state not in ["delivery","report"] or report_dismissed
+
+func _process(delta:float) -> void:
+	if not game.driving or game.paused or game.options.visible:panel.hide();return
+	if state=="delivery" and not game.cargo.complete:completion_age=0
+	if state=="delivery" and game.cargo.complete:
+		completion_age+=delta
+		if completion_age>=1.4:begin_call()
+	elif state=="recall":
+		if not game.cargo.on_foot and not game.van.wrecked and not game.flight.enabled and not game.flight.landing and game.van.position.distance_to(target)<7 and absf(game.van.speed)<1:
+			state="hatching";clock=0;marker.hide();lock_driver(true)
+	elif state=="hatching":
+		clock+=delta
+		parcel.set_stage(1 if clock<1.0 else (2 if clock<2.6 else 3))
+		parcel.hatchling.look_up=.45
+		if clock>=4.2:state="revealed";marker.text="ALIEN HATCHLING / LOCATION MARKED"
+	panel.visible=state in ["call","hatching","revealed"]
+	if panel.visible:game.dashboard.queue_redraw()
+	if OS.has_feature("web") and "--incident-qa" in OS.get_cmdline_user_args():publish_qa()
+
+func lock_driver(value:bool) -> void:
+	game.touch_controls.release_inputs();game.van.active=not value
+	if value:
+		game.van.speed=0;game.van.velocity=Vector3.ZERO;game.van.planar_velocity=Vector3.ZERO
+
+func begin_call() -> void:
+	if state!="delivery" or not game.cargo.complete:return
+	state="call";line=0;recalled_job=game.cargo.ledger.job_id;game.cargo.popup_time=0;lock_driver(true)
+
+func advance() -> void:
+	if state=="call":
+		line+=1
+		if line>=LINES.size():begin_recall()
+	elif state=="revealed":
+		state="report";report_dismissed=false;parcel.hide();marker.hide();game.cargo.checkpoint.show();lock_driver(false);game.van.delivery_complete=true
+
+func skip() -> void:
+	if state=="call":begin_recall()
+
+func begin_recall() -> void:
+	if state!="call":return
+	state="recall";report_dismissed=true;parcel.show();parcel.set_stage(0);marker.show()
+	game.cargo.checkpoint.hide()
+	game.van.delivery_complete=false;game.van.parking_brake=false;game.van.engine_on=true;lock_driver(false)
+	game.van.notify_driver("RECALL / PUBLIC LANE AT CROSS TOWN / FOLLOW GOLD MARKER")
+
+func reset() -> void:
+	state="delivery";line=0;clock=0;completion_age=0;report_dismissed=false;recalled_job=""
+	parcel.hide();parcel.set_stage(0);marker.hide();panel.hide();lock_driver(false)
+	game.cargo.checkpoint.show()
+	marker.text="! RECALL / ALIEN PARCEL\nSTOP HERE"
+
+func objective() -> String:
+	if state=="recall":return "RECALL / PUBLIC LANE / %d m / STOP AT GOLD MARKER" % roundi(game.cargo.player_position().distance_to(target))
+	if state=="call":return "URGENT DISPATCH CALL / ALIEN EGG INCIDENT"
+	if state=="hatching":return "TOO LATE / ALIEN EGG HATCHING"
+	if state=="revealed":return "ALIEN LOCATION MARKED / PHASE 1 PREVIEW COMPLETE"
+	return ""
+
+func recalling() -> bool:
+	return state=="recall"
+
+func publish_qa() -> void:
+	var command:String=str(JavaScriptBridge.eval("window.fedupIncidentCommand || ''"));JavaScriptBridge.eval("window.fedupIncidentCommand=''")
+	if command=="finish_delivery":
+		game.van.position=game.cargo.checkpoint_position+Vector3.UP*.1;game.van.speed=0;game.van.planar_velocity=Vector3.ZERO;game.van.velocity=Vector3.ZERO
+		game.cargo.arcade_run.route_index=game.highway.route_points.size();game.cargo.update_checkpoint(1.3)
+	if command=="arrive":game.van.position=target+Vector3(0,.1,5);game.van.speed=0
+	if command=="quiet":
+		game.traffic.set_physics_process(false);game.city_life.set_physics_process(false)
+		for car in game.traffic.cars:car.freeze=true;car.collision_layer=0;car.collision_mask=0;car.set_physics_process(false)
+		for citizen in game.city_life.citizens:citizen.collision_layer=0;citizen.collision_mask=0;citizen.set_physics_process(false)
+	var next:Vector2=panel.next.get_global_rect().get_center();var skip_at:Vector2=panel.skip_button.get_global_rect().get_center()
+	JavaScriptBridge.eval("window.fedupIncident="+JSON.stringify({"state":state,"line":line,"stage":parcel.stage,"active":game.van.active,"position":[game.van.position.x,game.van.position.z],"deliveries":game.fleet.deliveries,"quota":game.cargo.quota,"next":[next.x,next.y],"skip":[skip_at.x,skip_at.y],"viewport":[panel.size.x,panel.size.y],"panel":[panel.card.position.x,panel.card.position.y,panel.card.size.x,panel.card.size.y]}))

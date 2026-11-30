@@ -173,13 +173,17 @@ func _draw() -> void:
 	draw_package_guide()
 
 func draw_package_guide() -> void:
-	if not cargo or cargo.complete:return
+	if not cargo:return
+	var recall:bool=cargo.game.incident and cargo.game.incident.recalling()
+	if cargo.complete and not recall:return
 	if zen_mode() and not cargo.on_foot:return
 	var camera:Camera3D=cargo.actor.camera if cargo.on_foot else vehicle.camera
 	var target:=Vector3.ZERO
 	var label:=""
 	var tone:=GOLD
-	if cargo.on_foot:
+	if recall and not cargo.on_foot:
+		target=cargo.game.incident.target+Vector3.UP;label="RECALL / ALIEN PARCEL"
+	elif cargo.on_foot:
 		var item:Dictionary=cargo.safety.nearest()
 		if not item.is_empty():
 			target=item.body.global_position+Vector3.UP*.9
@@ -283,6 +287,9 @@ func draw_packages(rect:Rect2) -> void:
 			draw_circle(point,6,CYAN);draw_circle(point,3,INK)
 		return
 	if vehicle.location_world.has_method("map_point"):
+		if cargo.game.incident and cargo.game.incident.recalling():
+			var recall_at:Vector2=vehicle.location_world.map_point(cargo.game.incident.target,rect)
+			draw_circle(recall_at,7,GOLD);draw_circle(recall_at,3,INK);return
 		if cargo.arcade_run and not cargo.arcade_run.route_finished():
 			var next:Vector2=vehicle.location_world.map_point(cargo.arcade_run.target(),rect)
 			draw_circle(next,6,Color("c995ff"));draw_circle(next,3,INK)

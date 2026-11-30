@@ -54,7 +54,10 @@ def verify_deployment(commit,identity):
         time.sleep(10)
     raise RuntimeError('Timed out waiting for the matching Pages deployment')
 
-def save(message):
+def save(message,preview=False):
+    branch=run(GIT+['branch','--show-current'])
+    if not preview and branch!='main':raise RuntimeError('Feature branch: use --preview; public release requires main')
+    if preview and branch=='main':raise RuntimeError('Preview saves require a separate feature branch')
     initial=source_id();write_status('validating',state_id=initial)
     env=os.environ.copy();env['APPDATA']=str(ROOT/'tools/userdata');env['LOCALAPPDATA']=str(ROOT/'tools/localdata')
     run(['python','tools/build_traffic_shaders.py'])
@@ -62,6 +65,7 @@ def save(message):
     initial=source_id()
     run([GODOT,'--headless','--path','.', '--fixed-fps','60','--','--arcade-test'],env)
     run([GODOT,'--headless','--path','.', '--fixed-fps','60','--','--fleet-test'],env)
+    if preview:run([GODOT,'--headless','--path','.', '--fixed-fps','60','--','--incident-test'],env)
     run([GODOT,'--headless','--path','.', '--fixed-fps','60','--','--curb-return-test'],env)
     run([GODOT,'--headless','--path','.', '--fixed-fps','60','--','--city-curb-return-test'],env)
     run([GODOT,'--headless','--path','.', '--fixed-fps','60','--','--scenery-test'],env)
@@ -81,15 +85,19 @@ def save(message):
     stamp={'state_id':initial,'saved_at':datetime.datetime.now(datetime.timezone.utc).isoformat()}
     path=ROOT/'data/build_version.json'
     if not path.exists() or json.loads(path.read_text()).get('state_id')!=initial:path.write_text(json.dumps(stamp,indent=2))
-    run(GIT+['add','.gitignore','.github','AGENTS.md','assets','data','scenes','scripts','tools','web','export_presets.cfg','project.godot','README.md','docs','Launch Demo.cmd','Launch Zen Drive.cmd','Launch Independence.cmd','Open Editor.cmd'])
+    run(GIT+['add','.gitignore','.github','AGENTS.md','assets','data','scenes','scripts','tools','web','export_presets.cfg','project.godot','README.md','docs','Launch Demo.cmd','Launch Zen Drive.cmd','Launch Independence.cmd','Launch Alien Incident Preview.cmd','Open Editor.cmd'])
     if run(GIT+['diff','--cached','--name-only']):run(GIT+['commit','-m',message])
     commit=run(GIT+['rev-parse','HEAD'])
     write_status('exporting',state_id=initial,commit=commit)
     (ROOT/'build/web').mkdir(parents=True,exist_ok=True)
     run([GODOT,'--headless','--path','.', '--export-release','Web','build/web/index.html'],env)
     run(['python','tools/package_web.py'])
-    run(['python','tools/sync_external.py'])
+    run(['python','tools/sync_external.py']+(['--preview'] if preview else []))
     if source_id()!=initial:raise RuntimeError('Source changed before upload; waiting for next saved state')
+    if preview:
+        run(GIT+['-c','credential.helper=','-c','credential.helper='+HELPER,'push','-u','origin',branch])
+        write_status('preview_mirrored',state_id=initial,commit=commit,branch=branch,external='D:/FedUp Driver/previews/alien-egg-incident',public_demo_unchanged=True)
+        return initial
     run(GIT+['-c','credential.helper=','-c','credential.helper='+HELPER,'push','-u','origin','main'])
     write_status('deploying',state_id=initial,commit=commit)
     live=verify_deployment(commit,initial)
@@ -97,15 +105,17 @@ def save(message):
     return initial
 
 if __name__=='__main__':
-    parser=argparse.ArgumentParser();parser.add_argument('--watch',action='store_true');parser.add_argument('--message',default='Save verified FedUp Driver project state');args=parser.parse_args()
+    parser=argparse.ArgumentParser();parser.add_argument('--watch',action='store_true');parser.add_argument('--preview',action='store_true');parser.add_argument('--message',default='Save verified FedUp Driver project state');args=parser.parse_args()
+    if args.preview:STATUS=ROOT/'docs/preview-state-status.json'
     if not args.watch:
-        try:save(args.message)
+        try:save(args.message,args.preview)
         except Exception as error:write_status('error',error=str(error));raise
     else:
         last=source_id();saved=json.loads((ROOT/'data/build_version.json').read_text()).get('state_id') if (ROOT/'data/build_version.json').exists() else None
         changed_at=time.monotonic()
         while True:
             try:
+                if run(GIT+['branch','--show-current'])!='main':time.sleep(3);continue
                 current=source_id()
                 if current!=last:last=current;changed_at=time.monotonic()
                 if current!=saved and time.monotonic()-changed_at>=20:
