@@ -39,7 +39,7 @@ func _process(_delta:float) -> void:
 		message.text=story.LINES[story.line][1];next.text="ACCEPT RECALL" if story.line==story.LINES.size()-1 else "NEXT"
 	else:
 		heading.text="SPECIAL DELIVERY / TOO LATE!" if story.state=="hatching" else "ALIEN EGG INCIDENT / REVEAL COMPLETE"
-		message.text="That was definitely not packing foam..." if story.state=="hatching" else "The hatchling's location is marked. Phase 1 ends here. Giant growth and the three-strike encounter are the next milestone."
+		message.text="That was definitely not packing foam..." if story.state=="hatching" else "Dispatch has the hatchling's location. Your delivery is logged. Let's get you and that truck out of here!"
 		next.text="BACK TO DISPATCH"
 	next.visible=story.state!="hatching";skip_button.visible=story.state=="call"
 	card.size.y=0;card.position=Vector2((viewport_size.x-width)*.5,viewport_size.y-card.get_combined_minimum_size().y-20)

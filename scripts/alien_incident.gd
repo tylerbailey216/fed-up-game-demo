@@ -1,5 +1,5 @@
 extends Node3D
-## Opt-in Phase 1 narrative inside Delivery Mayhem. Combat is not enabled.
+## Delivery Mayhem's post-delivery alien incident. Combat is not enabled.
 var game:Node
 var state:="delivery"
 var line:=0
@@ -27,7 +27,7 @@ func _ready() -> void:
 	panel=preload("res://scripts/incident_panel.gd").new();panel.story=self;game.hud.add_child(panel)
 
 func blocking_report() -> bool:
-	return state not in ["delivery","report"] or report_dismissed
+	return state!="report" or report_dismissed
 
 func _process(delta:float) -> void:
 	if not game.driving or game.paused or game.options.visible:panel.hide();return
@@ -83,7 +83,7 @@ func objective() -> String:
 	if state=="recall":return "RECALL / PUBLIC LANE / %d m / STOP AT GOLD MARKER" % roundi(game.cargo.player_position().distance_to(target))
 	if state=="call":return "URGENT DISPATCH CALL / ALIEN EGG INCIDENT"
 	if state=="hatching":return "TOO LATE / ALIEN EGG HATCHING"
-	if state=="revealed":return "ALIEN LOCATION MARKED / PHASE 1 PREVIEW COMPLETE"
+	if state=="revealed":return "ALIEN LOCATION MARKED / REPORT TO DISPATCH"
 	return ""
 
 func recalling() -> bool:

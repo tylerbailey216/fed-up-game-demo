@@ -1,6 +1,6 @@
 # FedUp Driver — Cleveland browser demo
 
-Alien Egg Incident review branch: use **Launch Alien Incident Preview.cmd**, or browser `?story=alien-egg`, for the opt-in post-delivery call, recall and hatching sequence inside Delivery Mayhem. Boss combat is future work. [Preview scope, art and safe-save instructions](docs/ALIEN_INCIDENT_PHASE1.md). This branch does not replace the approved public demo.
+The Alien Egg Incident now continues **Delivery Mayhem automatically**: finish the delivery, answer dispatch, return to the recalled parcel and witness the hatching. It is part of the same arcade run, with no extra mode or special launch link. Boss combat remains future work. [Implemented sequence and artwork](docs/ALIEN_INCIDENT_PHASE1.md).
 
 After loading, choose a vehicle in the illustrated garage. The original truck and Thanksgiving **Gobble Express** turkey mount start unlocked; completed Delivery Mayhem deliveries unlock the semi at **1**, tank at **3**, and Santa sleigh at **5**. Locked rides show silhouettes and padlocks. The completion report includes **Vehicle Garage** alongside replay. Career progress saves on this device/browser; it does not sync between devices.
 

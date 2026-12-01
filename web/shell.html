@@ -44,7 +44,7 @@ if(new URLSearchParams(location.search).get('qa')==='arcade')config.args=['--','
 if(new URLSearchParams(location.search).get('qa')==='zen')config.args=['--','--browser-controls-qa','--zen'];
 if(new URLSearchParams(location.search).get('qa')==='fleet')config.args=['--','--fleet-qa'];
 if(new URLSearchParams(location.search).get('story')==='alien-egg'){config.args=config.args||[];if(!config.args.includes('--'))config.args.push('--');config.args.push('--incident');}
-if(new URLSearchParams(location.search).get('qa')==='incident')config.args=['--','--incident','--incident-qa','--fleet-qa'];
+if(new URLSearchParams(location.search).get('qa')==='incident')config.args=['--','--incident-qa','--fleet-qa'];
 const engine=new Engine(config);
 const missing=Engine.getMissingFeatures({threads:$GODOT_THREADS_ENABLED});
 const status=document.querySelector('#status'),track=document.querySelector('#track'),fill=document.querySelector('#fill'),percent=document.querySelector('#percent'),error=document.querySelector('#error');

@@ -1,4 +1,4 @@
-# Menu input audit — November 30
+# Menu input audit — November 30December 1 follow-up: the garage now explicitly returns to a stopped main-menustate instead of merely hiding itself. Its buttons read START ROUTE (START ZENDRIVE in Zen) and BACK TO MAIN MENU. The main Start Route action starts the loadedvehicle directly; it no longer silently reopens the garage. Mouse/touch testsexercise initial Start Route, Escape, and returning from a garage over live play.Alien Egg Incident now continues ordinary Delivery Mayhem after delivery; it isno longer separated from the public arcade build.The garage is visibly unavailable during an unfinished route/recall; its blockedaction never resumes gameplay. Resume Drive is the explicit continuation action.
 
 The shared menu controls use Godot's GUI mouse/touch emulation once, rather than a second custom touch activation path. Exact first taps on HUD switches and mute worked in the browser reproduction; this audit did not establish a universal double-activation bug.
 

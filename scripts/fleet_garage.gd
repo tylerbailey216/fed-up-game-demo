@@ -35,7 +35,7 @@ func _ready() -> void:
 	progress=Label.new();progress.modulate=Color("88d9da");progress.add_theme_font_size_override("font_size",20);container.add_child(progress)
 	departure_actions=BoxContainer.new();departure_actions.vertical=true;departure_actions.add_theme_constant_override("separation",12);container.add_child(departure_actions)
 	confirm=Button.new();confirm.custom_minimum_size.y=52;confirm.size_flags_horizontal=Control.SIZE_EXPAND_FILL;confirm.size_flags_stretch_ratio=2;confirm.pressed.connect(depart);departure_actions.add_child(confirm);actions.append(confirm)
-	var back_button:=Button.new();back_button.text="MAIN MENU";back_button.custom_minimum_size.y=42;back_button.size_flags_horizontal=Control.SIZE_EXPAND_FILL;back_button.pressed.connect(hide);departure_actions.add_child(back_button);actions.append(back_button)
+	var back_button:=Button.new();back_button.text="BACK TO MAIN MENU";back_button.custom_minimum_size.y=42;back_button.size_flags_horizontal=Control.SIZE_EXPAND_FILL;back_button.pressed.connect(back_to_menu);departure_actions.add_child(back_button);actions.append(back_button)
 	resized.connect(fit);inspect(game.fleet.selected);fit.call_deferred()
 	visibility_changed.connect(func():
 		if visible and is_inside_tree():fit.call_deferred())
@@ -79,9 +79,15 @@ func inspect(id:String) -> void:
 	detail.text=str(spec.description) if unlocked else "%s / UNLOCK AFTER %d COMPLETED DELIVERIES" % [spec.role,int(spec.deliveries)]
 	progress.text="CAREER DELIVERIES: %d / PROGRESS SAVED ON THIS DEVICE" % game.fleet.deliveries
 	if game.fleet.save_error!=OK:progress.text="CAREER DELIVERIES: %d / SAVE UNAVAILABLE THIS SESSION" % game.fleet.deliveries
-	confirm.text="DRIVE / "+str(spec.name) if unlocked else "LOCKED / %d MORE DELIVERIES" % maxi(0,int(spec.deliveries)-game.fleet.deliveries)
+	confirm.text=("START ROUTE / " if game.arcade else "START ZEN DRIVE / ")+str(spec.name) if unlocked else "LOCKED / %d MORE DELIVERIES" % maxi(0,int(spec.deliveries)-game.fleet.deliveries)
 	confirm.disabled=not unlocked
 	fit.call_deferred()
+
+func back_to_menu() -> void:
+	if departing:return
+	game.return_to_menu()
+	hide()
+	game.start_button.grab_focus()
 
 func depart() -> void:
 	if departing:return

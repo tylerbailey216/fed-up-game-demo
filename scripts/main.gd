@@ -10,6 +10,7 @@ var menu: PanelContainer
 var hud: Control
 var menu_title: Label
 var start_button: Button
+var garage_button:Button
 var driving := false
 var paused := false
 var dashboard: Control
@@ -175,7 +176,10 @@ func _ready() -> void:
 	add_child(audio_manager)
 	if arcade:
 		gameplay_feedback=preload("res://scripts/gameplay_feedback.gd").new();gameplay_feedback.game=self;add_child(gameplay_feedback)
-	if arcade and ("--incident" in args or "--incident-test" in args):
+	# The incident continues ordinary Mayhem. Legacy regression fixtures remain
+	# isolated; the incident QA fixture exercises the default player path.
+	var incident_enabled:bool=(not automated_run and (not "--fleet-qa" in args or "--incident-qa" in args)) or "--incident" in args or "--incident-test" in args
+	if arcade and incident_enabled:
 		incident=preload("res://scripts/alien_incident.gd").new();incident.game=self;add_child(incident)
 	if "--incident-test" in args:
 		var tests:=preload("res://scripts/incident_tests.gd").new();add_child(tests)
@@ -611,8 +615,8 @@ func build_ui() -> void:
 	menu_title.add_theme_font_override("font",preload("res://assets/fonts/Bangers-Regular.ttf"))
 	choices.add_child(menu_title)
 	choices.add_child(text_label("ZEN DRIVE\nCITY STREETS / OPEN ROAD" if zen else "DELIVERY MAYHEM\nONE BLOCK / EVERY PACKAGE COUNTS",24))
-	start_button = button("Start Zen Drive" if zen else "Start Delivery Mayhem",request_start,choices)
-	button("Vehicle garage",open_garage,choices)
+	start_button = button("Start Zen Drive" if zen else "Start Route",request_start,choices)
+	garage_button=button("Vehicle garage",open_garage,choices)
 	var primary:=StyleBoxFlat.new();primary.bg_color=Color("ffcb47");primary.border_color=Color("130d1b");primary.set_border_width_all(3);primary.set_corner_radius_all(3);primary.shadow_color=Color("130d1b");primary.shadow_size=3
 	for state in ["normal","hover","pressed","focus"]:start_button.add_theme_stylebox_override(state,primary)
 	start_button.add_theme_color_override("font_color",Color("23152f"));start_button.add_theme_color_override("font_hover_color",Color("23152f"));start_button.add_theme_color_override("font_focus_color",Color("23152f"))
@@ -921,18 +925,22 @@ func start_drive() -> void:
 	hud.show()
 
 func request_start() -> void:
-	if has_started or automated_run:start_drive()
-	else:open_garage()
+	start_drive()
 
 func open_garage() -> void:
-	if incident and incident.state in ["call","recall","hatching","revealed"]:
+	if incident and (incident.state in ["call","recall","hatching","revealed"] or (incident.state=="delivery" and cargo.complete)):
 		van.notify_driver("FINISH THE RECALL BEFORE CHANGING VEHICLES");return
 	if has_started and cargo and not cargo.complete and not zen:
-		start_drive();van.notify_driver("FINISH THIS DELIVERY BEFORE CHANGING VEHICLES" if arcade else "CHOOSE YOUR NEXT VEHICLE BEFORE STARTING A NEW DRIVE")
+		van.notify_driver("FINISH THIS DELIVERY BEFORE CHANGING VEHICLES" if arcade else "CHOOSE YOUR NEXT VEHICLE BEFORE STARTING A NEW DRIVE")
 		return
 	if garage:garage.inspect(fleet.selected);garage.show();garage.confirm.grab_focus()
 
 func _process(_delta:float) -> void:
+	if garage_button and cargo:
+		var recall_busy:bool=incident and (incident.state in ["call","recall","hatching","revealed"] or (incident.state=="delivery" and cargo.complete))
+		var route_busy:bool=has_started and not cargo.complete and not zen
+		garage_button.disabled=recall_busy or route_busy
+		garage_button.text="Vehicle garage / finish recall first" if recall_busy else ("Vehicle garage / finish route first" if route_busy else "Vehicle garage")
 	if not flight_button and hud:
 		flight_button=Button.new();flight_button.theme=menu.theme;flight_button.custom_minimum_size=Vector2(150,52)
 		flight_button.pressed.connect(flight.toggle);hud.add_child(flight_button)
@@ -959,7 +967,7 @@ func return_to_menu() -> void:
 	menu_art.show()
 	set_menu_camera()
 	menu_title.text = "TAKE YOUR TIME." if zen else "LET'S DRIVE."
-	start_button.text = "Resume drive" if has_started else ("Start Zen Drive" if zen else "Start Delivery Mayhem")
+	start_button.text = "Resume drive" if has_started else ("Start Zen Drive" if zen else "Start Route")
 	start_button.grab_focus()
 
 func reset_van() -> void:
@@ -971,7 +979,7 @@ func reset_van() -> void:
 
 func _unhandled_key_input(event: InputEvent) -> void:
 	if garage and garage.visible:
-		if event is InputEventKey and event.pressed and event.keycode==KEY_ESCAPE:garage.hide()
+		if event is InputEventKey and event.pressed and event.keycode==KEY_ESCAPE:garage.back_to_menu()
 		return
 	if not event.is_pressed() or event.is_echo():
 		return

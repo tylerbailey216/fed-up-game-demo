@@ -1,13 +1,14 @@
-# Alien Egg Incident: Phase 1 review build
+# Alien Egg Incident: integrated Delivery Mayhem sequence
 
-This extension lives inside Delivery Mayhem. It is feature gated with `--incident`
-or browser `?story=alien-egg`, on `feature/alien-egg-incident`. Ordinary Mayhem and
-Zen do not start narrative events. This preview is not a replacement public demo.
+As of December 1, the implemented alien incident is part of ordinary Delivery
+Mayhem and the public demo. No preview selection, special link or extra mode is
+required. Zen Drive retains its existing relaxed gameplay. The old `--incident`
+argument and launcher remain compatibility aliases, not separate modes.
 
 ## Playable sequence
 
-Complete the existing route and stop at the collection bay. The dispatch report
-appears, followed by an urgent radio call. NEXT advances the seven exchanges;
+Complete the existing route and stop at the collection bay. An urgent radio call
+continues the same run before the final dispatch report. NEXT advances the seven exchanges;
 SKIP CALL accepts the same recall immediately. Driving resumes with the familiar
 screen-relative controls. Follow the gold recall marker and GPS to Public Lane /
 Cross Town, stop beside the parcel, and watch the box/egg/cracks/hatchling reveal.
@@ -55,20 +56,15 @@ portraits and optional voiced dialogue are still needed for the later cinematic 
 
 ## Launch and safe saves
 
-Use `Launch Alien Incident Preview.cmd` for native PC; it prepares imports through
-the existing launcher. For a browser, serve `build/web` and open `?story=alien-egg`.
-For example: `python -m http.server 8766 --bind 127.0.0.1 --directory build/web`.
-Then visit `http://127.0.0.1:8766/?story=alien-egg`.
+Use `Launch Demo.cmd`, or the ordinary public Pages link, and start a Delivery
+Mayhem route. Complete the delivery to begin the incident. Native, phone and tablet
+use the same sequence. The former special launcher/link still works as an alias.
 
-`python tools/save_state.py --preview --message "..."` runs the existing full
-regressions plus `--incident-test`, commits on the feature branch, exports the
-browser build, mirrors to `D:/FedUp Driver/previews/alien-egg-incident`, and pushes
-that same branch. It does not push main or deploy Pages. Preview state is recorded
-separately in `docs/preview-state-status.json` and `docs/preview-sync-status.json`.
-The normal save command refuses public publication from a feature branch; its
-watcher waits on non-main branches. The existing D: stable folder and public Pages
-build remain the last approved release. Review this slice before merging or
-implementing the three-strike boss encounter and vehicle weapons.
+On main, `python tools/save_state.py --message "..."` runs the full regressions,
+including incident and mode-transfer checks, exports and mirrors `D:/FedUp Driver`,
+then verifies the matching public Pages build. The earlier isolated feature preview
+was for review only; it is no longer the destination for normal arcade play.
+The giant-growth encounter and vehicle weapons remain future implementation work.
 
 ## Verification
 

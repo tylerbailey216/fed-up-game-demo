@@ -24,6 +24,7 @@ func _process(delta:float) -> void:
 			game.garage.inspect(game.fleet.selected)
 		elif command=="garage":
 			game.return_to_menu();game.has_started=false;game.open_garage()
+		elif command=="overlay_garage":game.garage.show()
 		elif command=="flight":game.flight.toggle()
 		elif command=="resume":game.start_drive()
 		elif command=="complete":
@@ -39,6 +40,8 @@ func _process(delta:float) -> void:
 	var state:Dictionary={"garage":game.garage.visible,"vehicle":game.vehicle_id,"driving":game.driving,"deliveries":game.fleet.deliveries,"cards":cards,"confirm":[confirm.get_center().x,confirm.get_center().y],"disabled":game.garage.confirm.disabled,"viewport":[game.garage.size.x,game.garage.size.y],"y":game.van.position.y,"flight":game.flight.enabled,"wheels":game.vehicle_visuals.wheels.size()}
 	state.legs=game.vehicle_visuals.turkey_legs.size()
 	state.menu=game.menu.visible
+	state.start_text=game.start_button.text
+	state.confirm_text=game.garage.confirm.text
 	state.options=game.options.visible
 	state.tab=game.options.tabs.current_tab
 	state.buttons=[]
