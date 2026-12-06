@@ -91,10 +91,10 @@ func _ready() -> void:
 		if flag.ends_with("-qa"):qa_run=true
 	# Approved dispatch flow is ordinary Mayhem; historical QA fixtures retain
 	# their original story expectations unless explicitly testing dispatch.
-	if not automated_run and not qa_run and not progression_prototype and not package_prototype:dispatch_prototype=true
+	if not automated_run and not qa_run and not progression_prototype and not package_prototype:dispatch_prototype=true;career_prototype=true
 	fleet.persistent=not automated_run and not "--fleet-qa" in args and not package_prototype
 	if dispatch_review:fleet.path="user://fedup_dispatch_fleet_preview.cfg";fleet.legacy_import_path="user://fedup_fleet.cfg"
-	if career_prototype:fleet.path="user://fedup_career_fleet_preview.cfg"
+	if career_prototype and dispatch_review:fleet.path="user://fedup_career_fleet_preview.cfg"
 	if progression_prototype:
 		fleet.opportunities_enabled=true;fleet.path="user://fedup_progression_preview.cfg";fleet.legacy_import_path="user://fedup_fleet.cfg"
 		if "--progression-qa" in args:fleet.persistent=false

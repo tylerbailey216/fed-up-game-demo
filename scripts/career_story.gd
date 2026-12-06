@@ -20,6 +20,7 @@ func active() -> bool:
 
 func _ready() -> void:
 	process_mode=Node.PROCESS_MODE_PAUSABLE
+	if not game.dispatch_review:ledger.path="user://fedup_career.cfg"
 	ledger.persistent=not game.automated_run and not "--career-qa" in OS.get_cmdline_user_args()
 	ledger.load_progress();build_props();build_panel()
 	if active():call_deferred("begin_on_foot")

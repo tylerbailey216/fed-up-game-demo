@@ -39,7 +39,7 @@ func _ready() -> void:
 	if game.dispatch_prototype:
 		dispatch=preload("res://scripts/dispatch_assignment.gd").new();dispatch.story=self
 		if not game.dispatch_review:dispatch.path="user://fedup_dispatch.cfg"
-		if game.career_prototype:dispatch.path="user://fedup_career_dispatch_preview.cfg"
+		if game.career_prototype and game.dispatch_review:dispatch.path="user://fedup_career_dispatch_preview.cfg"
 		dispatch.persistent=not game.automated_run and not "--dispatch-qa" in OS.get_cmdline_user_args()
 		game.van.player_vehicle_contact.connect(func(other:Node,speed:float,closing:float,caused:bool):dispatch.contact("vehicle",other.get_instance_id(),speed,closing,caused))
 		dispatch.call_deferred("initialize")

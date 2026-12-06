@@ -9,6 +9,7 @@ func check_boot() -> void:
 	var game:Node=current_scene
 	var valid:bool=game.arcade and game.dispatch_prototype and not game.dispatch_review and game.incident and game.incident.dispatch
 	valid=valid and game.fleet.path=="user://fedup_fleet.cfg" and game.incident.dispatch.path=="user://fedup_dispatch.cfg"
+	valid=valid and game.career_prototype and game.career and game.career.ledger.path=="user://fedup_career.cfg"
 	if valid:print("RELEASE BOOT PASS / ordinary Mayhem enables dispatch and preserves stable fleet saves")
 	else:push_error("RELEASE BOOT TEST FAIL / default flow or save paths differ")
 	quit(0 if valid else 1)
