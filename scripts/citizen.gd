@@ -84,6 +84,10 @@ func check_contacts() -> void:
 		var width:float=1.35 if vehicle==district.game.van else vehicle.body_width*.5+.3
 		var length:float=3.6 if vehicle==district.game.van else vehicle.body_length*.5+.3
 		if absf(local.x)<width and absf(local.z)<length and speed.length()>1.2:
+			var story:Node=district.game.incident
+			if vehicle==district.game.van and story and story.dispatch:
+				var approach:float=speed.dot((global_position-vehicle.global_position).normalized())
+				story.dispatch.contact("pedestrian",get_instance_id(),speed.length(),approach,not district.game.cargo.on_foot)
 			react(speed+global_position-vehicle.global_position,speed.length());return
 	for barrel in district.game.traffic.barrels:
 		if global_position.distance_squared_to(barrel.global_position)<1.3 and barrel.linear_velocity.length()>2:

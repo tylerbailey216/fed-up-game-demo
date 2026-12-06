@@ -9,6 +9,7 @@ var heading:Label
 var message:Label
 var next:Button
 var skip_button:Button
+var ignore_button:Button
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT);mouse_filter=Control.MOUSE_FILTER_IGNORE
@@ -18,10 +19,11 @@ func _ready() -> void:
 	heading=Label.new();heading.add_theme_font_override("font",LOGO);heading.modulate=Color("ffd044");column.add_child(heading)
 	heading.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 	message=Label.new();message.add_theme_font_override("font",FACE);message.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;message.modulate=Color("f3ebd8");column.add_child(message)
-	var row:=HBoxContainer.new();row.add_theme_constant_override("separation",10);column.add_child(row)
+	var row:BoxContainer=VBoxContainer.new() if story.game.dispatch_prototype else HBoxContainer.new();row.add_theme_constant_override("separation",6);column.add_child(row)
 	next=Button.new();next.size_flags_horizontal=Control.SIZE_EXPAND_FILL;next.text="NEXT";next.pressed.connect(story.advance);row.add_child(next)
-	skip_button=Button.new();skip_button.text="SKIP CALL";skip_button.size_flags_horizontal=Control.SIZE_EXPAND_FILL;skip_button.pressed.connect(story.skip);row.add_child(skip_button)
-	for button in [next,skip_button]:button.theme=story.game.menu.theme;button.add_theme_font_override("font",LOGO)
+	ignore_button=Button.new();ignore_button.text="IGNORE CALL / CONTINUE DELIVERING";ignore_button.pressed.connect(story.ignore_call);row.add_child(ignore_button)
+	skip_button=Button.new();skip_button.text="FAST-FORWARD / ACCEPT RECALL";skip_button.size_flags_horizontal=Control.SIZE_EXPAND_FILL;skip_button.pressed.connect(story.skip);row.add_child(skip_button)
+	for button in [next,skip_button,ignore_button]:button.theme=story.game.menu.theme;button.add_theme_font_override("font",LOGO);button.focus_mode=Control.FOCUS_NONE
 	hide()
 
 func _process(_delta:float) -> void:
@@ -33,13 +35,19 @@ func _process(_delta:float) -> void:
 	var width:=minf(800,viewport_size.x-32)
 	card.size.x=width;message.custom_minimum_size.x=width-32
 	heading.add_theme_font_size_override("font_size",roundi(23*ratio));message.add_theme_font_size_override("font_size",roundi(18*ratio))
-	for button in [next,skip_button]:button.custom_minimum_size.y=maxf(48,44*ratio);button.add_theme_font_size_override("font_size",roundi(18*ratio))
+	for button in [next,skip_button,ignore_button]:button.custom_minimum_size.y=maxf(44,44*ratio);button.add_theme_font_size_override("font_size",roundi(18*ratio))
 	if story.state=="call":
 		heading.text="URGENT CALL / "+story.LINES[story.line][0]+" / %d OF %d" % [story.line+1,story.LINES.size()]
 		message.text=story.LINES[story.line][1];next.text="ACCEPT RECALL" if story.line==story.LINES.size()-1 else "NEXT"
+		if story.dispatch and not story.answered:
+			heading.text="INCOMING CALL / FEDUP DISPATCH";next.text="ANSWER DISPATCH"
+			message.text="Suspicious cargo reported. Ignore this call to take a harder delivery: 60% energy, max 5 contacts per category." if story.dispatch.ignores==0 else "Performance review passed. Answer Dispatch to continue the alien recall. Further ignored-call assignments are coming later."
+	elif story.state=="assignment_failed":
+		heading.text="PERFORMANCE REVIEW / RETRY ASSIGNMENT";message.text=story.dispatch.summary()+"\nNo delivery credit awarded. Retry keeps the same ignored call.";next.text="RETRY THIS ASSIGNMENT"
 	else:
 		heading.text="SPECIAL DELIVERY / TOO LATE!" if story.state=="hatching" else "ALIEN EGG INCIDENT / REVEAL COMPLETE"
 		message.text="That was definitely not packing foam..." if story.state=="hatching" else "Dispatch has the hatchling's location. Your delivery is logged. Let's get you and that truck out of here!"
 		next.text="BACK TO DISPATCH"
 	next.visible=story.state!="hatching";skip_button.visible=story.state=="call"
+	ignore_button.visible=story.state=="call" and story.dispatch!=null and not story.answered and story.dispatch.ignores==0
 	card.size.y=0;card.position=Vector2((viewport_size.x-width)*.5,viewport_size.y-card.get_combined_minimum_size().y-20)

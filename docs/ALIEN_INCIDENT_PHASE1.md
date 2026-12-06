@@ -1,5 +1,9 @@
 # Alien Egg Incident: integrated Delivery Mayhem sequence
 
+The isolated [dispatch escalation review](DISPATCH_ESCALATION.md) adds a deliberate
+Ignore choice and the first harder repeat assignment. It is not published over
+the stable demo. Fast-forward still accepts recall without an ignore penalty.
+
 As of December 1, the implemented alien incident is part of ordinary Delivery
 Mayhem and the public demo. No preview selection, special link or extra mode is
 required. Zen Drive retains its existing relaxed gameplay. The old `--incident`
@@ -9,7 +13,7 @@ argument and launcher remain compatibility aliases, not separate modes.
 
 Complete the existing route and stop at the collection bay. An urgent radio call
 continues the same run before the final dispatch report. NEXT advances the seven exchanges;
-SKIP CALL accepts the same recall immediately. Driving resumes with the familiar
+FAST-FORWARD / ACCEPT RECALL accepts the same recall immediately. Driving resumes with the familiar
 screen-relative controls. Follow the gold recall marker and GPS to Public Lane /
 Cross Town, stop beside the parcel, and watch the box/egg/cracks/hatchling reveal.
 The Phase 1 completion panel returns to the dispatch report. Replay clears the

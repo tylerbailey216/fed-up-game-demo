@@ -1,4 +1,5 @@
 extends CharacterBody3D
+signal player_vehicle_contact(other:Node,speed:float,closing:float,player_caused:bool)
 var vehicle_bounds:=Vector3(2.5,3.15,5.5)
 var vehicle_center:=Vector3.ZERO
 
@@ -721,6 +722,7 @@ func _physics_process(delta: float) -> void:
 				var relative: Vector3 = planar_velocity-other.linear_velocity
 				var closing := maxf(0,-relative.dot(normal))
 				var barrel: bool = other.is_in_group("construction_barrel")
+				if other.is_in_group("traffic_vehicle"):player_vehicle_contact.emit(other,planar_velocity.length(),closing,-planar_velocity.dot(normal)>1.2)
 				var impulse := -normal*minf(closing*other.mass*0.8,other.mass*12.0)
 				other.apply_impulse(impulse,contact.get_position()-other.global_position)
 				other.apply_central_force(-normal*throttle*3200.0)

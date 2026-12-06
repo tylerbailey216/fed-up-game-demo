@@ -278,6 +278,7 @@ func update_checkpoint(delta:float) -> void:
 		checkpoint_hold=0;return
 	checkpoint_hold+=delta
 	if checkpoint_hold>=1.2:
+		if game.incident and game.incident.dispatch and not game.incident.dispatch.can_complete():checkpoint_hold=0;return
 		complete=true;game.van.parking_brake=true;game.van.engine_on=false
 		game.van.delivery_complete=true
 		var qualification_attempt:bool=game.fleet.opportunities_enabled and not game.fleet.active_contract.is_empty()
@@ -295,6 +296,7 @@ func update_checkpoint(delta:float) -> void:
 			game.fleet.end_trial();game.van.active=false
 			if get_tree().has_meta("freight_trial"):get_tree().remove_meta("freight_trial")
 			show_popup("ORIENTATION COMPLETE / LOAN RETURNED / VISIT VEHICLE GARAGE")
+		if game.incident and game.incident.dispatch:game.incident.dispatch.completed()
 
 func delivery_ready() -> bool:
 	if zen_drive:return false

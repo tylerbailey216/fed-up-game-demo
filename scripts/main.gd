@@ -60,6 +60,7 @@ var incident:Node3D
 var package_launch:Node3D
 var package_prototype:=false
 var progression_prototype:=false
+var dispatch_prototype:=false
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -71,6 +72,7 @@ func _ready() -> void:
 	var args := OS.get_cmdline_user_args()
 	package_prototype="--package-prototype" in args or "--package-test" in args
 	progression_prototype="--progression-prototype" in args or "--progression-test" in args
+	dispatch_prototype="--dispatch-prototype" in args or "--dispatch-test" in args
 	for flag in ["--driving-test","--crash-test","--traffic-test","--traffic-capture","--offroad-test","--offroad-capture","--handling-test","--handling-capture","--smoke-test"]:
 		if flag in args: legacy_test = true
 	outerbelt = bool(get_tree().get_meta("outerbelt")) if get_tree().has_meta("outerbelt") else ("--outerbelt" in args or "--outerbelt-test" in args or "--outerbelt-capture" in args)
@@ -79,6 +81,7 @@ func _ready() -> void:
 		if flag.ends_with("-test") or flag.ends_with("-capture") or flag in ["--capture","--presentation-check","--browser-controls-qa"]:validation_run=true
 	automated_run=validation_run or "--art-review" in args
 	fleet.persistent=not automated_run and not "--fleet-qa" in args and not package_prototype
+	if dispatch_prototype:fleet.path="user://fedup_dispatch_fleet_preview.cfg";fleet.legacy_import_path="user://fedup_fleet.cfg"
 	if progression_prototype:
 		fleet.opportunities_enabled=true;fleet.path="user://fedup_progression_preview.cfg";fleet.legacy_import_path="user://fedup_fleet.cfg"
 		if "--progression-qa" in args:fleet.persistent=false
@@ -98,6 +101,7 @@ func _ready() -> void:
 	if "--incident-test" in args:location="arcade"
 	if "--package-test" in args:location="arcade"
 	if "--progression-test" in args:location="arcade"
+	if dispatch_prototype and validation_run:location="arcade"
 	outerbelt=location=="motorway";arcade=location=="arcade" and not legacy_test
 	if progression_prototype and arcade and not fleet.active_contract.is_empty():package_prototype=true;fleet.selected="truck";vehicle_id="truck"
 	zen=not arcade and not legacy_test and (str(get_tree().get_meta("game_mode",""))=="zen" or not validation_run or "--zen" in args or "--zen-test" in args or "--zen-switch-test" in args or "--location-switch-test" in args)
@@ -192,7 +196,7 @@ func _ready() -> void:
 		gameplay_feedback=preload("res://scripts/gameplay_feedback.gd").new();gameplay_feedback.game=self;add_child(gameplay_feedback)
 	# The incident continues ordinary Mayhem. Legacy regression fixtures remain
 	# isolated; the incident QA fixture exercises the default player path.
-	var incident_enabled:bool=(not automated_run and (not "--fleet-qa" in args or "--incident-qa" in args)) or "--incident" in args or "--incident-test" in args or "--package-test" in args
+	var incident_enabled:bool=dispatch_prototype or (not automated_run and (not "--fleet-qa" in args or "--incident-qa" in args)) or "--incident" in args or "--incident-test" in args or "--package-test" in args
 	if progression_prototype and fleet.current_mission=="freight_orientation":incident_enabled=false
 	if arcade and incident_enabled:
 		incident=preload("res://scripts/alien_incident.gd").new();incident.game=self;add_child(incident)
@@ -202,6 +206,8 @@ func _ready() -> void:
 		var tests:=preload("res://scripts/package_launch_tests.gd").new();add_child(tests);await tests.run(self);return
 	if "--progression-test" in args:
 		var tests:=preload("res://scripts/progression_tests.gd").new();add_child(tests);await tests.run(self);return
+	if "--dispatch-test" in args:
+		var tests:=preload("res://scripts/dispatch_tests.gd").new();add_child(tests);await tests.run(self);return
 	if "--incident-test" in args:
 		var tests:=preload("res://scripts/incident_tests.gd").new();add_child(tests)
 		await tests.run(self);return

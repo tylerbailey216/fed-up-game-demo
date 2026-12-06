@@ -25,7 +25,7 @@ func load_progress() -> void:
 	if not persistent:return
 	var cfg:=ConfigFile.new()
 	var loaded:=cfg.load(path)
-	if loaded==ERR_FILE_NOT_FOUND and opportunities_enabled and not legacy_import_path.is_empty():loaded=cfg.load(legacy_import_path)
+	if loaded==ERR_FILE_NOT_FOUND and not legacy_import_path.is_empty():loaded=cfg.load(legacy_import_path)
 	if loaded!=OK:
 		if loaded!=ERR_FILE_NOT_FOUND:save_error=loaded;return
 		if opportunities_enabled:refresh_opportunities();save_progress()

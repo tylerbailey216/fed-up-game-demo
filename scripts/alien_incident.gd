@@ -11,6 +11,8 @@ var parcel:Node3D
 var marker:Label3D
 var panel:Control
 var recalled_job:=""
+var dispatch:RefCounted
+var answered:=false
 const LINES=[
 	["DISPATCH","Outstanding work! Every package accounted for. Just one minor issue."],
 	["DRIVER","What kind of issue?"],
@@ -25,12 +27,18 @@ func _ready() -> void:
 	parcel=preload("res://scripts/alien_parcel.gd").new();add_child(parcel);parcel.position=target;parcel.rotation.y=PI;parcel.hide()
 	marker=Label3D.new();marker.font=preload("res://assets/fonts/Bangers-Regular.ttf");marker.text="! RECALL / ALIEN PARCEL\nSTOP HERE";marker.position=target+Vector3.UP*4;marker.font_size=56;marker.pixel_size=.022;marker.modulate=Color("ffd044");marker.outline_size=12;marker.billboard=BaseMaterial3D.BILLBOARD_ENABLED;add_child(marker);marker.hide()
 	panel=preload("res://scripts/incident_panel.gd").new();panel.story=self;game.hud.add_child(panel)
+	if game.dispatch_prototype:
+		dispatch=preload("res://scripts/dispatch_assignment.gd").new();dispatch.story=self
+		dispatch.persistent=not game.automated_run and not "--dispatch-qa" in OS.get_cmdline_user_args()
+		game.van.player_vehicle_contact.connect(func(other:Node,speed:float,closing:float,caused:bool):dispatch.contact("vehicle",other.get_instance_id(),speed,closing,caused))
+		dispatch.call_deferred("initialize")
 
 func blocking_report() -> bool:
 	return state!="report" or report_dismissed
 
 func _process(delta:float) -> void:
 	if not game.driving or game.paused or game.options.visible:panel.hide();return
+	if dispatch:dispatch.update(delta)
 	if state=="delivery" and not game.cargo.complete:completion_age=0
 	if state=="delivery" and game.cargo.complete:
 		completion_age+=delta
@@ -43,7 +51,7 @@ func _process(delta:float) -> void:
 		parcel.set_stage(1 if clock<1.0 else (2 if clock<2.6 else 3))
 		parcel.hatchling.look_up=.45
 		if clock>=4.2:state="revealed";marker.text="ALIEN HATCHLING / LOCATION MARKED"
-	panel.visible=state in ["call","hatching","revealed"]
+	panel.visible=state in ["call","hatching","revealed","assignment_failed"]
 	if panel.visible:game.dashboard.queue_redraw()
 	if OS.has_feature("web") and "--incident-qa" in OS.get_cmdline_user_args():publish_qa()
 
@@ -54,10 +62,12 @@ func lock_driver(value:bool) -> void:
 
 func begin_call() -> void:
 	if state!="delivery" or not game.cargo.complete:return
-	state="call";line=0;recalled_job=game.cargo.ledger.job_id;game.cargo.popup_time=0;lock_driver(true)
+	state="call";line=0;answered=false;recalled_job=game.cargo.ledger.job_id;game.cargo.popup_time=0;lock_driver(true)
 
 func advance() -> void:
+	if state=="assignment_failed" and dispatch:dispatch.start_attempt(false);return
 	if state=="call":
+		if dispatch and not answered:answered=true;return
 		line+=1
 		if line>=LINES.size():begin_recall()
 	elif state=="revealed":
@@ -65,6 +75,9 @@ func advance() -> void:
 
 func skip() -> void:
 	if state=="call":begin_recall()
+
+func ignore_call() -> void:
+	if dispatch:dispatch.ignore_call()
 
 func begin_recall() -> void:
 	if state!="call":return
@@ -74,12 +87,15 @@ func begin_recall() -> void:
 	game.van.notify_driver("RECALL / PUBLIC LANE AT CROSS TOWN / FOLLOW GOLD MARKER")
 
 func reset() -> void:
-	state="delivery";line=0;clock=0;completion_age=0;report_dismissed=false;recalled_job=""
+	if dispatch:dispatch.restore_world()
+	state="delivery";line=0;answered=false;clock=0;completion_age=0;report_dismissed=false;recalled_job=""
 	parcel.hide();parcel.set_stage(0);marker.hide();panel.hide();lock_driver(false)
 	game.cargo.checkpoint.show()
 	marker.text="! RECALL / ALIEN PARCEL\nSTOP HERE"
 
 func objective() -> String:
+	if state=="assignment" and dispatch:return "PLAN / PEOPLE %d/5 / CARS %d/5 / ENERGY %d%% (60%% MIN) / " % [dispatch.pedestrians,dispatch.vehicles,roundi(100-maxf(dispatch.peak_damage,game.cargo.peak_damage))]+game.cargo.arcade_run.guidance()
+	if state=="assignment_failed":return "PERFORMANCE REVIEW / RETRY THIS ASSIGNMENT"
 	if state=="recall":return "RECALL / PUBLIC LANE / %d m / STOP AT GOLD MARKER" % roundi(game.cargo.player_position().distance_to(target))
 	if state=="call":return "URGENT DISPATCH CALL / ALIEN EGG INCIDENT"
 	if state=="hatching":return "TOO LATE / ALIEN EGG HATCHING"
@@ -91,6 +107,8 @@ func recalling() -> bool:
 
 func publish_qa() -> void:
 	var command:String=str(JavaScriptBridge.eval("window.fedupIncidentCommand || ''"));JavaScriptBridge.eval("window.fedupIncidentCommand=''")
+	if command=="fail_review" and dispatch and "--dispatch-qa" in OS.get_cmdline_user_args():
+		for i in 6:dispatch.contact("pedestrian",9000+i,6,4,true)
 	if command=="finish_delivery":
 		game.van.position=game.cargo.checkpoint_position+Vector3.UP*.1;game.van.speed=0;game.van.planar_velocity=Vector3.ZERO;game.van.velocity=Vector3.ZERO
 		game.cargo.arcade_run.route_index=game.highway.route_points.size();game.cargo.update_checkpoint(1.3)
@@ -100,4 +118,4 @@ func publish_qa() -> void:
 		for car in game.traffic.cars:car.freeze=true;car.collision_layer=0;car.collision_mask=0;car.set_physics_process(false)
 		for citizen in game.city_life.citizens:citizen.collision_layer=0;citizen.collision_mask=0;citizen.set_physics_process(false)
 	var next:Vector2=panel.next.get_global_rect().get_center();var skip_at:Vector2=panel.skip_button.get_global_rect().get_center()
-	JavaScriptBridge.eval("window.fedupIncident="+JSON.stringify({"state":state,"line":line,"stage":parcel.stage,"active":game.van.active,"position":[game.van.position.x,game.van.position.z],"deliveries":game.fleet.deliveries,"quota":game.cargo.quota,"next":[next.x,next.y],"skip":[skip_at.x,skip_at.y],"viewport":[panel.size.x,panel.size.y],"panel":[panel.card.position.x,panel.card.position.y,panel.card.size.x,panel.card.size.y]}))
+	JavaScriptBridge.eval("window.fedupIncident="+JSON.stringify({"state":state,"line":line,"stage":parcel.stage,"active":game.van.active,"position":[game.van.position.x,game.van.position.z],"deliveries":game.fleet.deliveries,"quota":game.cargo.quota,"next":[next.x,next.y],"skip":[skip_at.x,skip_at.y],"ignore":[panel.ignore_button.get_global_rect().get_center().x,panel.ignore_button.get_global_rect().get_center().y],"ignores":dispatch.ignores if dispatch else 0,"attempt":dispatch.attempt if dispatch else 0,"people":game.city_life.citizens.size(),"cars":game.traffic.cars.size(),"viewport":[panel.size.x,panel.size.y],"panel":[panel.card.position.x,panel.card.position.y,panel.card.size.x,panel.card.size.y]}))
