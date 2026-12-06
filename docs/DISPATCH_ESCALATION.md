@@ -1,12 +1,16 @@
 # Dispatch choices: three-assignment escalation review
 
-Review branch only; the stable public demo is unchanged. Baseline rollback:
+Approved for publication on December 6. Ordinary Delivery Mayhem now includes
+the three-assignment dispatch flow, with no special link required. Baseline rollback:
 `9a29db0b2b8df287338bd2708f1d0a81d119e12e` (verified first-assignment preview
 `30ce90749a0e`, including the tested Windows launcher correction). The public rollback remains `6965314ddd62`.
 
 Launch `Launch Dispatch Preview.cmd`, or use `?prototype=dispatch` on the
 review browser export. This is an extension of Delivery Mayhem, not another
-gameplay mode. Normal launches keep the previously approved story behavior.
+gameplay mode. The explicit preview launcher retains isolated review saves.
+Ordinary launches use the existing stable fleet save and `fedup_dispatch.cfg` for
+story progress, preserving earned vehicle access. Historical QA fixtures retain
+their original expectations unless dispatch is explicitly under test.
 
 Native launch prepares the external drive's local asset cache before opening the
 game. Its console displays preparation progress, and a per-project startup lock

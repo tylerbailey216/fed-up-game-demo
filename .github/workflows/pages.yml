@@ -29,6 +29,7 @@ jobs:
           Godot_v4.5.1-stable_linux.x86_64 --headless --fixed-fps 60 -- --fleet-test
           Godot_v4.5.1-stable_linux.x86_64 --headless --fixed-fps 60 --quit-after 1000 -- --progression-test
           Godot_v4.5.1-stable_linux.x86_64 --headless --fixed-fps 60 --quit-after 16000 -- --dispatch-test
+          Godot_v4.5.1-stable_linux.x86_64 --headless --script tools/release_boot_check.gd
           Godot_v4.5.1-stable_linux.x86_64 --headless --fixed-fps 60 -- --curb-return-test
           Godot_v4.5.1-stable_linux.x86_64 --headless --fixed-fps 60 -- --city-curb-return-test
           Godot_v4.5.1-stable_linux.x86_64 --headless --fixed-fps 60 -- --scenery-test

@@ -33,6 +33,7 @@ func _ready() -> void:
 	panel=preload("res://scripts/incident_panel.gd").new();panel.story=self;game.hud.add_child(panel)
 	if game.dispatch_prototype:
 		dispatch=preload("res://scripts/dispatch_assignment.gd").new();dispatch.story=self
+		if not game.dispatch_review:dispatch.path="user://fedup_dispatch.cfg"
 		dispatch.persistent=not game.automated_run and not "--dispatch-qa" in OS.get_cmdline_user_args()
 		game.van.player_vehicle_contact.connect(func(other:Node,speed:float,closing:float,caused:bool):dispatch.contact("vehicle",other.get_instance_id(),speed,closing,caused))
 		dispatch.call_deferred("initialize")

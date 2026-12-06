@@ -1,0 +1,14 @@
+extends SceneTree
+## Launch the ordinary scene without prototype/QA args and verify release wiring.
+func _initialize() -> void:
+	call_deferred("check_boot")
+
+func check_boot() -> void:
+	change_scene_to_file(ProjectSettings.get_setting("application/run/main_scene"))
+	await process_frame;await process_frame
+	var game:Node=current_scene
+	var valid:bool=game.arcade and game.dispatch_prototype and not game.dispatch_review and game.incident and game.incident.dispatch
+	valid=valid and game.fleet.path=="user://fedup_fleet.cfg" and game.incident.dispatch.path=="user://fedup_dispatch.cfg"
+	if valid:print("RELEASE BOOT PASS / ordinary Mayhem enables dispatch and preserves stable fleet saves")
+	else:push_error("RELEASE BOOT TEST FAIL / default flow or save paths differ")
+	quit(0 if valid else 1)

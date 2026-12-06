@@ -61,6 +61,7 @@ var package_launch:Node3D
 var package_prototype:=false
 var progression_prototype:=false
 var dispatch_prototype:=false
+var dispatch_review:=false
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -73,6 +74,7 @@ func _ready() -> void:
 	package_prototype="--package-prototype" in args or "--package-test" in args
 	progression_prototype="--progression-prototype" in args or "--progression-test" in args
 	dispatch_prototype="--dispatch-prototype" in args or "--dispatch-test" in args
+	dispatch_review=dispatch_prototype
 	for flag in ["--driving-test","--crash-test","--traffic-test","--traffic-capture","--offroad-test","--offroad-capture","--handling-test","--handling-capture","--smoke-test"]:
 		if flag in args: legacy_test = true
 	outerbelt = bool(get_tree().get_meta("outerbelt")) if get_tree().has_meta("outerbelt") else ("--outerbelt" in args or "--outerbelt-test" in args or "--outerbelt-capture" in args)
@@ -80,8 +82,14 @@ func _ready() -> void:
 	for flag in args:
 		if flag.ends_with("-test") or flag.ends_with("-capture") or flag in ["--capture","--presentation-check","--startup-check","--browser-controls-qa"]:validation_run=true
 	automated_run=validation_run or "--art-review" in args
+	var qa_run:=false
+	for flag in args:
+		if flag.ends_with("-qa"):qa_run=true
+	# Approved dispatch flow is ordinary Mayhem; historical QA fixtures retain
+	# their original story expectations unless explicitly testing dispatch.
+	if not automated_run and not qa_run and not progression_prototype and not package_prototype:dispatch_prototype=true
 	fleet.persistent=not automated_run and not "--fleet-qa" in args and not package_prototype
-	if dispatch_prototype:fleet.path="user://fedup_dispatch_fleet_preview.cfg";fleet.legacy_import_path="user://fedup_fleet.cfg"
+	if dispatch_review:fleet.path="user://fedup_dispatch_fleet_preview.cfg";fleet.legacy_import_path="user://fedup_fleet.cfg"
 	if progression_prototype:
 		fleet.opportunities_enabled=true;fleet.path="user://fedup_progression_preview.cfg";fleet.legacy_import_path="user://fedup_fleet.cfg"
 		if "--progression-qa" in args:fleet.persistent=false

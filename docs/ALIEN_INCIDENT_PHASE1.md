@@ -1,8 +1,8 @@
 # Alien Egg Incident: integrated Delivery Mayhem sequence
 
-The isolated [dispatch escalation review](DISPATCH_ESCALATION.md) adds a deliberate
-Ignore choice and three escalating repeat assignments. It is not published over
-the stable demo. Fast-forward still accepts recall without an ignore penalty.
+The approved [dispatch escalation](DISPATCH_ESCALATION.md) adds a deliberate
+Ignore choice and three escalating repeat assignments to ordinary Delivery Mayhem.
+Fast-forward still accepts recall without an ignore penalty.
 
 As of December 1, the implemented alien incident is part of ordinary Delivery
 Mayhem and the public demo. No preview selection, special link or extra mode is
