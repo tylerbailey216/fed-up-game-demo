@@ -64,6 +64,7 @@ var dispatch_prototype:=false
 var dispatch_review:=false
 var career_prototype:=false
 var career:Node3D
+var alien_encounter:Node3D
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -112,6 +113,7 @@ func _ready() -> void:
 	if "--scenery-test" in args:location="motorway"
 	if "--fleet-test" in args:location="arcade"
 	if "--incident-test" in args:location="arcade"
+	if "--boss-test" in args:location="arcade"
 	if "--package-test" in args:location="arcade"
 	if "--progression-test" in args:location="arcade"
 	if dispatch_prototype and validation_run:location="arcade"
@@ -209,7 +211,7 @@ func _ready() -> void:
 		gameplay_feedback=preload("res://scripts/gameplay_feedback.gd").new();gameplay_feedback.game=self;add_child(gameplay_feedback)
 	# The incident continues ordinary Mayhem. Legacy regression fixtures remain
 	# isolated; the incident QA fixture exercises the default player path.
-	var incident_enabled:bool=dispatch_prototype or (not automated_run and (not "--fleet-qa" in args or "--incident-qa" in args)) or "--incident" in args or "--incident-test" in args or "--package-test" in args
+	var incident_enabled:bool=dispatch_prototype or (not automated_run and (not "--fleet-qa" in args or "--incident-qa" in args)) or "--incident" in args or "--incident-test" in args or "--package-test" in args or "--boss-test" in args
 	if progression_prototype and fleet.current_mission=="freight_orientation":incident_enabled=false
 	if arcade and incident_enabled:
 		incident=preload("res://scripts/alien_incident.gd").new();incident.game=self;add_child(incident)
@@ -217,6 +219,10 @@ func _ready() -> void:
 		package_launch=preload("res://scripts/package_launch_prototype.gd").new();package_launch.game=self;add_child(package_launch)
 	if arcade and career_prototype:
 		career=preload("res://scripts/career_story.gd").new();career.game=self;add_child(career)
+	if arcade and incident and ((not automated_run and not qa_run) or "--boss-test" in args or "--boss-qa" in args):
+		alien_encounter=preload("res://scripts/alien_encounter.gd").new();alien_encounter.game=self;add_child(alien_encounter)
+	if "--boss-test" in args:
+		var tests:=preload("res://scripts/alien_encounter_tests.gd").new();add_child(tests);await tests.run(self);return
 	if "--career-test" in args:
 		var tests:=preload("res://scripts/career_tests.gd").new();add_child(tests);await tests.run(self);return
 	if "--package-test" in args:
@@ -976,7 +982,7 @@ func request_start() -> void:
 
 func open_garage() -> void:
 	if career and career.active():van.notify_driver("COMPANY VEHICLES RECLAIMED / CONTINUE ON FOOT");return
-	if incident and (incident.state in ["call","recall","hatching","revealed","disciplinary","assignment_failed"] or (incident.state=="delivery" and cargo.complete)):
+	if incident and (incident.state in ["call","recall","hatching","revealed","containment","disciplinary","assignment_failed"] or (incident.state=="delivery" and cargo.complete)):
 		van.notify_driver("FINISH THIS DISPATCH ASSIGNMENT OR REVIEW BEFORE CHANGING VEHICLES");return
 	if has_started and cargo and not cargo.complete and not zen:
 		van.notify_driver("FINISH THIS DELIVERY BEFORE CHANGING VEHICLES" if arcade else "CHOOSE YOUR NEXT VEHICLE BEFORE STARTING A NEW DRIVE")
@@ -985,7 +991,7 @@ func open_garage() -> void:
 
 func _process(_delta:float) -> void:
 	if garage_button and cargo:
-		var recall_busy:bool=incident and (incident.state in ["call","recall","hatching","revealed","disciplinary","assignment_failed"] or (incident.state=="delivery" and cargo.complete))
+		var recall_busy:bool=incident and (incident.state in ["call","recall","hatching","revealed","containment","disciplinary","assignment_failed"] or (incident.state=="delivery" and cargo.complete))
 		var route_busy:bool=has_started and not cargo.complete and not zen
 		garage_button.disabled=recall_busy or route_busy
 		if career and career.active():garage_button.disabled=true;garage_button.text="Company vehicles reclaimed / on foot"
@@ -1024,6 +1030,7 @@ func return_to_menu() -> void:
 	start_button.grab_focus()
 
 func reset_van() -> void:
+	if alien_encounter and alien_encounter.active:van.notify_driver("WITHDRAW FROM THE ENCOUNTER BEFORE RESETTING");return
 	if career and career.active():van.notify_driver("COMPANY VEHICLE RECLAIMED / CONTINUE ON FOOT");return
 	if cargo and (cargo.spilled or cargo.on_foot):
 		van.notify_driver("Return to the truck before resetting" if zen else "Recover your packages before resetting the route")
@@ -1053,6 +1060,9 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		if paused:
 			start_button.grab_focus()
 	if not driving or paused:
+		return
+	if alien_encounter and alien_encounter.active:
+		if event.keycode==KEY_C:toggle_camera()
 		return
 	if event.keycode==KEY_F and cargo and cargo.on_foot:
 		return

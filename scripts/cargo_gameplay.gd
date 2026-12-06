@@ -147,6 +147,7 @@ func damage_hit(level:float) -> void:
 	else:game.van.notify_driver("LOW TRUCK ENERGY / LOAD SECURED" if damage>=65 else "TRUCK DAMAGED / LOAD SECURED")
 
 func next_stage() -> void:
+	if game.alien_encounter and game.alien_encounter.active:return
 	if game.career and game.career.active():game.van.notify_driver("EMPLOYMENT ENDED / YOUR STORY CONTINUES ON FOOT");return
 	if zen_drive:return
 	if not complete:return

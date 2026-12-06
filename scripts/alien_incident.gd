@@ -138,6 +138,7 @@ func reset() -> void:
 	marker.text="! RECALL / ALIEN PARCEL\nSTOP HERE"
 
 func objective() -> String:
+	if state=="containment":return "CONTAINMENT / GOLD SHOULDER GEM / THREE PARCEL HITS"
 	if state=="assignment" and dispatch:return "PLAN %d / PEOPLE %d/5 / CARS %d/5 / ENERGY %d%% (%d%% MIN) / " % [dispatch.ignores,dispatch.pedestrians,dispatch.vehicles,roundi(100-maxf(dispatch.peak_damage,game.cargo.peak_damage)),dispatch.minimum_energy()]+game.cargo.arcade_run.guidance()
 	if state=="disciplinary":return "MANDATORY DISPATCH REVIEW / NO FURTHER IGNORES"
 	if state=="assignment_failed":return "PERFORMANCE REVIEW / RETRY THIS ASSIGNMENT"

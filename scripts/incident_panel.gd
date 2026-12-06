@@ -10,6 +10,7 @@ var message:Label
 var next:Button
 var skip_button:Button
 var ignore_button:Button
+var growth_button:Button
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT);mouse_filter=Control.MOUSE_FILTER_IGNORE
@@ -24,6 +25,9 @@ func _ready() -> void:
 	ignore_button=Button.new();ignore_button.text="IGNORE CALL / CONTINUE DELIVERING";ignore_button.pressed.connect(story.ignore_call);row.add_child(ignore_button)
 	skip_button=Button.new();skip_button.text="FAST-FORWARD / ACCEPT RECALL";skip_button.size_flags_horizontal=Control.SIZE_EXPAND_FILL;skip_button.pressed.connect(story.skip);row.add_child(skip_button)
 	for button in [next,skip_button,ignore_button]:button.theme=story.game.menu.theme;button.add_theme_font_override("font",LOGO);button.focus_mode=Control.FOCUS_NONE
+	growth_button=Button.new();growth_button.text="INVESTIGATE GROWTH / GEM ENCOUNTER";growth_button.theme=story.game.menu.theme;growth_button.add_theme_font_override("font",LOGO);growth_button.focus_mode=Control.FOCUS_NONE;row.add_child(growth_button)
+	growth_button.pressed.connect(func():
+		if story.game.alien_encounter:story.game.alien_encounter.begin())
 	hide()
 
 func _process(_delta:float) -> void:
@@ -35,7 +39,8 @@ func _process(_delta:float) -> void:
 	var width:=minf(800,viewport_size.x-32)
 	card.size.x=width;message.custom_minimum_size.x=width-32
 	heading.add_theme_font_size_override("font_size",roundi(23*ratio));message.add_theme_font_size_override("font_size",roundi(18*ratio))
-	for button in [next,skip_button,ignore_button]:button.custom_minimum_size.y=maxf(44,44*ratio);button.add_theme_font_size_override("font_size",roundi(18*ratio))
+	for button in [next,skip_button,ignore_button,growth_button]:button.custom_minimum_size.y=maxf(44,44*ratio);button.add_theme_font_size_override("font_size",roundi(18*ratio))
+	growth_button.visible=story.state=="revealed" and story.game.alien_encounter!=null
 	if story.state=="call":
 		heading.text="URGENT CALL / "+story.LINES[story.line][0]+" / %d OF %d" % [story.line+1,story.LINES.size()]
 		message.text=story.LINES[story.line][1];next.text="ACCEPT RECALL" if story.line==story.LINES.size()-1 else "NEXT"

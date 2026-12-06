@@ -1,6 +1,6 @@
 # Career branch review preview
 
-Separate from the published three-assignment demo. Launch `Launch Career Preview.cmd`. Do not publish this branch over the stable demo without review approval.
+Originally a separate review preview. The user approved publication on December 6; ordinary Mayhem now includes this continuation, first published in build `51cd6ba382fc`. `Launch Career Preview.cmd` still opens the isolated preview save paths; `Launch Demo.cmd` uses the normal live-compatible paths.
 
 After three deliberately ignored dispatch calls and their successful assignments, the mandatory review terminates employment. The driver continues on foot; the company truck cannot be entered or reset into a new delivery. Existing earned fleet ownership is retained.
 

@@ -32,7 +32,7 @@ func update_camera(delta:=0.0) -> void:
 	if not game.cargo:return
 	var walking:bool=game.cargo.on_foot
 	var subject:Node3D=game.cargo.actor if walking else game.van
-	var reveal:bool=game.incident and game.incident.state in ["hatching","revealed"]
+	var reveal:bool=game.incident and game.incident.state in ["hatching","revealed","containment"]
 	if reveal:subject=game.incident.parcel
 	var camera:Camera3D=game.cargo.actor.camera if walking else game.van.camera
 	game.van.cockpit=false;game.van.camera_high=true
@@ -40,6 +40,7 @@ func update_camera(delta:=0.0) -> void:
 	game.cargo.actor.camera_angle=BEARING;game.cargo.actor.camera_pitch=0;game.cargo.actor.camera_zoom=1
 	var focus:Vector3=subject.global_position+Vector3.UP*(1.0 if walking else 1.6)
 	if reveal:focus=(game.incident.parcel.global_position+game.van.global_position)*.5+Vector3.UP*1.2
+	if game.alien_encounter and game.alien_encounter.active:focus.y+=1.6
 	if not walking and not reveal:focus+=game.van.global_basis*game.van.vehicle_center
 	# Smooth translation only. Transfers, teleports and preset changes snap once.
 	if not initialized or followed!=subject or delta<=0 or focus.distance_squared_to(focus_position)>400:
@@ -50,6 +51,7 @@ func update_camera(delta:=0.0) -> void:
 	camera.fov=64;camera.keep_aspect=Camera3D.KEEP_HEIGHT
 	var distance:float=(24.0 if walking else 32.0)*(1.28 if preset==1 else 1.0)
 	if reveal:distance=maxf(19.0,game.van.vehicle_bounds.length()*1.5+game.van.global_position.distance_to(subject.global_position)*1.4)
+	if game.alien_encounter and game.alien_encounter.active:distance=maxf(distance,26)
 	# Preserve useful horizontal room on narrow phones without stretching art.
 	if aspect<.8:distance*=1.18
 	var offset:=Basis(Vector3.UP,BEARING)*Vector3(0,sin(ELEVATION),cos(ELEVATION))*distance

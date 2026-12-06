@@ -24,7 +24,9 @@ The review branch now uses a black spherical shell with actual six-sided violet 
 
 The 7.2-second in-world reveal establishes the delivered carton, exposes the hex egg, shows a cracking beat and reveals the hatchling. The player's selected vehicle stays where it stopped and remains visible. The existing uniformed driver drawing appears beside it; no vehicle substitution or duplicate playable actor occurs. Fixed street-aligned camera bearing and ordinary controls are preserved. The scene frames both vehicle and parcel and uses short captions, then explains the return-to-dispatch action. The package was previously delivered: the scene does not falsely suggest a second cargo spill from the current vehicle.
 
-## Locked next-stage design, not implemented combat
+## Species design and next-stage work
+
+The subsequent [first neutral containment encounter](NEUTRAL_CONTAINMENT.md) now implements three gemstone hits and one-time prestige. Descriptions below of unimplemented combat describe this original reveal milestone. Elemental species, moving exposure/attack patterns and full career changes remain future work.
 
 Egg glow follows species/skin color. Specific gemstone colors in the supplied sheet are authoritative complementary contrast colors, not a mathematical RGB inversion. Do not use color alone: retain location, shape and species motifs.
 
@@ -47,4 +49,4 @@ Future prestige should award once per unique defeated encounter through an idemp
 
 ## Release boundary
 
-This is part of the separate career review branch. Public build `8ef565c07743` remains unchanged until approval. Native incident regression drives the real route/recall, verifies unchanged receipt and selected vehicle, visible driver/vehicle, timed reveal and replay cleanup. Browser checks inspect desktop, phone portrait/landscape and tablet framing.
+The user approved publication on December 6. The reveal and on-foot continuation were published in build `51cd6ba382fc`; the subsequent neutral containment milestone is documented separately above. Native incident regression drives the real route/recall, verifies unchanged receipt and selected vehicle, visible driver/vehicle, timed reveal and replay cleanup. Browser checks inspect desktop, phone portrait/landscape and tablet framing.

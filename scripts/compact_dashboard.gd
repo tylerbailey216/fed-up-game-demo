@@ -58,6 +58,7 @@ func draw(c:Control) -> void:
 	if not wide:
 		var hint:="POINT TO WALK / WALK OVER BOXES" if walking else "POINT TO DRIVE / RELEASE TO STOP"
 		if career:hint="POINT TO WALK / INSPECT THE GOLD MARKER"
+		if c.cargo and c.cargo.game.incident and c.cargo.game.incident.state in ["hatching","revealed","containment"]:hint="DISPATCH / INVESTIGATING THE PARCEL"
 		text(c,Vector2(24,211),hint if mayhem else "HOLD VIEW: RECENTER   /   SWIPE ROAD: LOOK",22 if mayhem else 12,GOLD if mayhem else CREAM)
 	if c.show_gps and c.vehicle.location_world:
 		var r:Rect2=c.compact_map_rect();Ink.plate(c,r)
