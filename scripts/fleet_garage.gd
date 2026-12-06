@@ -13,6 +13,7 @@ var departure_actions:BoxContainer
 var departing:=false
 var contract_button:Button
 var trial_button:Button
+var opportunity_actions:BoxContainer
 
 func _ready() -> void:
 	process_mode=Node.PROCESS_MODE_ALWAYS;mouse_filter=Control.MOUSE_FILTER_STOP
@@ -36,8 +37,9 @@ func _ready() -> void:
 	detail=Label.new();detail.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;detail.add_theme_font_size_override("font_size",22);container.add_child(detail)
 	progress=Label.new();progress.modulate=Color("88d9da");progress.add_theme_font_size_override("font_size",20);container.add_child(progress)
 	if game.progression_prototype:
-		contract_button=Button.new();contract_button.text="HEAVY FREIGHT / QUALIFY WITH THE ORIGINAL";contract_button.pressed.connect(start_qualification);container.add_child(contract_button);actions.append(contract_button)
-		trial_button=Button.new();trial_button.text="TRY LONG HAUL / FREIGHT ORIENTATION";trial_button.pressed.connect(start_orientation);container.add_child(trial_button);actions.append(trial_button)
+		opportunity_actions=BoxContainer.new();opportunity_actions.vertical=true;opportunity_actions.add_theme_constant_override("separation",12);container.add_child(opportunity_actions)
+		contract_button=Button.new();contract_button.size_flags_horizontal=Control.SIZE_EXPAND_FILL;contract_button.text="HEAVY FREIGHT / QUALIFY WITH THE ORIGINAL";contract_button.pressed.connect(start_qualification);opportunity_actions.add_child(contract_button);actions.append(contract_button)
+		trial_button=Button.new();trial_button.size_flags_horizontal=Control.SIZE_EXPAND_FILL;trial_button.text="TRY LONG HAUL / FREIGHT ORIENTATION";trial_button.pressed.connect(start_orientation);opportunity_actions.add_child(trial_button);actions.append(trial_button)
 	departure_actions=BoxContainer.new();departure_actions.vertical=true;departure_actions.add_theme_constant_override("separation",12);container.add_child(departure_actions)
 	confirm=Button.new();confirm.custom_minimum_size.y=52;confirm.size_flags_horizontal=Control.SIZE_EXPAND_FILL;confirm.size_flags_stretch_ratio=2;confirm.pressed.connect(depart);departure_actions.add_child(confirm);actions.append(confirm)
 	var back_button:=Button.new();back_button.text="BACK TO MAIN MENU";back_button.custom_minimum_size.y=42;back_button.size_flags_horizontal=Control.SIZE_EXPAND_FILL;back_button.pressed.connect(back_to_menu);departure_actions.add_child(back_button);actions.append(back_button)
@@ -50,6 +52,7 @@ func fit() -> void:
 	if not is_inside_tree() or not grid or size.x<=56 or size.y<=0:return
 	grid.columns=2 if size.x/size.y<1.2 else game.fleet.catalog.size()
 	departure_actions.vertical=grid.columns==2
+	if opportunity_actions:opportunity_actions.vertical=grid.columns==2
 	# Web Window.size is backing pixels, whereas touch targets use CSS pixels.
 	var screen_height:=float(get_window().size.y)
 	if OS.has_feature("web"):screen_height=float(JavaScriptBridge.eval("document.getElementById('canvas').getBoundingClientRect().height"))
@@ -67,8 +70,9 @@ func fit() -> void:
 	# Measure against this screen's intended width instead of that cached minimum.
 	fixed+=title.get_theme_font("font").get_height(title.get_theme_font_size("font_size"))+4
 	fixed+=(3 if departure_actions.vertical else 2)*button_height
-	for extra in [contract_button,trial_button]:
-		if extra and extra.visible:fixed+=button_height+12
+	if opportunity_actions and opportunity_actions.visible:
+		fixed+=(2 if opportunity_actions.vertical else 1)*button_height
+		if opportunity_actions.vertical:fixed+=12
 	if departure_actions.vertical:fixed+=12
 	fixed+=detail.get_theme_font("font").get_multiline_string_size(detail.text,HORIZONTAL_ALIGNMENT_LEFT,size.x-56,detail.get_theme_font_size("font_size")).y+4
 	fixed+=progress.get_theme_font("font").get_height(progress.get_theme_font_size("font_size"))+4
@@ -98,6 +102,7 @@ func inspect(id:String) -> void:
 		contract_button.visible=id=="semi" and game.fleet.discovered.has("semi") and not game.fleet.unlocked("semi")
 		contract_button.disabled=not game.fleet.active_contract.is_empty()
 		trial_button.visible=contract_button.visible and game.fleet.active_contract.is_empty()
+		opportunity_actions.visible=contract_button.visible or trial_button.visible
 		if game.arcade and not game.fleet.active_contract.is_empty():
 			detail.text="HEAVY FREIGHT ACTIVE / ORIGINAL TRUCK / 80% ENERGY / NO MISSED THROWS"
 			confirm.disabled=id!="truck";confirm.text="RESUME QUALIFICATION / ORIGINAL" if id=="truck" else "QUALIFICATION USES THE ORIGINAL"

@@ -880,6 +880,9 @@ func switch_location(start_on_load := false,destination:="") -> void:
 	start_button.disabled = true
 	map_button.disabled = true
 	var selected:String=destination if not destination.is_empty() else (str(get_tree().get_meta("zen_location","city")) if arcade else "arcade")
+	if progression_prototype and selected!="arcade":
+		fleet.end_trial()
+		if get_tree().has_meta("freight_trial"):get_tree().remove_meta("freight_trial")
 	get_tree().set_meta("game_mode","arcade" if selected=="arcade" else "zen")
 	if selected!="arcade":get_tree().set_meta("zen_location",selected)
 	if selected=="arcade" and get_tree().has_meta("zen_transfer"):get_tree().remove_meta("zen_transfer")

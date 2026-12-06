@@ -1,6 +1,6 @@
 # Opportunity progression review build
 
-This milestone is isolated on `feature/vehicle-progression`. Run `Launch Progression Preview.cmd` or use `?prototype=progression` on the local browser preview. It is not published over the stable demo. The accepted hand-toss source remains at commit `5ef917231a94d52742a177a254ec98b2918a93ab`; stable public build remains `6965314ddd62`.
+This milestone is isolated on `feature/vehicle-progression`. Run `Launch Progression Preview.cmd` or use `?prototype=progression` on the local browser preview. It is not published over the stable demo. The previous hand-toss preview remains at commit `5ef917231a94d52742a177a254ec98b2918a93ab`; stable public build remains `6965314ddd62`.
 
 ## Playable first opportunity
 

@@ -333,7 +333,7 @@ func _physics_process(delta:float) -> void:
 	update_checkpoint(delta)
 
 func objective() -> String:
-	if game.fleet.opportunities_enabled and game.fleet.current_mission=="freight_orientation" and not complete:return "FREIGHT ORIENTATION / LOAN SEMI / "+arcade_run.guidance()
+	if game.arcade and game.fleet.opportunities_enabled and game.fleet.current_mission=="freight_orientation" and not complete:return "FREIGHT ORIENTATION / LOAN SEMI / "+arcade_run.guidance()
 	if game.arcade and game.fleet.opportunities_enabled and not game.fleet.active_contract.is_empty() and not complete:
 		if peak_damage>20 or (game.package_launch and game.package_launch.misses>0):return "FREIGHT PRACTICE / QUALIFICATION MISSED / FINISH ROUTE, THEN RETRY IN GARAGE"
 		return "HEAVY FREIGHT / 80% ENERGY / NO MISSED THROWS / "+("LAND PARCEL 01, THEN GOLD BAY" if arcade_run and arcade_run.route_finished() else "FOLLOW PURPLE ROUTE")
