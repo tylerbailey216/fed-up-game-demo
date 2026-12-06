@@ -25,7 +25,7 @@ var touch_id:=-1
 func _ready() -> void:
 	process_mode=Node.PROCESS_MODE_ALWAYS
 	target=preload("res://scripts/delivery_target.gd").new();add_child(target)
-	target.position=Vector3(11,0,40);target.build(game.highway)
+	target.position=Vector3(11,0,43.3);target.build(game.highway)
 	parcel=Node3D.new();add_child(parcel)
 	preload("res://scripts/package_visual.gd").build(parcel,.6,game.highway.art)
 	arc=MeshInstance3D.new();add_child(arc)
@@ -152,7 +152,8 @@ func _physics_process(dt:float) -> void:
 		var near:=Geometry2D.get_closest_point_to_segment(Vector2(parcel.position.x,parcel.position.z),Vector2(start.x,start.z),Vector2(pos.x,pos.z))
 		if recovery_armed and near.distance_to(Vector2(parcel.position.x,parcel.position.z))<1.15 and absf(pos.y-parcel.position.y)<1.8:
 			game.cargo.ledger.recover(0);parcel.hide();game.cargo.popup="PACKAGE RECOVERED / RETURN TO TRUCK TO AIM";game.cargo.popup_time=3
-			game.gameplay_feedback.pickup(pos,1,1)
+			game.gameplay_feedback.cue("package_pickup",.55)
+			game.gameplay_feedback.burst(pos+Vector3.UP*.5,Vector3.UP,8,1.5,Color("ffcf48"))
 		last_pickup=pos
 
 func objective() -> String:

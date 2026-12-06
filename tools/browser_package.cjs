@@ -2,7 +2,8 @@ const {chromium}=require('./webqa/node_modules/playwright');
 const fs=require('fs');
 (async()=>{
  const results=[];
- for(const [width,height,touch] of [[390,844,true],[844,390,true],[768,1024,true],[1280,720,false]]){
+ const requested=process.argv.find(a=>a.startsWith('--layout='))?.slice(9);
+ for(const [width,height,touch] of [[390,844,true],[844,390,true],[768,1024,true],[1280,720,false]].filter(([w,h])=>!requested||requested===`${w}x${h}`)){
   const browser=await chromium.launch({executablePath:'C:/Program Files/Google/Chrome/Application/chrome.exe',headless:true,args:['--enable-webgl']});
   try{
    const page=await browser.newPage({viewport:{width,height},hasTouch:touch});const errors=[];
