@@ -21,6 +21,7 @@ var recovery_armed:=false
 var last_pickup:=Vector3.ZERO
 var touch_control:Control
 var touch_id:=-1
+var misses:=0
 
 func _ready() -> void:
 	process_mode=Node.PROCESS_MODE_ALWAYS
@@ -55,6 +56,7 @@ func reset() -> void:
 	parcel.hide();arc.hide();target.confirmed=false
 	target.plate.material_override=game.highway.art.material(Color("f78c2f"),true)
 	elapsed=0;recovery_armed=false
+	misses=0
 
 func available() -> bool:
 	return game.driving and not game.paused and not game.options.visible and not game.garage.visible and not game.cargo.complete
@@ -138,11 +140,13 @@ func _physics_process(dt:float) -> void:
 				target.confirm(game.highway);parcel.hide();game.cargo.popup="PACKAGE 01 / CORRECT ADDRESS!";game.cargo.popup_time=3
 				game.gameplay_feedback.delivery_zone()
 			else:
+				misses+=1
 				game.cargo.ledger.miss(0)
 				parcel.global_position=hit.position+hit.normal*.3
 				if not hit.collider is StaticBody3D or hit.normal.y<.85 or absf(parcel.position.y)>1.2:parcel.global_position=safe_drop
 				recovery_armed=false;last_pickup=game.cargo.actor.global_position
 		elif elapsed>4:
+			misses+=1
 			game.cargo.ledger.miss(0);parcel.global_position=safe_drop;recovery_armed=false;last_pickup=game.cargo.actor.global_position
 		else:parcel.global_position=next
 	elif state=="missed" and game.cargo.on_foot:

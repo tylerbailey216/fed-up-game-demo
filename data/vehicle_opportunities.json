@@ -1,0 +1,13 @@
+{
+  "heavy_freight": {
+    "vehicle": "semi",
+    "name": "HEAVY FREIGHT QUALIFICATION",
+    "discover": [{"type":"deliveries","id":"career","minimum":1}],
+    "unlock": [{"type":"contract","id":"heavy_freight"}],
+    "trial_mission": "freight_orientation",
+    "clue": "Complete a delivery to meet the freight dispatcher.",
+    "requirements": "Use The Original. Complete the purple route, land parcel 01 without a miss, and finish with at least 80% truck energy. Retry freely.",
+    "maximum_damage": 20,
+    "maximum_misses": 0
+  }
+}

@@ -4,6 +4,7 @@ var picture:Texture2D
 var locked:=true
 var picked:=false
 var ui_ratio:=1.0
+var access_caption:=""
 func _draw() -> void:
 	var ink:=Color("15131f");var gold:=Color("ffd044");var cream:=Color("f3ebd8")
 	var rect:=Rect2(Vector2(4,4),size-Vector2(8,8))
@@ -22,6 +23,7 @@ func _draw() -> void:
 		draw_rect(Rect2(center-Vector2(12,8),Vector2(24,20)),gold)
 		draw_circle(center+Vector2(0,0),2.5,ink)
 	var caption:="LOCKED / %d DELIVERIES" % int(vehicle.deliveries) if locked else ("SELECTED" if picked else "AVAILABLE")
+	if not access_caption.is_empty():caption=access_caption
 	draw_string(font,Vector2(16,size.y-23),caption,HORIZONTAL_ALIGNMENT_LEFT,-1,fitted_font(font,caption,maxi(20,roundi(12*ratio)),size.x-(72 if locked else 32)),cream)
 
 func fitted_font(font:Font,value:String,target:int,width:float) -> int:

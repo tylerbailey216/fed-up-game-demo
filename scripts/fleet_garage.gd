@@ -11,6 +11,8 @@ var actions:Array[Button]=[]
 var title:Label
 var departure_actions:BoxContainer
 var departing:=false
+var contract_button:Button
+var trial_button:Button
 
 func _ready() -> void:
 	process_mode=Node.PROCESS_MODE_ALWAYS;mouse_filter=Control.MOUSE_FILTER_STOP
@@ -33,6 +35,9 @@ func _ready() -> void:
 		grid.add_child(card);cards.append(card)
 	detail=Label.new();detail.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;detail.add_theme_font_size_override("font_size",22);container.add_child(detail)
 	progress=Label.new();progress.modulate=Color("88d9da");progress.add_theme_font_size_override("font_size",20);container.add_child(progress)
+	if game.progression_prototype:
+		contract_button=Button.new();contract_button.text="HEAVY FREIGHT / QUALIFY WITH THE ORIGINAL";contract_button.pressed.connect(start_qualification);container.add_child(contract_button);actions.append(contract_button)
+		trial_button=Button.new();trial_button.text="TRY LONG HAUL / FREIGHT ORIENTATION";trial_button.pressed.connect(start_orientation);container.add_child(trial_button);actions.append(trial_button)
 	departure_actions=BoxContainer.new();departure_actions.vertical=true;departure_actions.add_theme_constant_override("separation",12);container.add_child(departure_actions)
 	confirm=Button.new();confirm.custom_minimum_size.y=52;confirm.size_flags_horizontal=Control.SIZE_EXPAND_FILL;confirm.size_flags_stretch_ratio=2;confirm.pressed.connect(depart);departure_actions.add_child(confirm);actions.append(confirm)
 	var back_button:=Button.new();back_button.text="BACK TO MAIN MENU";back_button.custom_minimum_size.y=42;back_button.size_flags_horizontal=Control.SIZE_EXPAND_FILL;back_button.pressed.connect(back_to_menu);departure_actions.add_child(back_button);actions.append(back_button)
@@ -62,6 +67,8 @@ func fit() -> void:
 	# Measure against this screen's intended width instead of that cached minimum.
 	fixed+=title.get_theme_font("font").get_height(title.get_theme_font_size("font_size"))+4
 	fixed+=(3 if departure_actions.vertical else 2)*button_height
+	for extra in [contract_button,trial_button]:
+		if extra and extra.visible:fixed+=button_height+12
 	if departure_actions.vertical:fixed+=12
 	fixed+=detail.get_theme_font("font").get_multiline_string_size(detail.text,HORIZONTAL_ALIGNMENT_LEFT,size.x-56,detail.get_theme_font_size("font_size")).y+4
 	fixed+=progress.get_theme_font("font").get_height(progress.get_theme_font_size("font_size"))+4
@@ -74,18 +81,42 @@ func inspect(id:String) -> void:
 	inspected=id
 	for card in cards:
 		card.locked=not game.fleet.unlocked(card.vehicle.id);card.picked=card.vehicle.id==id;card.queue_redraw()
+		if game.progression_prototype and str(card.vehicle.id)=="semi":
+			card.access_caption={"undiscovered":"UNDISCOVERED / FREIGHT CLUE","discovered":"DISCOVERED / QUALIFICATION","trial":"TRIAL / THIS ASSIGNMENT","owned":"PERMANENTLY AVAILABLE"}[game.fleet.access_state("semi")]
 	var spec:Dictionary=game.fleet.spec(id)
 	var unlocked:bool=game.fleet.unlocked(id)
-	if game.package_prototype and id!="truck":unlocked=false
+	if game.package_prototype and not game.progression_prototype and id!="truck":unlocked=false
 	detail.text=str(spec.description) if unlocked else "%s / UNLOCK AFTER %d COMPLETED DELIVERIES" % [spec.role,int(spec.deliveries)]
 	progress.text="CAREER DELIVERIES: %d / PROGRESS SAVED ON THIS DEVICE" % game.fleet.deliveries
 	if game.fleet.save_error!=OK:progress.text="CAREER DELIVERIES: %d / SAVE UNAVAILABLE THIS SESSION" % game.fleet.deliveries
 	confirm.text=("START ROUTE / " if game.arcade else "START ZEN DRIVE / ")+str(spec.name) if unlocked else "LOCKED / %d MORE DELIVERIES" % maxi(0,int(spec.deliveries)-game.fleet.deliveries)
 	confirm.disabled=not unlocked
-	if game.package_prototype and id!="truck":
+	if game.progression_prototype:
+		if id=="semi" and not unlocked:
+			detail.text=game.fleet.opportunities.heavy_freight.requirements if game.fleet.discovered.has("semi") else game.fleet.opportunities.heavy_freight.clue
+			confirm.text="COMPLETE HEAVY FREIGHT TO OWN LONG HAUL"
+		contract_button.visible=id=="semi" and game.fleet.discovered.has("semi") and not game.fleet.unlocked("semi")
+		contract_button.disabled=not game.fleet.active_contract.is_empty()
+		trial_button.visible=contract_button.visible and game.fleet.active_contract.is_empty()
+		if game.arcade and not game.fleet.active_contract.is_empty():
+			detail.text="HEAVY FREIGHT ACTIVE / ORIGINAL TRUCK / 80% ENERGY / NO MISSED THROWS"
+			confirm.disabled=id!="truck";confirm.text="RESUME QUALIFICATION / ORIGINAL" if id=="truck" else "QUALIFICATION USES THE ORIGINAL"
+		if not game.fleet.contract_notice.is_empty():progress.text=game.fleet.contract_notice
+	if game.package_prototype and not game.progression_prototype and id!="truck":
 		detail.text="HAND-TOSS PROTOTYPE / USE THE ORIGINAL TRUCK. OTHER LAUNCHERS ARE FUTURE WORK."
 		confirm.text="PROTOTYPE / STARTER TRUCK ONLY"
 	fit.call_deferred()
+
+func start_qualification() -> void:
+	if departing or not game.fleet.accept_contract("heavy_freight"):return
+	departing=true;persist_review_session();game.switch_location(true,"arcade")
+
+func start_orientation() -> void:
+	if departing or not game.fleet.start_trial("semi","freight_orientation"):return
+	departing=true;persist_review_session();get_tree().set_meta("freight_trial",true);game.switch_location(true,"arcade")
+
+func persist_review_session() -> void:
+	if not game.fleet.persistent:get_tree().set_meta("progression_snapshot",game.fleet.snapshot())
 
 func back_to_menu() -> void:
 	if departing:return
@@ -95,7 +126,9 @@ func back_to_menu() -> void:
 
 func depart() -> void:
 	if departing:return
+	if game.arcade and game.progression_prototype and not game.fleet.active_contract.is_empty() and inspected!="truck":return
 	if not game.fleet.choose(inspected):return
+	if game.progression_prototype:persist_review_session()
 	if not game.fleet.persistent:get_tree().set_meta("fleet_fixture",{"deliveries":game.fleet.deliveries,"selected":inspected})
 	if game.vehicle_id!=inspected or game.has_started:
 		departing=true;confirm.disabled=true

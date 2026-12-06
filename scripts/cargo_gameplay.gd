@@ -10,6 +10,7 @@ var spilled:=false
 var recovered:=0
 var spawned:=0
 var damage:=0.0
+var peak_damage:=0.0
 var on_foot:=false
 var carrying:Dictionary={}
 var seen_collision:=0
@@ -138,6 +139,7 @@ func damage_hit(level:float) -> void:
 	collision_count+=1 # Diagnostic only; never gates disable or package release.
 	var before:=damage
 	damage=minf(100,damage+impact_damage(level))
+	peak_damage=maxf(peak_damage,damage)
 	if arcade_run:arcade_run.energy_used+=damage-before
 	if damage>=100:
 		game.van.wrecked=true;game.van.engine_on=false;game.van.cruise=false
@@ -157,6 +159,7 @@ func next_stage() -> void:
 	ledger.begin(quota)
 	if game.package_launch:game.package_launch.reset()
 	spilled=false;complete=false;recovered=0;spawned=0;damage=0;collision_count=0;load_restored=false
+	peak_damage=0
 	unlocked_names.clear()
 	checkpoint_hold=0;checkpoint_inside=false;popup_time=0
 	checkpoint_trigger.reset()
@@ -277,12 +280,21 @@ func update_checkpoint(delta:float) -> void:
 	if checkpoint_hold>=1.2:
 		complete=true;game.van.parking_brake=true;game.van.engine_on=false
 		game.van.delivery_complete=true
+		var qualification_attempt:bool=game.fleet.opportunities_enabled and not game.fleet.active_contract.is_empty()
 		if game.fleet.award(ledger.receipt(true,true)):
+			if game.fleet.opportunities_enabled:
+				var accurate:bool=game.package_launch!=null and ledger.manifest.get(0)=="delivered"
+				if game.fleet.finish_contract(ledger.job_id,game.vehicle_id,peak_damage,game.package_launch.misses if game.package_launch else 999,accurate):unlocked_names.append(str(game.fleet.spec("semi").name))
 			for vehicle in game.fleet.catalog:
-				if int(vehicle.deliveries)==game.fleet.deliveries:unlocked_names.append(str(vehicle.name))
+				if int(vehicle.deliveries)==game.fleet.deliveries and game.fleet.unlocked(vehicle.id):unlocked_names.append(str(vehicle.name))
 		game.van.speed=0;game.van.planar_velocity=Vector3.ZERO;game.van.velocity=Vector3.ZERO
 		if is_instance_valid(game.get("gameplay_feedback")):game.gameplay_feedback.completed()
 		show_popup("DEMO COMPLETE!\nALL %d PACKAGES DELIVERED" % quota)
+		if qualification_attempt:show_popup(game.fleet.contract_notice)
+		if game.fleet.opportunities_enabled and game.fleet.current_mission=="freight_orientation":
+			game.fleet.end_trial();game.van.active=false
+			if get_tree().has_meta("freight_trial"):get_tree().remove_meta("freight_trial")
+			show_popup("ORIENTATION COMPLETE / LOAN RETURNED / VISIT VEHICLE GARAGE")
 
 func delivery_ready() -> bool:
 	if zen_drive:return false
@@ -321,6 +333,10 @@ func _physics_process(delta:float) -> void:
 	update_checkpoint(delta)
 
 func objective() -> String:
+	if game.fleet.opportunities_enabled and game.fleet.current_mission=="freight_orientation" and not complete:return "FREIGHT ORIENTATION / LOAN SEMI / "+arcade_run.guidance()
+	if game.arcade and game.fleet.opportunities_enabled and not game.fleet.active_contract.is_empty() and not complete:
+		if peak_damage>20 or (game.package_launch and game.package_launch.misses>0):return "FREIGHT PRACTICE / QUALIFICATION MISSED / FINISH ROUTE, THEN RETRY IN GARAGE"
+		return "HEAVY FREIGHT / 80% ENERGY / NO MISSED THROWS / "+("LAND PARCEL 01, THEN GOLD BAY" if arcade_run and arcade_run.route_finished() else "FOLLOW PURPLE ROUTE")
 	if game.incident and not game.incident.objective().is_empty():return game.incident.objective()
 	if zen_drive:return zen_drive.objective()
 	if complete:return "DEMO COMPLETE / ALL %d DELIVERED" % quota

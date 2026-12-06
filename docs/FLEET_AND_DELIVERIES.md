@@ -1,5 +1,7 @@
 # FedUp fleet and delivery foundation
 
+The isolated [vehicle progression preview](VEHICLE_PROGRESSION_PREVIEW.md) introduces Heavy Freight discovery, a mission-scoped semi loan, qualification and save migration. The delivery-count description below remains the stable demo's behavior until that preview is approved. Other vehicle thresholds remain unchanged in the preview.
+
 The vehicle garage opens after loading, before entering gameplay. The original truck and Thanksgiving GOBBLE EXPRESS are available immediately. A completed Delivery Mayhem route unlocks the semi at 1 career delivery, tank at 3, and Santa sleigh at 5. Locked cards display the corresponding vehicle silhouette and a drawn padlock. Both modes use the same catalog, assets and progression. Zen Drive remains optional and has no required deliveries, cargo spills or permanent damage.
 
 Choose a card, then DRIVE. Escape or MAIN MENU closes the garage. In a paused unfinished Mayhem run, resume the current delivery; changing vehicles is available after finishing. Zen can start a fresh drive with a different unlocked vehicle from Vehicle garage. Progress and selection save on this device/browser origin, not to a cross-device account. Clearing browser data removes that browser's career. The screen reports save failures instead of promising persistence.

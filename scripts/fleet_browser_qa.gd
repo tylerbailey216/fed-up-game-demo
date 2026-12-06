@@ -22,6 +22,7 @@ func _process(delta:float) -> void:
 		elif command=="unlock":
 			for i in 5:game.fleet.award({"job_id":"fixture-%d" % i,"packages":12})
 			game.garage.inspect(game.fleet.selected)
+		elif command=="discover":game.fleet.award({"job_id":"qa-intro","packages":12});game.garage.inspect("semi")
 		elif command=="garage":
 			game.return_to_menu();game.has_started=false;game.open_garage()
 		elif command=="overlay_garage":game.garage.show()
@@ -38,6 +39,10 @@ func _process(delta:float) -> void:
 		cards.append({"id":card.vehicle.id,"locked":card.locked,"x":rect.get_center().x,"y":rect.get_center().y,"rect":[rect.position.x,rect.position.y,rect.size.x,rect.size.y]})
 	var confirm:Rect2=game.garage.confirm.get_global_rect()
 	var state:Dictionary={"garage":game.garage.visible,"vehicle":game.vehicle_id,"driving":game.driving,"deliveries":game.fleet.deliveries,"cards":cards,"confirm":[confirm.get_center().x,confirm.get_center().y],"disabled":game.garage.confirm.disabled,"viewport":[game.garage.size.x,game.garage.size.y],"y":game.van.position.y,"flight":game.flight.enabled,"wheels":game.vehicle_visuals.wheels.size()}
+	if game.progression_prototype:
+		state.access=game.fleet.access_state("semi");state.contract=game.fleet.active_contract;state.owned=game.fleet.unlocked("semi");state.trial=game.fleet.current_mission
+		for key in ["contract_button","trial_button"]:
+			var button:Button=game.garage.get(key);var rect:=button.get_global_rect();state[key]=[rect.get_center().x,rect.get_center().y];state[key+"_rect"]=[rect.position.x,rect.position.y,rect.size.x,rect.size.y]
 	state.legs=game.vehicle_visuals.turkey_legs.size()
 	state.menu=game.menu.visible
 	state.start_text=game.start_button.text
