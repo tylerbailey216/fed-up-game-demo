@@ -62,6 +62,8 @@ var package_prototype:=false
 var progression_prototype:=false
 var dispatch_prototype:=false
 var dispatch_review:=false
+var career_prototype:=false
+var career:Node3D
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -75,6 +77,8 @@ func _ready() -> void:
 	progression_prototype="--progression-prototype" in args or "--progression-test" in args
 	dispatch_prototype="--dispatch-prototype" in args or "--dispatch-test" in args
 	dispatch_review=dispatch_prototype
+	career_prototype="--career-prototype" in args or "--career-test" in args
+	if career_prototype:dispatch_prototype=true;dispatch_review=true
 	for flag in ["--driving-test","--crash-test","--traffic-test","--traffic-capture","--offroad-test","--offroad-capture","--handling-test","--handling-capture","--smoke-test"]:
 		if flag in args: legacy_test = true
 	outerbelt = bool(get_tree().get_meta("outerbelt")) if get_tree().has_meta("outerbelt") else ("--outerbelt" in args or "--outerbelt-test" in args or "--outerbelt-capture" in args)
@@ -90,6 +94,7 @@ func _ready() -> void:
 	if not automated_run and not qa_run and not progression_prototype and not package_prototype:dispatch_prototype=true
 	fleet.persistent=not automated_run and not "--fleet-qa" in args and not package_prototype
 	if dispatch_review:fleet.path="user://fedup_dispatch_fleet_preview.cfg";fleet.legacy_import_path="user://fedup_fleet.cfg"
+	if career_prototype:fleet.path="user://fedup_career_fleet_preview.cfg"
 	if progression_prototype:
 		fleet.opportunities_enabled=true;fleet.path="user://fedup_progression_preview.cfg";fleet.legacy_import_path="user://fedup_fleet.cfg"
 		if "--progression-qa" in args:fleet.persistent=false
@@ -210,6 +215,10 @@ func _ready() -> void:
 		incident=preload("res://scripts/alien_incident.gd").new();incident.game=self;add_child(incident)
 	if arcade and package_prototype:
 		package_launch=preload("res://scripts/package_launch_prototype.gd").new();package_launch.game=self;add_child(package_launch)
+	if arcade and career_prototype:
+		career=preload("res://scripts/career_story.gd").new();career.game=self;add_child(career)
+	if "--career-test" in args:
+		var tests:=preload("res://scripts/career_tests.gd").new();add_child(tests);await tests.run(self);return
 	if "--package-test" in args:
 		var tests:=preload("res://scripts/package_launch_tests.gd").new();add_child(tests);await tests.run(self);return
 	if "--progression-test" in args:
@@ -966,6 +975,7 @@ func request_start() -> void:
 	start_drive()
 
 func open_garage() -> void:
+	if career and career.active():van.notify_driver("COMPANY VEHICLES RECLAIMED / CONTINUE ON FOOT");return
 	if incident and (incident.state in ["call","recall","hatching","revealed","disciplinary","assignment_failed"] or (incident.state=="delivery" and cargo.complete)):
 		van.notify_driver("FINISH THIS DISPATCH ASSIGNMENT OR REVIEW BEFORE CHANGING VEHICLES");return
 	if has_started and cargo and not cargo.complete and not zen:
@@ -978,7 +988,9 @@ func _process(_delta:float) -> void:
 		var recall_busy:bool=incident and (incident.state in ["call","recall","hatching","revealed","disciplinary","assignment_failed"] or (incident.state=="delivery" and cargo.complete))
 		var route_busy:bool=has_started and not cargo.complete and not zen
 		garage_button.disabled=recall_busy or route_busy
+		if career and career.active():garage_button.disabled=true;garage_button.text="Company vehicles reclaimed / on foot"
 		garage_button.text="Vehicle garage / finish dispatch first" if recall_busy and dispatch_prototype else ("Vehicle garage / finish recall first" if recall_busy else ("Vehicle garage / finish route first" if route_busy else "Vehicle garage"))
+		if career and career.active():garage_button.text="Company vehicles reclaimed / on foot"
 	if not flight_button and hud:
 		flight_button=Button.new();flight_button.theme=menu.theme;flight_button.custom_minimum_size=Vector2(150,52)
 		flight_button.pressed.connect(flight.toggle);hud.add_child(flight_button)
@@ -1012,6 +1024,7 @@ func return_to_menu() -> void:
 	start_button.grab_focus()
 
 func reset_van() -> void:
+	if career and career.active():van.notify_driver("COMPANY VEHICLE RECLAIMED / CONTINUE ON FOOT");return
 	if cargo and (cargo.spilled or cargo.on_foot):
 		van.notify_driver("Return to the truck before resetting" if zen else "Recover your packages before resetting the route")
 		return

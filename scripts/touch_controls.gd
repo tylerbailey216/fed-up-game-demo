@@ -49,7 +49,8 @@ func world_point(point:Vector2) -> bool:
 	return point.y<h-Layout.deck_height(h) and Rect2(0,0,720,h).has_point(point)
 
 func _process(delta:float) -> void:
-	var active:bool=game.driving and not game.paused and not game.options.visible and not (game.package_launch and game.package_launch.aiming) and (not (game.cargo and game.cargo.complete) or (game.incident and game.incident.recalling())) and game.van.active and (game.dashboard.compact_layout() or OS.has_feature("mobile") or "--touch" in OS.get_cmdline_user_args())
+	var career_walk:bool=game.career and game.career.active() and not game.career.panel.visible
+	var active:bool=game.driving and not game.paused and not game.options.visible and not (game.package_launch and game.package_launch.aiming) and (not (game.cargo and game.cargo.complete) or (game.incident and game.incident.recalling()) or career_walk) and not (game.career and game.career.panel.visible) and game.van.active and (game.dashboard.compact_layout() or OS.has_feature("mobile") or "--touch" in OS.get_cmdline_user_args())
 	if enabled and not active:release_inputs()
 	enabled=active;visible=active
 	if active and not game.arcade and "camera" in fingers.values():
@@ -131,6 +132,7 @@ func _draw() -> void:
 	var walking:bool=game.cargo and game.cargo.on_foot
 	var wide:=Layout.wide(size.y*720/size.x)
 	var labels:Dictionary={"gas":"MOVE" if walking else ("REV" if reverse_selected else "GAS"),"brake":"BACK" if walking else "BRAKE","hand":"RUN" if walking else "DRIFT","camera":"VIEW","map":"GPS","options":"SETUP","exit":"ENTER" if walking else "WALK","upright":"RECOVER" if game.van.roll_settled else "WAIT"}
+	if game.career and game.career.active():labels["exit"]="INSPECT"
 	labels["gear"]="R / D" if reverse_selected else "D / R"
 	for key in regions:
 		var rect:Rect2=regions[key]

@@ -71,6 +71,7 @@ def save(message,preview=False,preview_name='alien-egg-incident'):
     run([GODOT,'--headless','--path','.', '--fixed-fps','60','--quit-after','1000','--','--package-test'],env)
     run([GODOT,'--headless','--path','.', '--fixed-fps','60','--quit-after','1000','--','--progression-test'],env)
     run([GODOT,'--headless','--path','.', '--fixed-fps','60','--quit-after','16000','--','--dispatch-test'],env)
+    run([GODOT,'--headless','--path','.', '--fixed-fps','60','--quit-after','4000','--','--career-test'],env)
     run([GODOT,'--headless','--path','.', '--fixed-fps','60','--','--incident-test'],env)
     run([GODOT,'--headless','--path','.', '--fixed-fps','60','--','--incident','--arcade-switch-test'],env)
     run([GODOT,'--headless','--path','.', '--fixed-fps','60','--','--curb-return-test'],env)
@@ -92,7 +93,7 @@ def save(message,preview=False,preview_name='alien-egg-incident'):
     stamp={'state_id':initial,'saved_at':datetime.datetime.now(datetime.timezone.utc).isoformat()}
     path=ROOT/'data/build_version.json'
     if not path.exists() or json.loads(path.read_text()).get('state_id')!=initial:path.write_text(json.dumps(stamp,indent=2))
-    run(GIT+['add','.gitignore','.github','AGENTS.md','assets','data','scenes','scripts','tools','web','export_presets.cfg','project.godot','README.md','docs','Launch Demo.cmd','Launch Zen Drive.cmd','Launch Independence.cmd','Launch Alien Incident Preview.cmd','Launch Package Prototype.cmd','Launch Progression Preview.cmd','Launch Dispatch Preview.cmd','Open Editor.cmd'])
+    run(GIT+['add','.gitignore','.github','AGENTS.md','assets','data','scenes','scripts','tools','web','export_presets.cfg','project.godot','README.md','docs','Launch Demo.cmd','Launch Zen Drive.cmd','Launch Independence.cmd','Launch Alien Incident Preview.cmd','Launch Package Prototype.cmd','Launch Progression Preview.cmd','Launch Dispatch Preview.cmd','Launch Career Preview.cmd','Open Editor.cmd'])
     if run(GIT+['diff','--cached','--name-only']):run(GIT+['commit','-m',message])
     commit=run(GIT+['rev-parse','HEAD'])
     write_status('exporting',state_id=initial,commit=commit)

@@ -22,6 +22,8 @@ var shown_frame_index:=0
 var frame_registration:Dictionary={}
 var animation_speed:=0.0
 var running_animation:=false
+var outfit:="uniform"
+var uniform_frames:Dictionary={}
 const WALK_STRIDE:=2.8
 const SHEET=preload("res://assets/art/presentation/worker-animations.png")
 const AXIAL_SHEET=preload("res://assets/art/presentation/worker-front-back.png")
@@ -68,6 +70,7 @@ func _ready() -> void:
 	sprite.texture_filter=BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	sprite.position.y=.025;visual.add_child(sprite)
 	show_frame("turn",4)
+	uniform_frames=frames.duplicate()
 	# Visibility is the shared carrying state; the illustration already contains its parcel.
 	held=Node3D.new();visual.add_child(held);held.hide()
 	var shadow:=MeshInstance3D.new();var plane:=PlaneMesh.new();plane.size=Vector2(1.2,.72);shadow.mesh=plane;shadow.position.y=.025
@@ -85,6 +88,21 @@ func show_frame(animation:String,index:int) -> void:
 	var registration:Dictionary=frame_registration.get(texture.get_instance_id(),{})
 	sprite.pixel_size=registration.get("pixel_size",2.0/texture.region.size.y)
 	sprite.offset=registration.get("offset",Vector2(0,texture.region.size.y/2))
+
+func set_outfit(value:String) -> void:
+	if value==outfit:return
+	outfit=value;frames=uniform_frames.duplicate()
+	if value=="civilian":
+		var data:Dictionary=JSON.parse_string(FileAccess.get_file_as_string("res://data/worker_civilian_walk.json"))
+		for direction in data.directions:
+			var clip:Dictionary=data.directions[direction];var texture:Texture2D=load(clip.texture)
+			var animation:String="walk_"+direction;frames[animation]=[]
+			for pose in clip.frames:
+				var atlas:=AtlasTexture.new();atlas.atlas=texture;atlas.filter_clip=true
+				var r:Array=pose.region;var p:Array=pose.pivot;atlas.region=Rect2(r[0],r[1],r[2],r[3]);frames[animation].append(atlas)
+				frame_registration[atlas.get_instance_id()]={"pixel_size":2.0/float(clip.height),"offset":Vector2(r[2]/2.0-(p[0]-r[0]),p[1]-r[1]-r[3]/2.0)}
+		held.hide()
+	shown_frame=null;update_illustration(false,false)
 
 func set_enabled(value:bool) -> void:
 	enabled=value;visible=value;visual.visible=value;set_physics_process(value)

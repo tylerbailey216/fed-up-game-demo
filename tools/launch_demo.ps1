@@ -1,4 +1,4 @@
-param([switch]$Zen, [switch]$Outerbelt, [switch]$PresentationCheck, [switch]$Incident, [switch]$PackagePrototype, [switch]$ProgressionPrototype, [switch]$DispatchPrototype, [switch]$StartupCheck)
+param([switch]$Zen, [switch]$Outerbelt, [switch]$PresentationCheck, [switch]$Incident, [switch]$PackagePrototype, [switch]$ProgressionPrototype, [switch]$DispatchPrototype, [switch]$CareerPrototype, [switch]$StartupCheck)
 $ErrorActionPreference = 'Stop'
 $projectRoot = Split-Path -Parent $PSScriptRoot
 $engine = Join-Path $PSScriptRoot 'Godot_v4.5.1-stable_win64.exe'
@@ -44,7 +44,8 @@ try {
     }
     $gameArguments = @('--path', ('"' + $projectRoot + '"'))
     if ($StartupCheck) { $gameArguments = @('--headless', '--quit-after', '120') + $gameArguments }
-    if ($Zen -or $Outerbelt -or $PresentationCheck -or $Incident -or $PackagePrototype -or $ProgressionPrototype -or $DispatchPrototype -or $StartupCheck) { $gameArguments += '--' }
+    if ($Zen -or $Outerbelt -or $PresentationCheck -or $Incident -or $PackagePrototype -or $ProgressionPrototype -or $DispatchPrototype -or $CareerPrototype -or $StartupCheck) { $gameArguments += '--' }
+    if ($CareerPrototype) { $gameArguments += '--career-prototype' }
     if ($StartupCheck) { $gameArguments += '--startup-check' }
     if ($DispatchPrototype) { $gameArguments += '--dispatch-prototype' }
     if ($ProgressionPrototype) { $gameArguments += '--progression-prototype' }

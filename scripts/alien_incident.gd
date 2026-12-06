@@ -34,6 +34,7 @@ func _ready() -> void:
 	if game.dispatch_prototype:
 		dispatch=preload("res://scripts/dispatch_assignment.gd").new();dispatch.story=self
 		if not game.dispatch_review:dispatch.path="user://fedup_dispatch.cfg"
+		if game.career_prototype:dispatch.path="user://fedup_career_dispatch_preview.cfg"
 		dispatch.persistent=not game.automated_run and not "--dispatch-qa" in OS.get_cmdline_user_args()
 		game.van.player_vehicle_contact.connect(func(other:Node,speed:float,closing:float,caused:bool):dispatch.contact("vehicle",other.get_instance_id(),speed,closing,caused))
 		dispatch.call_deferred("initialize")
@@ -89,6 +90,7 @@ func skip() -> void:
 	elif state=="disciplinary":line=DISCIPLINARY_LINES.size()-1
 
 func finish_review() -> void:
+	if game.career:game.career.terminate();return
 	state="report";report_dismissed=false;lock_driver(false);game.van.delivery_complete=true
 
 func ignore_call() -> void:

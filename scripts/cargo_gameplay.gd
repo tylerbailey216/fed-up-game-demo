@@ -147,6 +147,7 @@ func damage_hit(level:float) -> void:
 	else:game.van.notify_driver("LOW TRUCK ENERGY / LOAD SECURED" if damage>=65 else "TRUCK DAMAGED / LOAD SECURED")
 
 func next_stage() -> void:
+	if game.career and game.career.active():game.van.notify_driver("EMPLOYMENT ENDED / YOUR STORY CONTINUES ON FOOT");return
 	if zen_drive:return
 	if not complete:return
 	if game.incident:game.incident.reset()
@@ -172,9 +173,11 @@ func next_stage() -> void:
 	else:game.van.notify_driver("STAGE %d / %s / %d PACKAGES" % [stage_index+1,stages[stage_index].name,quota])
 
 func can_enter_truck() -> bool:
+	if game.career and game.career.active():return false
 	return on_foot and (not complete or (game.incident and game.incident.recalling())) and not game.van.wrecked and actor.position.distance_to(game.van.position)<=5
 
 func entry_instruction(touch:=false) -> String:
+	if game.career and game.career.active():return game.career.objective()
 	if not on_foot:return ""
 	if game.van.wrecked:return "COLLECT %d PACKAGES TO REPAIR TRUCK" % remaining_packages()
 	if can_enter_truck():return "TAP ENTER TO DRIVE TRUCK" if touch else "PRESS X TO ENTER TRUCK"
@@ -182,6 +185,7 @@ func entry_instruction(touch:=false) -> String:
 	return "TRUCK %d m / TAP ENTER WHEN BESIDE IT" % meters if touch else "TRUCK %d m / PRESS X WHEN BESIDE IT" % meters
 
 func toggle_foot() -> void:
+	if on_foot and game.career and game.career.active():game.van.notify_driver("COMPANY VEHICLE RECLAIMED / CONTINUE ON FOOT");return
 	if not on_foot and (game.flight.enabled or game.flight.landing) and not game.van.wrecked:
 		game.van.notify_driver("LAND THE SLEIGH BEFORE STEPPING OUT");return
 	if game.van.stunts.active:
@@ -221,6 +225,7 @@ func toggle_foot() -> void:
 	game.van.notify_driver("ON FOOT - WASD move / Shift run / X enter truck")
 
 func interact() -> void:
+	if game.career and game.career.active():game.career.interact();return
 	if not complete or (game.incident and game.incident.recalling()):toggle_foot()
 
 func secure_package(item:Dictionary,target:String) -> void:
@@ -305,6 +310,9 @@ func delivery_ready() -> bool:
 
 func _physics_process(delta:float) -> void:
 	if not game.driving:return
+	if game.career and game.career.active():
+		if on_foot and actor.is_on_floor():safe_foot_position=actor.position
+		safety.update(delta);return
 	popup_time=maxf(0,popup_time-delta)
 	if zen_drive:
 		armed=false
@@ -335,6 +343,7 @@ func _physics_process(delta:float) -> void:
 	update_checkpoint(delta)
 
 func objective() -> String:
+	if game.career and game.career.active():return game.career.objective()
 	if game.arcade and game.fleet.opportunities_enabled and game.fleet.current_mission=="freight_orientation" and not complete:return "FREIGHT ORIENTATION / LOAN SEMI / "+arcade_run.guidance()
 	if game.arcade and game.fleet.opportunities_enabled and not game.fleet.active_contract.is_empty() and not complete:
 		if peak_damage>20 or (game.package_launch and game.package_launch.misses>0):return "FREIGHT PRACTICE / QUALIFICATION MISSED / FINISH ROUTE, THEN RETRY IN GARAGE"

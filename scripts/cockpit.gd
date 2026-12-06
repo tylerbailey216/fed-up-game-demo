@@ -155,11 +155,11 @@ func _draw() -> void:
 			caption(Vector2(1034,676),"FUEL %.1f GAL / %d MI EST." % [vehicle.fuel_gallons,roundi(vehicle.fuel_gallons*18)],11,GOLD)
 			draw_status()
 	if cargo and cargo.on_foot:
-		if not zen_mode():
+		if not zen_mode() and not (cargo.game.career and cargo.game.career.active()):
 			panel(Rect2(1012,533,242,64),PANEL,GOLD if pickup_pulse>0 else PURPLE,2)
 			caption(Vector2(1026,557),package_counter_text(),22,package_counter_color(),true)
 			caption(Vector2(1028,580),"AUTO RETURN / +%d" % pickup_increment if pickup_pulse>0 else "WALK OVER LOOSE PACKAGES",11,CYAN)
-		caption(Vector2(278,701),"X ENTER TRUCK / WASD SCREEN MOVE / SHIFT RUN / C OVERVIEW" if cargo.arcade_run else "X ENTER TRUCK WHEN NEAR / WASD WALK / SHIFT RUN / DRAG LOOK / G RECENTER",14,CREAM,true)
+		caption(Vector2(278,701),"X INSPECT DUMPSTER / WASD MOVE / SHIFT RUN / C VIEW" if cargo.game.career and cargo.game.career.active() else ("X ENTER TRUCK / WASD SCREEN MOVE / SHIFT RUN / C OVERVIEW" if cargo.arcade_run else "X ENTER TRUCK WHEN NEAR / WASD WALK / SHIFT RUN / DRAG LOOK / G RECENTER"),14,CREAM,true)
 		if cargo.can_enter_truck():
 			preload("res://scripts/dashboard_ink.gd").plate(self,Rect2(1004,606,252,54),false,true)
 			caption(Vector2(1020,640),"[X]  ENTER TRUCK",22,GOLD,true)
@@ -175,13 +175,16 @@ func _draw() -> void:
 func draw_package_guide() -> void:
 	if not cargo:return
 	var recall:bool=cargo.game.incident and cargo.game.incident.recalling()
-	if cargo.complete and not recall:return
+	var career:bool=cargo.game.career and cargo.game.career.active()
+	if cargo.complete and not recall and not career:return
 	if zen_mode() and not cargo.on_foot:return
 	var camera:Camera3D=cargo.actor.camera if cargo.on_foot else vehicle.camera
 	var target:=Vector3.ZERO
 	var label:=""
 	var tone:=GOLD
-	if recall and not cargo.on_foot:
+	if career:
+		target=cargo.game.career.target+Vector3.UP;label="DUMPSTER / INSPECT"
+	elif recall and not cargo.on_foot:
 		target=cargo.game.incident.target+Vector3.UP;label="RECALL / ALIEN PARCEL"
 	elif cargo.game.package_launch and cargo.game.package_launch.guidance_active():
 		var launch:Node3D=cargo.game.package_launch
@@ -232,6 +235,7 @@ func draw_package_guide() -> void:
 	caption(label_at,label,font_size,tone)
 
 func status_message() -> String:
+	if cargo and cargo.game.career and cargo.game.career.active():return cargo.game.career.objective()
 	if cargo and cargo.on_foot and not vehicle.wrecked and not cargo.complete:return cargo.entry_instruction(touch_input()).to_upper()
 	var message:String=cargo.objective() if cargo else ""
 	if vehicle.notice_time>0:message=vehicle.notice
@@ -248,6 +252,7 @@ func mission_message_active() -> bool:
 	return cargo and cargo.popup_time>0 and (vehicle.notice_time<=0 or cargo.popup_last_at>=vehicle.notice_last_at)
 
 func message_time() -> float:
+	if cargo and cargo.game.career and cargo.game.career.active():return 0
 	if cargo and cargo.on_foot and not vehicle.wrecked and not cargo.complete:return 0
 	return cargo.popup_time if mission_message_active() else vehicle.notice_time
 
@@ -304,7 +309,7 @@ func draw_packages(rect:Rect2) -> void:
 			var launch:Node3D=cargo.game.package_launch
 			if cargo.ledger.manifest.get(0)=="missed":draw_circle(vehicle.location_world.map_point(launch.parcel.global_position,rect),4,GOLD)
 			elif not launch.target.confirmed:draw_circle(vehicle.location_world.map_point(launch.target.global_position,rect),4,Color("f78c2f"))
-		var stop:Vector2=vehicle.location_world.map_point(cargo.checkpoint_position,rect)
+		var stop:Vector2=vehicle.location_world.map_point(cargo.game.career.target if cargo.game.career and cargo.game.career.active() else cargo.checkpoint_position,rect)
 		draw_rect(Rect2(stop-Vector2.ONE*5,Vector2.ONE*10),CYAN)
 		draw_rect(Rect2(stop-Vector2.ONE*5,Vector2.ONE*10),INK,false,1)
 

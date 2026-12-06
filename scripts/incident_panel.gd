@@ -45,6 +45,8 @@ func _process(_delta:float) -> void:
 	elif story.state=="disciplinary":
 		heading.text="MANDATORY DISPATCH / FINAL EMPLOYMENT REVIEW"
 		message.text=story.DISCIPLINARY_LINES[story.line];next.text="NEXT" if story.line<story.DISCIPLINARY_LINES.size()-1 else "FINISH REVIEW PREVIEW"
+		if story.game.career and story.line==story.DISCIPLINARY_LINES.size()-1:
+			message.text="Your FedUp employment is terminated. The company vehicle has been reclaimed. Return your uniform at the marked dumpster. Your story continues on foot.";next.text="CONTINUE ON FOOT"
 	elif story.state=="assignment_failed":
 		heading.text="PERFORMANCE REVIEW / RETRY ASSIGNMENT";message.text=story.dispatch.summary()+"\nNo delivery credit awarded. Retry keeps the same ignored call.";next.text="RETRY THIS ASSIGNMENT"
 	else:
