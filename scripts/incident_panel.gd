@@ -51,7 +51,7 @@ func _process(_delta:float) -> void:
 		heading.text="PERFORMANCE REVIEW / RETRY ASSIGNMENT";message.text=story.dispatch.summary()+"\nNo delivery credit awarded. Retry keeps the same ignored call.";next.text="RETRY THIS ASSIGNMENT"
 	else:
 		heading.text="SPECIAL DELIVERY / TOO LATE!" if story.state=="hatching" else "ALIEN EGG INCIDENT / REVEAL COMPLETE"
-		message.text="That was definitely not packing foam..." if story.state=="hatching" else "Dispatch has the hatchling's location. Your delivery is logged. Let's get you and that truck out of here!"
+		message.text=story.reveal_caption() if story.state=="hatching" else "The hatchling came from your delivered parcel. Dispatch has its location. Your vehicle is still parked beside you: return to Dispatch to finish this incident."
 		next.text="BACK TO DISPATCH"
 	next.visible=story.state!="hatching";skip_button.visible=story.state=="call" or (story.state=="disciplinary" and story.line<story.DISCIPLINARY_LINES.size()-1)
 	skip_button.text="FAST-FORWARD / FINAL REVIEW" if story.state=="disciplinary" else "FAST-FORWARD / ACCEPT RECALL"

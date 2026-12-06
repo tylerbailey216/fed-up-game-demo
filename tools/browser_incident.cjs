@@ -29,8 +29,13 @@ const fs=require('fs');
    await page.screenshot({path:`docs/incident-recall-${width}x${height}.png`});
    // Physical drive-back, no arrival teleport fixture.
    await page.keyboard.down('w');await page.waitForFunction(()=>window.fedupIncident.position[1]<5,null,{timeout:35000});await page.keyboard.up('w');
+   await page.waitForFunction(()=>window.fedupIncident.state==='hatching'&&window.fedupIncident.stage===1,null,{timeout:10000});
+   await page.screenshot({path:`docs/incident-hex-egg-${width}x${height}.png`});
+   await page.waitForFunction(()=>window.fedupIncident.stage===2,null,{timeout:10000});
+   await page.screenshot({path:`docs/incident-cracking-${width}x${height}.png`});
    await page.waitForFunction(()=>window.fedupIncident.state==='revealed',null,{timeout:15000});
    await page.waitForTimeout(600);s=await page.evaluate(()=>window.fedupIncident);if(s.stage!==3||s.deliveries!==delivered||s.quota!==12)throw Error('Recall changed manifest/receipt or failed to hatch');
+   const reveal=await page.evaluate(()=>window.fedupReveal);if(!reveal.truck_visible||!reveal.driver_visible||!reveal.open_carton||!reveal.fragments||reveal.vehicle!==reveal.parked_vehicle)throw Error('Reveal lost vehicle, driver, source carton or shell continuity');
    await page.screenshot({path:`docs/incident-revealed-${width}x${height}.png`});await tap(s.next);
    await page.waitForFunction(()=>window.fedupIncident.state==='report');
    if(errors.length)throw Error(errors.join('\n'));results.push({width,height,touch,passed:true});console.log(`PASS INCIDENT ${width}x${height}`);

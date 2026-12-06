@@ -13,6 +13,10 @@ var panel:Control
 var recalled_job:=""
 var dispatch:RefCounted
 var answered:=false
+var reveal_driver:Sprite3D
+var parked_position:=Vector3.ZERO
+var parked_vehicle_id:=""
+const REVEAL_SECONDS:=7.2
 const DISCIPLINARY_LINES=[
 	"Three ignored calls. Three assignments. Dispatch has escalated your file to a mandatory employment review.",
 	"Completing the deliveries does not resolve the unauthorized cargo report. Your supervisor will decide what happens next.",
@@ -31,6 +35,7 @@ func _ready() -> void:
 	parcel=preload("res://scripts/alien_parcel.gd").new();add_child(parcel);parcel.position=target;parcel.rotation.y=PI;parcel.hide()
 	marker=Label3D.new();marker.font=preload("res://assets/fonts/Bangers-Regular.ttf");marker.text="! RECALL / ALIEN PARCEL\nSTOP HERE";marker.position=target+Vector3.UP*4;marker.font_size=56;marker.pixel_size=.022;marker.modulate=Color("ffd044");marker.outline_size=12;marker.billboard=BaseMaterial3D.BILLBOARD_ENABLED;add_child(marker);marker.hide()
 	panel=preload("res://scripts/incident_panel.gd").new();panel.story=self;game.hud.add_child(panel)
+	build_reveal_driver()
 	if game.dispatch_prototype:
 		dispatch=preload("res://scripts/dispatch_assignment.gd").new();dispatch.story=self
 		if not game.dispatch_review:dispatch.path="user://fedup_dispatch.cfg"
@@ -52,12 +57,13 @@ func _process(delta:float) -> void:
 		if completion_age>=1.4:begin_call()
 	elif state=="recall":
 		if not game.cargo.on_foot and not game.van.wrecked and not game.flight.enabled and not game.flight.landing and game.van.position.distance_to(target)<7 and absf(game.van.speed)<1:
-			state="hatching";clock=0;marker.hide();lock_driver(true)
+			begin_hatching()
 	elif state=="hatching":
 		clock+=delta
-		parcel.set_stage(1 if clock<1.0 else (2 if clock<2.6 else 3))
+		parcel.set_stage(0 if clock<1.3 else (1 if clock<3.0 else (2 if clock<4.8 else 3)))
+		parcel.animate_reveal(clock)
 		parcel.hatchling.look_up=.45
-		if clock>=4.2:state="revealed";marker.text="ALIEN HATCHLING / LOCATION MARKED"
+		if clock>=REVEAL_SECONDS:state="revealed";marker.text="ALIEN HATCHLING / LOCATION MARKED"
 	panel.visible=state in ["call","hatching","revealed","assignment_failed","disciplinary"]
 	if panel.visible:game.dashboard.queue_redraw()
 	if OS.has_feature("web") and "--incident-qa" in OS.get_cmdline_user_args():publish_qa()
@@ -83,7 +89,7 @@ func advance() -> void:
 		line+=1
 		if line>=LINES.size():begin_recall()
 	elif state=="revealed":
-		state="report";report_dismissed=false;parcel.hide();marker.hide();game.cargo.checkpoint.show();lock_driver(false);game.van.delivery_complete=true
+		state="report";report_dismissed=false;parcel.hide();reveal_driver.hide();marker.hide();game.cargo.checkpoint.show();lock_driver(false);game.van.delivery_complete=true
 
 func skip() -> void:
 	if state=="call":begin_recall()
@@ -103,10 +109,31 @@ func begin_recall() -> void:
 	game.van.delivery_complete=false;game.van.parking_brake=false;game.van.engine_on=true;lock_driver(false)
 	game.van.notify_driver("RECALL / PUBLIC LANE AT CROSS TOWN / FOLLOW GOLD MARKER")
 
+func build_reveal_driver() -> void:
+	# Existing registered artwork, fixed scale and floor pivot; no generated replacement.
+	var clip:Dictionary=JSON.parse_string(FileAccess.get_file_as_string("res://data/worker_walk.json")).directions.front
+	var pose:Dictionary=clip.frames[0];var r:Array=pose.region;var p:Array=pose.pivot
+	var atlas:=AtlasTexture.new();atlas.atlas=load(clip.texture);atlas.region=Rect2(r[0],r[1],r[2],r[3]);atlas.filter_clip=true
+	reveal_driver=Sprite3D.new();reveal_driver.texture=atlas;reveal_driver.billboard=BaseMaterial3D.BILLBOARD_ENABLED
+	reveal_driver.pixel_size=2.0/float(clip.height);reveal_driver.offset=Vector2(r[2]/2.0-(p[0]-r[0]),r[3]/2.0+(p[1]-r[1]-r[3]))
+	reveal_driver.shaded=false;reveal_driver.alpha_cut=SpriteBase3D.ALPHA_CUT_DISCARD;add_child(reveal_driver);reveal_driver.hide()
+
+func begin_hatching() -> void:
+	state="hatching";clock=0;marker.hide();lock_driver(true)
+	parked_position=game.van.global_position;parked_vehicle_id=game.fleet.selected
+	var side:Vector3=game.van.global_basis.x*(game.van.vehicle_bounds.x*.5+1.0)
+	reveal_driver.global_position=parked_position+side+Vector3.UP*.05;reveal_driver.show()
+
+func reveal_caption() -> String:
+	if clock<1.3:return "You found the delivered carton. Your vehicle is parked beside it. Something inside is moving..."
+	if clock<3.0:return "The carton gives way: a black hexagonal shell, pulsing violet. Step back!"
+	if clock<4.8:return "The glowing hexagons brighten. Cracks spread across the shell..."
+	return "A neutral hatchling emerges! Yellow eyes, pink markings, and a gold shoulder gemstone."
+
 func reset() -> void:
 	if dispatch:dispatch.restore_world()
 	state="delivery";line=0;answered=false;clock=0;completion_age=0;report_dismissed=false;recalled_job=""
-	parcel.hide();parcel.set_stage(0);marker.hide();panel.hide();lock_driver(false)
+	parcel.hide();parcel.set_stage(0);reveal_driver.hide();marker.hide();panel.hide();lock_driver(false)
 	game.cargo.checkpoint.show()
 	marker.text="! RECALL / ALIEN PARCEL\nSTOP HERE"
 
@@ -135,5 +162,6 @@ func publish_qa() -> void:
 		game.traffic.set_physics_process(false);game.city_life.set_physics_process(false)
 		for car in game.traffic.cars:car.freeze=true;car.collision_layer=0;car.collision_mask=0;car.set_physics_process(false)
 		for citizen in game.city_life.citizens:citizen.collision_layer=0;citizen.collision_mask=0;citizen.set_physics_process(false)
+	JavaScriptBridge.eval("window.fedupReveal="+JSON.stringify({"truck_visible":game.van.body.visible,"driver_visible":reveal_driver.visible,"vehicle":game.fleet.selected,"parked_vehicle":parked_vehicle_id,"open_carton":parcel.open_carton.visible,"fragments":parcel.fragments.visible}))
 	var next:Vector2=panel.next.get_global_rect().get_center();var skip_at:Vector2=panel.skip_button.get_global_rect().get_center()
 	JavaScriptBridge.eval("window.fedupIncident="+JSON.stringify({"state":state,"line":line,"stage":parcel.stage,"active":game.van.active,"position":[game.van.position.x,game.van.position.z],"deliveries":game.fleet.deliveries,"quota":game.cargo.quota,"next":[next.x,next.y],"skip":[skip_at.x,skip_at.y],"ignore":[panel.ignore_button.get_global_rect().get_center().x,panel.ignore_button.get_global_rect().get_center().y],"ignores":dispatch.ignores if dispatch else 0,"attempt":dispatch.attempt if dispatch else 0,"people":game.city_life.citizens.size(),"cars":game.traffic.cars.size(),"viewport":[panel.size.x,panel.size.y],"panel":[panel.card.position.x,panel.card.position.y,panel.card.size.x,panel.card.size.y]}))

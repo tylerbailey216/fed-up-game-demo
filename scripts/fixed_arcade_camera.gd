@@ -39,6 +39,7 @@ func update_camera(delta:=0.0) -> void:
 	game.van.camera_orbit=0;game.van.camera_pitch=0;game.van.camera_zoom=1
 	game.cargo.actor.camera_angle=BEARING;game.cargo.actor.camera_pitch=0;game.cargo.actor.camera_zoom=1
 	var focus:Vector3=subject.global_position+Vector3.UP*(1.0 if walking else 1.6)
+	if reveal:focus=(game.incident.parcel.global_position+game.van.global_position)*.5+Vector3.UP*1.2
 	if not walking and not reveal:focus+=game.van.global_basis*game.van.vehicle_center
 	# Smooth translation only. Transfers, teleports and preset changes snap once.
 	if not initialized or followed!=subject or delta<=0 or focus.distance_squared_to(focus_position)>400:
@@ -48,7 +49,7 @@ func update_camera(delta:=0.0) -> void:
 	var aspect:=viewport_size.x/maxf(1,viewport_size.y)
 	camera.fov=64;camera.keep_aspect=Camera3D.KEEP_HEIGHT
 	var distance:float=(24.0 if walking else 32.0)*(1.28 if preset==1 else 1.0)
-	if reveal:distance=12
+	if reveal:distance=maxf(19.0,game.van.vehicle_bounds.length()*1.5+game.van.global_position.distance_to(subject.global_position)*1.4)
 	# Preserve useful horizontal room on narrow phones without stretching art.
 	if aspect<.8:distance*=1.18
 	var offset:=Basis(Vector3.UP,BEARING)*Vector3(0,sin(ELEVATION),cos(ELEVATION))*distance
@@ -64,7 +65,7 @@ func update_camera(delta:=0.0) -> void:
 	if not camera.is_current():camera.make_current()
 	game.highway.update_cutaways(camera,focus,walking,delta)
 	# The parked truck stays solid. Hide its drawing only when it covers the worker.
-	var truck_covers_worker:=reveal
+	var truck_covers_worker:=false
 	if walking:
 		var from:=camera.global_position
 		# Oriented truck bounds: transform the sight line into its local space.

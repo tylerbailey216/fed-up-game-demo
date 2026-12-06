@@ -34,8 +34,11 @@ func run(game:Node) -> void:
 		if story.state!="recall":break
 	for action in ["steer_right","steer_left","accelerate","brake_reverse"]:Input.action_release(action)
 	check(origin.distance_to(game.van.position)>30 and story.state=="hatching","Actual drive-back reaches recall without repositioning")
-	await frames(280)
+	check(story.reveal_driver.visible and game.van.position.distance_to(story.parked_position)<.1,"Reveal accounts for the driver and the unchanged parked vehicle")
+	await frames(460)
 	check(story.state=="revealed" and story.parcel.stage==3,"Egg cracks into the authored hatchling")
+	check(game.van.body.visible and story.parcel.fragments.visible,"Vehicle and matching hex shell fragments remain visible at reveal")
+	check(game.fleet.selected==story.parked_vehicle_id and story.parcel.open_carton.visible,"Selected vehicle identity and the opened source carton are preserved")
 	check(game.fleet.deliveries==delivered and game.cargo.ledger.job_id==job,"Hatching cannot award another receipt or change cargo")
 	story.advance();check(story.state=="report","Reveal returns to the dispatch report")
 	game.cargo.next_stage();check(story.state=="delivery" and not game.cargo.complete and not story.parcel.visible,"Replay resets narrative and hides old assets")

@@ -31,9 +31,9 @@ func _ready() -> void:
 			Surface.spot(maker,body_center,body_size*.5,Vector3(side*.8,(i%3-1)*.38,sin(i*2.4)*.70),Vector2(.13,.18),SPOT if i%3 else Color("ef9868"))
 		for i in 3:maker.ball(Vector3(side*.43,1.22+i*.14,.42),Vector3(.19,.22,.22),SPOT)
 	maker.batch()
-	weak_point=joint("WeakPointPreview",Vector3(0,.87,-.53));maker.root=weak_point
-	for i in 3:maker.ball(Vector3(0,(i-1)*.16,0),Vector3(.51,.22,.13),Color("ffb528"))
-	maker.batch();weak_point.hide();maker.root=self
+	weak_point=joint("ShoulderGem",Vector3(.78,1.05,-.02));maker.root=weak_point
+	var gem:=SphereMesh.new();gem.radius=.23;gem.height=.52;gem.radial_segments=5;gem.rings=2
+	maker.shape(gem,Vector3.ZERO,Color("ffd84b"));maker.batch();maker.root=self
 	for side in [-1,1]:
 		var arm:=joint("Arm",Vector3(side*.58,1.07,-.05));arms.append(arm);maker.root=arm
 		maker.ball(Vector3(side*.13,-.24,-.13),Vector3(.48,.60,.49),PURPLE)
@@ -48,13 +48,14 @@ func _ready() -> void:
 	maker.ball(Vector3(0,.12,-.03),Vector3(1.45,.95,1.12),PURPLE)
 	maker.ball(Vector3(0,-.10,-.55),Vector3(1.14,.58,.19),Color("321331"))
 	maker.ball(Vector3(0,.10,-.56),Vector3(.86,.32,.24),PURPLE)
+	for i in 4:maker.ball(Vector3(0,.59+i*.105,.11),Vector3(.19-i*.025,.17,.18-i*.02),SPOT)
 	for side in [-1,1]:
-		maker.ball(Vector3(side*.49,.36,-.46),Vector3(.48,.54,.26),Color("ffdb29"))
-		maker.ball(Vector3(side*.49,.37,-.605),Vector3(.15,.31,.07),INK)
+		maker.ball(Vector3(side*.49,.36,-.46),Vector3(.57,.64,.29),Color("ffdb29"))
+		maker.ball(Vector3(side*.49,.37,-.625),Vector3(.25,.39,.07),INK)
 		maker.ball(Vector3(side*.46,.45,-.65),Vector3(.075,.10,.03),Color.WHITE)
 		maker.rod(Vector3(side*.25,.57,.03),Vector3(side*.33,.78,.01),.065,PURPLE)
 		maker.rod(Vector3(side*.33,.78,.01),Vector3(side*.49,.82,-.03),.060,PURPLE)
-		maker.ball(Vector3(side*.52,.83,-.03),Vector3(.23,.24,.23),SPOT)
+		maker.ball(Vector3(side*.52,.83,-.03),Vector3(.31,.31,.31),SPOT)
 		maker.rod(Vector3(side*.50,.45,.28),Vector3(side*.73,.63,.33),.055,PURPLE)
 		maker.ball(Vector3(side*.76,.65,.34),Vector3(.20,.20,.20),SPOT)
 		maker.ball(Vector3(side*.23,.17,-.69),Vector3(.085,.07,.04),INK)
