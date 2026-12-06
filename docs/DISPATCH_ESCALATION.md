@@ -1,8 +1,8 @@
-# Dispatch choices: first assignment review
+# Dispatch choices: three-assignment escalation review
 
 Review branch only; the stable public demo is unchanged. Baseline rollback:
-`c3b8f216f265d0ce64c407fae490852583b4dd06` (verified progression preview
-`61190bcaad0b`). The public rollback remains `6965314ddd62`.
+`9a29db0b2b8df287338bd2708f1d0a81d119e12e` (verified first-assignment preview
+`30ce90749a0e`, including the tested Windows launcher correction). The public rollback remains `6965314ddd62`.
 
 Launch `Launch Dispatch Preview.cmd`, or use `?prototype=dispatch` on the
 review browser export. This is an extension of Delivery Mayhem, not another
@@ -17,27 +17,41 @@ both cache preparation and game startup. Its headless check uses ephemeral progr
 
 After completing the normal delivery, Answer opens the existing conversation.
 Fast-forward accepts recall immediately without incrementing ignores. Ignore
-deliberately starts one Performance Plan assignment. One tap is sufficient.
+deliberately starts the next harder assignment. One tap is sufficient.
 
-The four purple gates relocate along the same drivable perimeter and use 80%
-of their original footprint, including the actual crossing trigger. The gold
-collection bay relocates but keeps full clearance for the fleet. There are 20
-pedestrians and 12 traffic vehicles, using existing artwork and behavior.
-Driving, walking, camera and Zen controls are unchanged.
+The four purple gates relocate along the same drivable perimeter for each run.
+The gold collection bay relocates but keeps full clearance for the fleet.
+
+| Assignment | Route-gate footprint | Pedestrians | Traffic | Minimum energy |
+| --- | --- | --- | --- | --- |
+| Performance Improvement Plan | 80% | 20 | 12 | 60% |
+| Corporate Efficiency Initiative | 70% | 24 | 14 | 70% |
+| Final Written Warning | 60% | 28 | 16 | 80% |
+
+The per-zone population budget rises only for these assignments; normal city/Zen
+budgets are unchanged. Cars spawn with clearance from the player and other cars.
+If no safe position exists, density is capped rather than overlapping vehicles.
+Existing artwork, nonlethal behavior, driving, walking and cameras are preserved.
 
 Complete the full manifest and route, stop in the gold bay, and meet all three
 requirements: at most five meaningful pedestrian contacts, at most five vehicle
-contacts, and a lowest energy of at least 60%. Contacts require player approach
+contacts, and the assignment's minimum energy throughout the run. Contacts require player approach
 and movement; stationary truck contacts do not count. One victim cannot count
 again until separated and a three-second cooldown has elapsed. Reactions remain
 nonlethal for every species. Package-recovery repairs do not erase peak damage.
 
 Failed review cannot issue a receipt. Its Retry button creates a new job for the
 same assignment without another ignore. Successful review issues the existing
-single receipt, records its job ID and performance, then offers the alien recall.
-Only the first ignored assignment is implemented. After it, Ignore is unavailable
-and the call explains that later escalation is future work. No termination,
-uniform disposal, persistent egg branch or full career simulation is implemented.
+single receipt, records its job ID and performance, then offers Dispatch again. Answer or fast-forward can accept the alien recall
+after either of the first two assignments. The second ignore warns that employment
+is at risk; before the third ignore the call explicitly warns of mandatory review.
+
+After the third successful assignment, Ignore is unavailable. The mandatory
+supervisor review can be fast-forwarded only to its final acknowledgment; it cannot
+open recall or start a fourth assignment. This milestone ends at a clearly labeled
+review checkpoint, with `review_pending` saved for the next career milestone.
+No termination, uniform disposal, persistent egg branch or full career simulation
+is implemented. Players retain their fleet and existing Zen access.
 
 `user://fedup_dispatch_preview.cfg` atomically saves the ignore count, pending
 assignment, attempt count and completed/failed performance records. Reopening a
@@ -49,7 +63,7 @@ previously earned vehicles remain available; preview writes never modify it.
 
 Verification: `--dispatch-test` covers separate call choices, duplicate taps,
 bounded population, episode deduplication, failure/retry, repair-resistant energy,
-save/load, receipt deduplication and a physically driven lap through the relocated
+save/load, receipt deduplication and physically driven laps through all three sets of relocated
 gates (ambient NPCs isolated for that deterministic route test). Browser QA uses
 real single taps on desktop, phone portrait/landscape and tablet layouts. Browser
 completion fixtures accelerate setup; they are not evidence of human playtesting.

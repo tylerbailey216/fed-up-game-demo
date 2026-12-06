@@ -13,6 +13,10 @@ var panel:Control
 var recalled_job:=""
 var dispatch:RefCounted
 var answered:=false
+const DISCIPLINARY_LINES=[
+	"Three ignored calls. Three assignments. Dispatch has escalated your file to a mandatory employment review.",
+	"Completing the deliveries does not resolve the unauthorized cargo report. Your supervisor will decide what happens next.",
+	"Review build checkpoint: the three assignments are complete. Termination and the on-foot story continue in the next milestone."]
 const LINES=[
 	["DISPATCH","Outstanding work! Every package accounted for. Just one minor issue."],
 	["DRIVER","What kind of issue?"],
@@ -39,6 +43,7 @@ func blocking_report() -> bool:
 func _process(delta:float) -> void:
 	if not game.driving or game.paused or game.options.visible:panel.hide();return
 	if dispatch:dispatch.update(delta)
+	if state in ["call","hatching","revealed","assignment_failed","disciplinary"]:lock_driver(true)
 	if state=="delivery" and not game.cargo.complete:completion_age=0
 	if state=="delivery" and game.cargo.complete:
 		completion_age+=delta
@@ -51,7 +56,7 @@ func _process(delta:float) -> void:
 		parcel.set_stage(1 if clock<1.0 else (2 if clock<2.6 else 3))
 		parcel.hatchling.look_up=.45
 		if clock>=4.2:state="revealed";marker.text="ALIEN HATCHLING / LOCATION MARKED"
-	panel.visible=state in ["call","hatching","revealed","assignment_failed"]
+	panel.visible=state in ["call","hatching","revealed","assignment_failed","disciplinary"]
 	if panel.visible:game.dashboard.queue_redraw()
 	if OS.has_feature("web") and "--incident-qa" in OS.get_cmdline_user_args():publish_qa()
 
@@ -63,8 +68,13 @@ func lock_driver(value:bool) -> void:
 func begin_call() -> void:
 	if state!="delivery" or not game.cargo.complete:return
 	state="call";line=0;answered=false;recalled_job=game.cargo.ledger.job_id;game.cargo.popup_time=0;lock_driver(true)
+	if dispatch and dispatch.review_pending:state="disciplinary"
 
 func advance() -> void:
+	if state=="disciplinary":
+		line+=1
+		if line>=DISCIPLINARY_LINES.size():finish_review()
+		return
 	if state=="assignment_failed" and dispatch:dispatch.start_attempt(false);return
 	if state=="call":
 		if dispatch and not answered:answered=true;return
@@ -75,6 +85,10 @@ func advance() -> void:
 
 func skip() -> void:
 	if state=="call":begin_recall()
+	elif state=="disciplinary":line=DISCIPLINARY_LINES.size()-1
+
+func finish_review() -> void:
+	state="report";report_dismissed=false;lock_driver(false);game.van.delivery_complete=true
 
 func ignore_call() -> void:
 	if dispatch:dispatch.ignore_call()
@@ -94,7 +108,8 @@ func reset() -> void:
 	marker.text="! RECALL / ALIEN PARCEL\nSTOP HERE"
 
 func objective() -> String:
-	if state=="assignment" and dispatch:return "PLAN / PEOPLE %d/5 / CARS %d/5 / ENERGY %d%% (60%% MIN) / " % [dispatch.pedestrians,dispatch.vehicles,roundi(100-maxf(dispatch.peak_damage,game.cargo.peak_damage))]+game.cargo.arcade_run.guidance()
+	if state=="assignment" and dispatch:return "PLAN %d / PEOPLE %d/5 / CARS %d/5 / ENERGY %d%% (%d%% MIN) / " % [dispatch.ignores,dispatch.pedestrians,dispatch.vehicles,roundi(100-maxf(dispatch.peak_damage,game.cargo.peak_damage)),dispatch.minimum_energy()]+game.cargo.arcade_run.guidance()
+	if state=="disciplinary":return "MANDATORY DISPATCH REVIEW / NO FURTHER IGNORES"
 	if state=="assignment_failed":return "PERFORMANCE REVIEW / RETRY THIS ASSIGNMENT"
 	if state=="recall":return "RECALL / PUBLIC LANE / %d m / STOP AT GOLD MARKER" % roundi(game.cargo.player_position().distance_to(target))
 	if state=="call":return "URGENT DISPATCH CALL / ALIEN EGG INCIDENT"

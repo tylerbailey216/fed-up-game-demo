@@ -45,9 +45,37 @@ func run(game:Node) -> void:
 	game.cargo.update_checkpoint(2);check(game.fleet.deliveries==credit+1,"Completion cannot duplicate a receipt")
 	await frames(100);check(story.state=="call","Successful assignment returns to Dispatch")
 	story.skip();check(story.state=="recall" and dispatch.ignores==1,"Recall remains available after ignored assignment")
-	var store:=preload("res://scripts/dispatch_assignment.gd").new();store.path="user://dispatch_test.cfg";store.ignores=1;store.active=true;store.attempt=3;store.history=[{"result":"failed"}];store.save_progress()
+	# Accepting recall is still available, but choose the second opportunity for
+	# this test and physically drive both further assignments without teleporting gates.
+	for stage in [2,3]:
+		story.reset();game.cargo.complete=true;story.begin_call();story.ignore_call()
+		check(dispatch.ignores==stage and dispatch.active,"Next deliberate ignore advances one assignment")
+		check(game.city_life.citizens.size()==16+stage*4 and game.traffic.cars.size()==10+stage*2,"Escalation population remains bounded")
+		check(dispatch.minimum_energy()==50+stage*10,"Energy requirement escalates")
+		game.cargo.peak_damage=101-dispatch.minimum_energy();game.cargo.damage=0
+		check(not dispatch.requirements_met(),"Higher energy rule survives repair")
+		dispatch.can_complete();var before_retry:int=dispatch.ignores;story.advance()
+		check(dispatch.ignores==before_retry and story.state=="assignment","Later retry does not consume another ignore")
+		quiet(game);await driver.drive_lap(game,false)
+		check(game.cargo.complete and not dispatch.active and game.fleet.deliveries==credit+stage,"Each harder route is drivable and credited once")
+		await frames(100)
+		if stage==2:
+			check(story.state=="call" and dispatch.call_message().contains("Employment at risk"),"Final-ignore warning is explicit")
+			story.skip();check(story.state=="recall" and dispatch.ignores==2,"Second opportunity can still accept recall without another ignore")
+		else:
+			check(story.state=="disciplinary" and dispatch.review_pending,"Third successful assignment requires disciplinary review")
+			var final_attempt:int=dispatch.attempt;story.ignore_call();check(dispatch.ignores==3 and dispatch.attempt==final_attempt,"Fourth ignore is impossible")
+			story.skip();check(story.state=="disciplinary" and dispatch.review_pending,"Fast-forward cannot bypass the mandatory review")
+			story.advance();check(story.state=="report" and dispatch.review_pending,"Review ends at a documented pending story checkpoint")
+	failures.append_array(driver.failures)
+	var store:=preload("res://scripts/dispatch_assignment.gd").new();store.path="user://dispatch_test.cfg";store.ignores=3;store.active=false;store.review_pending=true;store.attempt=3;store.history=[{"result":"failed"}];store.save_progress()
 	var loaded:=preload("res://scripts/dispatch_assignment.gd").new();loaded.path=store.path;loaded.load_progress()
-	check(loaded.ignores==1 and loaded.active and loaded.attempt==3 and loaded.history.size()==1,"Story counter, pending assignment and records survive save/load")
+	check(loaded.ignores==3 and not loaded.active and loaded.review_pending and loaded.attempt==3 and loaded.history.size()==1,"Final review, counter and records survive save/load")
+	loaded.story=story;loaded.history=dispatch.history.duplicate(true)
+	var credited_before_resume:int=game.fleet.deliveries
+	loaded.resume_review();check(story.state=="disciplinary" and game.cargo.ledger.receipt_issued and game.fleet.deliveries==credited_before_resume,"Reopening final review cannot restart delivery or award credit")
+	var legacy:=ConfigFile.new();legacy.set_value("dispatch","ignores",1);legacy.set_value("dispatch","active",true);legacy.save(store.path)
+	loaded.load_progress();check(loaded.ignores==1 and loaded.active and not loaded.review_pending,"First-assignment saves migrate without losing the pending run")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(store.path))
 	var old_fleet:=preload("res://scripts/fleet_progress.gd").new();old_fleet.path="user://dispatch_legacy_test.cfg";old_fleet.deliveries=3;old_fleet.selected="tank";old_fleet.save_progress()
 	var preview_fleet:=preload("res://scripts/fleet_progress.gd").new();preview_fleet.path="user://dispatch_import_test.cfg";preview_fleet.legacy_import_path=old_fleet.path;preview_fleet.load_progress()

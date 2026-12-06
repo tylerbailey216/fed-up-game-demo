@@ -958,8 +958,8 @@ func request_start() -> void:
 	start_drive()
 
 func open_garage() -> void:
-	if incident and (incident.state in ["call","recall","hatching","revealed"] or (incident.state=="delivery" and cargo.complete)):
-		van.notify_driver("FINISH THE RECALL BEFORE CHANGING VEHICLES");return
+	if incident and (incident.state in ["call","recall","hatching","revealed","disciplinary","assignment_failed"] or (incident.state=="delivery" and cargo.complete)):
+		van.notify_driver("FINISH THIS DISPATCH ASSIGNMENT OR REVIEW BEFORE CHANGING VEHICLES");return
 	if has_started and cargo and not cargo.complete and not zen:
 		van.notify_driver("FINISH THIS DELIVERY BEFORE CHANGING VEHICLES" if arcade else "CHOOSE YOUR NEXT VEHICLE BEFORE STARTING A NEW DRIVE")
 		return
@@ -967,10 +967,10 @@ func open_garage() -> void:
 
 func _process(_delta:float) -> void:
 	if garage_button and cargo:
-		var recall_busy:bool=incident and (incident.state in ["call","recall","hatching","revealed"] or (incident.state=="delivery" and cargo.complete))
+		var recall_busy:bool=incident and (incident.state in ["call","recall","hatching","revealed","disciplinary","assignment_failed"] or (incident.state=="delivery" and cargo.complete))
 		var route_busy:bool=has_started and not cargo.complete and not zen
 		garage_button.disabled=recall_busy or route_busy
-		garage_button.text="Vehicle garage / finish recall first" if recall_busy else ("Vehicle garage / finish route first" if route_busy else "Vehicle garage")
+		garage_button.text="Vehicle garage / finish dispatch first" if recall_busy and dispatch_prototype else ("Vehicle garage / finish recall first" if recall_busy else ("Vehicle garage / finish route first" if route_busy else "Vehicle garage"))
 	if not flight_button and hud:
 		flight_button=Button.new();flight_button.theme=menu.theme;flight_button.custom_minimum_size=Vector2(150,52)
 		flight_button.pressed.connect(flight.toggle);hud.add_child(flight_button)

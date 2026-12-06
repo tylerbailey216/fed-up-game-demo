@@ -1,0 +1,7 @@
+{
+  "assignments": [
+    {"title":"PERFORMANCE IMPROVEMENT PLAN","scale":0.8,"pedestrians":20,"traffic":12,"minimum_energy":60,"bay_x":24,"points":[[46,22],[28,-51.5],[-46,-22],[-22,51.5]]},
+    {"title":"CORPORATE EFFICIENCY INITIATIVE","scale":0.7,"pedestrians":24,"traffic":14,"minimum_energy":70,"bay_x":28,"points":[[46,8],[10,-51.5],[-46,-8],[-10,51.5]]},
+    {"title":"FINAL WRITTEN WARNING","scale":0.6,"pedestrians":28,"traffic":16,"minimum_energy":80,"bay_x":32,"points":[[46,-18],[-20,-51.5],[-46,18],[14,51.5]]}
+  ]
+}

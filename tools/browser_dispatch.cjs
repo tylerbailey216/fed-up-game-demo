@@ -29,8 +29,18 @@ const fs=require('fs');
    await command('quiet');await command('finish_delivery');await page.waitForFunction(()=>window.fedupIncident.state==='call');
    await page.waitForTimeout(600);
    s=await state();if(s.deliveries!==before+1||s.ignores!==1)throw Error('Assignment receipt count');
-   await tap(s.skip);await page.waitForFunction(()=>window.fedupIncident.state==='recall');
-   if((await state()).ignores!==1)throw Error('Fast-forward counted as ignore');
+   for(const stage of [2,3]){
+    await tap(s.ignore);await page.waitForFunction(()=>window.fedupIncident.state==='assignment');s=await state();
+    if(s.ignores!==stage||s.people!==16+stage*4||s.cars!==10+stage*2)throw Error('Escalation population/count');
+    await command('quiet');await command('finish_delivery');
+    await page.waitForFunction(expected=>window.fedupIncident.state===expected,stage===3?'disciplinary':'call');await page.waitForTimeout(600);s=await state();
+    if(s.deliveries!==before+stage)throw Error('Escalation duplicate/missing credit');
+    await page.screenshot({path:`docs/dispatch-stage-${stage}-${width}x${height}.png`});
+    if(s.panel[1]<0||s.panel[1]+s.panel[3]>s.viewport[1]+2)throw Error('Escalation panel cropped');
+   }
+   await tap(s.skip);await page.waitForTimeout(400);s=await state();
+   if(s.state!=='disciplinary'||s.ignores!==3)throw Error('Final review was bypassed');
+   await tap(s.next);await page.waitForFunction(()=>window.fedupIncident.state==='report');
    if(errors.length)throw Error(errors.join('\n'));results.push({width,height,touch,passed:true});console.log(`PASS DISPATCH ${width}x${height}`);
   }catch(error){for(const p of browser.contexts().flatMap(c=>c.pages())){console.log(await p.evaluate(()=>({s:window.fedupIncident,f:window.fedupFleet?.driving})));await p.screenshot({path:`docs/dispatch-error-${width}x${height}.png`});}throw error;}finally{await browser.close();}
  }

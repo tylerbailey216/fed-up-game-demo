@@ -9,6 +9,7 @@ var seen_impact:=0
 var definitions:Dictionary
 var selection_clock:=0.0
 var active_count:=0
+var simulation_limit:=24
 
 func add_citizen(at:Vector3,route:Array[Vector3],index:int) -> CharacterBody3D:
 	var person:=preload("res://scripts/citizen.gd").new();person.district=self
@@ -61,7 +62,7 @@ func select_nearby() -> void:
 	var ordered:Array=citizens.duplicate();ordered.sort_custom(func(a:Node3D,b:Node3D):return a.position.distance_squared_to(at)<b.position.distance_squared_to(at))
 	active_count=0
 	for person in ordered:
-		var active:bool=person.state in ["tumble","recover"] or (active_count<24 and person.position.distance_squared_to(at)<190*190)
+		var active:bool=person.state in ["tumble","recover"] or (active_count<simulation_limit and person.position.distance_squared_to(at)<190*190)
 		person.simulation_active=active;person.visible=active
 		if active:active_count+=1
 		person.collision_layer=16 if active else 0

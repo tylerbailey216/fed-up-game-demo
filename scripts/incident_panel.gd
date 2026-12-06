@@ -41,13 +41,17 @@ func _process(_delta:float) -> void:
 		message.text=story.LINES[story.line][1];next.text="ACCEPT RECALL" if story.line==story.LINES.size()-1 else "NEXT"
 		if story.dispatch and not story.answered:
 			heading.text="INCOMING CALL / FEDUP DISPATCH";next.text="ANSWER DISPATCH"
-			message.text="Suspicious cargo reported. Ignore this call to take a harder delivery: 60% energy, max 5 contacts per category." if story.dispatch.ignores==0 else "Performance review passed. Answer Dispatch to continue the alien recall. Further ignored-call assignments are coming later."
+			message.text=story.dispatch.call_message()
+	elif story.state=="disciplinary":
+		heading.text="MANDATORY DISPATCH / FINAL EMPLOYMENT REVIEW"
+		message.text=story.DISCIPLINARY_LINES[story.line];next.text="NEXT" if story.line<story.DISCIPLINARY_LINES.size()-1 else "FINISH REVIEW PREVIEW"
 	elif story.state=="assignment_failed":
 		heading.text="PERFORMANCE REVIEW / RETRY ASSIGNMENT";message.text=story.dispatch.summary()+"\nNo delivery credit awarded. Retry keeps the same ignored call.";next.text="RETRY THIS ASSIGNMENT"
 	else:
 		heading.text="SPECIAL DELIVERY / TOO LATE!" if story.state=="hatching" else "ALIEN EGG INCIDENT / REVEAL COMPLETE"
 		message.text="That was definitely not packing foam..." if story.state=="hatching" else "Dispatch has the hatchling's location. Your delivery is logged. Let's get you and that truck out of here!"
 		next.text="BACK TO DISPATCH"
-	next.visible=story.state!="hatching";skip_button.visible=story.state=="call"
-	ignore_button.visible=story.state=="call" and story.dispatch!=null and not story.answered and story.dispatch.ignores==0
+	next.visible=story.state!="hatching";skip_button.visible=story.state=="call" or (story.state=="disciplinary" and story.line<story.DISCIPLINARY_LINES.size()-1)
+	skip_button.text="FAST-FORWARD / FINAL REVIEW" if story.state=="disciplinary" else "FAST-FORWARD / ACCEPT RECALL"
+	ignore_button.visible=story.state=="call" and story.dispatch!=null and not story.answered and story.dispatch.ignores<3 and not story.dispatch.review_pending
 	card.size.y=0;card.position=Vector2((viewport_size.x-width)*.5,viewport_size.y-card.get_combined_minimum_size().y-20)
