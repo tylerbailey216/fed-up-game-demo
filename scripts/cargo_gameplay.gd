@@ -88,6 +88,7 @@ func show_popup(message:String) -> void:
 
 func remaining_packages() -> int:
 	if zen_drive:return 0
+	if game.package_launch:return ledger.unsecured_count()
 	if arcade_run and not spilled:return 0 # The untouched manifest is already aboard.
 	var count:=0
 	for item in packages:
@@ -108,6 +109,8 @@ func spill() -> void:
 func drop_package() -> void:
 	if zen_drive:return
 	if not spilled or spawned>=quota:return
+	var package_id:=spawned;spawned+=1
+	if ledger.manifest[package_id]!="lost":return
 	var van:Node=game.van
 	var body:=RigidBody3D.new();body.mass=4;body.continuous_cd=true;body.linear_damp=.6;body.angular_damp=.8
 	body.process_mode=Node.PROCESS_MODE_PAUSABLE
@@ -117,13 +120,12 @@ func drop_package() -> void:
 	var shape:=CollisionShape3D.new();var box:=BoxShape3D.new();box.size=Vector3(.6,.51,.48);shape.shape=box;body.add_child(shape)
 	preload("res://scripts/package_visual.gd").build(body,.6,game.highway.art)
 	add_child(body)
-	var fan:float=float(spawned%6)/5.0*2-1
-	var row:float=floorf(spawned/6.0)
-	body.global_position=van.body.to_global(Vector3(fan*.7,1.2+row*.56,3.05+float(spawned%3)*.54))
-	body.linear_velocity=van.planar_velocity*.5+van.global_basis*Vector3(fan*(5+row),3.5+float(spawned%3),5+row*1.6)
+	var fan:float=float(package_id%6)/5.0*2-1
+	var row:float=floorf(package_id/6.0)
+	body.global_position=van.body.to_global(Vector3(fan*.7,1.2+row*.56,3.05+float(package_id%3)*.54))
+	body.linear_velocity=van.planar_velocity*.5+van.global_basis*Vector3(fan*(5+row),3.5+float(package_id%3),5+row*1.6)
 	body.angular_velocity=Vector3(1+fan,fan*3,fan*2)
-	packages.append({"body":body,"state":"loose","id":spawned})
-	spawned+=1
+	packages.append({"body":body,"state":"loose","id":package_id})
 
 func impact_damage(level:float) -> float:
 	# Per distinct contact, based on its closing speed (van collision_level).
@@ -153,6 +155,7 @@ func next_stage() -> void:
 	stage_index=0 # This demo ends at the first collection point; replay starts fresh.
 	quota=int(stages[stage_index].packages)
 	ledger.begin(quota)
+	if game.package_launch:game.package_launch.reset()
 	spilled=false;complete=false;recovered=0;spawned=0;damage=0;collision_count=0;load_restored=false
 	unlocked_names.clear()
 	checkpoint_hold=0;checkpoint_inside=false;popup_time=0
@@ -262,6 +265,7 @@ func update_checkpoint(delta:float) -> void:
 		remaining_notice=remaining_packages()
 		if remaining_notice>0:show_popup("COLLECTION INCOMPLETE\n%d MORE PACKAGES TO COLLECT" % remaining_notice)
 		elif arcade_run and not arcade_run.route_finished():show_popup("FOLLOW THE PURPLE ROUTE / %d MARKERS LEFT" % (game.highway.route_points.size()-arcade_run.route_index))
+		elif game.package_launch and ledger.manifest.get(0)!="delivered":show_popup("101 PARCEL AVE / WALK / TAKE & AIM TO DELIVER")
 		elif not delivery_ready():show_popup("PACKAGES RETURNING / WAIT FOR THE LOAD")
 		else:show_popup("COLLECTION POINT / STOP THE TRUCK")
 	if not inside and checkpoint_inside and popup.begins_with("COLLECTION"):popup_time=0
@@ -282,7 +286,7 @@ func update_checkpoint(delta:float) -> void:
 
 func delivery_ready() -> bool:
 	if zen_drive:return false
-	if arcade_run:return arcade_run.route_finished() and (not spilled or load_restored)
+	if arcade_run:return arcade_run.route_finished() and (not spilled or load_restored) and ledger.ready()
 	return load_restored
 
 func _physics_process(delta:float) -> void:
@@ -312,7 +316,7 @@ func _physics_process(delta:float) -> void:
 		var near:=Geometry2D.get_closest_point_to_segment(Vector2(body.global_position.x,body.global_position.z),Vector2(start.x,start.z),Vector2(at.x,at.z))
 		if on_foot and near.distance_to(Vector2(body.global_position.x,body.global_position.z))<1.15 and absf(at.y-body.global_position.y)<1.8:recover_package(item)
 	pickup_previous=at
-	if spilled and recovered==quota and not load_restored:restore_load()
+	if spilled and ledger.secured() and not load_restored:restore_load()
 	if arcade_run:arcade_run.update(delta)
 	update_checkpoint(delta)
 
@@ -320,6 +324,7 @@ func objective() -> String:
 	if game.incident and not game.incident.objective().is_empty():return game.incident.objective()
 	if zen_drive:return zen_drive.objective()
 	if complete:return "DEMO COMPLETE / ALL %d DELIVERED" % quota
+	if game.package_launch and not game.package_launch.objective().is_empty():return game.package_launch.objective()
 	if on_foot and not game.van.wrecked:return entry_instruction()
 	if arcade_run and (not spilled or load_restored):return arcade_run.guidance()
 	if load_restored:return "STOP AT GOLD COLLECTION BAY / GPS"

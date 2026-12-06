@@ -183,6 +183,11 @@ func draw_package_guide() -> void:
 	var tone:=GOLD
 	if recall and not cargo.on_foot:
 		target=cargo.game.incident.target+Vector3.UP;label="RECALL / ALIEN PARCEL"
+	elif cargo.game.package_launch and cargo.game.package_launch.guidance_active():
+		var launch:Node3D=cargo.game.package_launch
+		var missed:bool=cargo.ledger.manifest.get(0)=="missed"
+		target=(launch.parcel.global_position if missed else launch.target.global_position)+Vector3.UP
+		label="BOX 01 / RECOVER" if missed else "101 PARCEL AVE"
 	elif cargo.on_foot:
 		var item:Dictionary=cargo.safety.nearest()
 		if not item.is_empty():
@@ -295,6 +300,10 @@ func draw_packages(rect:Rect2) -> void:
 			draw_circle(next,6,Color("c995ff"));draw_circle(next,3,INK)
 		for item in cargo.packages:
 			if item.state=="loose" and is_instance_valid(item.body):draw_circle(vehicle.location_world.map_point(item.body.position,rect),3.5,GOLD)
+		if cargo.game.package_launch:
+			var launch:Node3D=cargo.game.package_launch
+			if cargo.ledger.manifest.get(0)=="missed":draw_circle(vehicle.location_world.map_point(launch.parcel.global_position,rect),4,GOLD)
+			elif not launch.target.confirmed:draw_circle(vehicle.location_world.map_point(launch.target.global_position,rect),4,Color("f78c2f"))
 		var stop:Vector2=vehicle.location_world.map_point(cargo.checkpoint_position,rect)
 		draw_rect(Rect2(stop-Vector2.ONE*5,Vector2.ONE*10),CYAN)
 		draw_rect(Rect2(stop-Vector2.ONE*5,Vector2.ONE*10),INK,false,1)

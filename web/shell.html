@@ -43,6 +43,8 @@ if(new URLSearchParams(location.search).get('qa')==='controls')config.args=['--'
 if(new URLSearchParams(location.search).get('qa')==='arcade')config.args=['--','--browser-controls-qa','--arcade-qa'];
 if(new URLSearchParams(location.search).get('qa')==='zen')config.args=['--','--browser-controls-qa','--zen'];
 if(new URLSearchParams(location.search).get('qa')==='fleet')config.args=['--','--fleet-qa'];
+if(new URLSearchParams(location.search).get('prototype')==='hand-toss')config.args=['--','--package-prototype'];
+if(new URLSearchParams(location.search).get('qa')==='package')config.args=['--','--package-prototype','--package-qa'];
 if(new URLSearchParams(location.search).get('story')==='alien-egg'){config.args=config.args||[];if(!config.args.includes('--'))config.args.push('--');config.args.push('--incident');}
 if(new URLSearchParams(location.search).get('qa')==='incident')config.args=['--','--incident-qa','--fleet-qa'];
 const engine=new Engine(config);

@@ -57,6 +57,8 @@ var sleigh_snow:MultiMeshInstance3D
 var automated_run:=false
 var has_started:=false
 var incident:Node3D
+var package_launch:Node3D
+var package_prototype:=false
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -66,6 +68,7 @@ func _ready() -> void:
 	responsive_layout()
 	configure_input()
 	var args := OS.get_cmdline_user_args()
+	package_prototype="--package-prototype" in args or "--package-test" in args
 	for flag in ["--driving-test","--crash-test","--traffic-test","--traffic-capture","--offroad-test","--offroad-capture","--handling-test","--handling-capture","--smoke-test"]:
 		if flag in args: legacy_test = true
 	outerbelt = bool(get_tree().get_meta("outerbelt")) if get_tree().has_meta("outerbelt") else ("--outerbelt" in args or "--outerbelt-test" in args or "--outerbelt-capture" in args)
@@ -73,11 +76,12 @@ func _ready() -> void:
 	for flag in args:
 		if flag.ends_with("-test") or flag.ends_with("-capture") or flag in ["--capture","--presentation-check","--browser-controls-qa"]:validation_run=true
 	automated_run=validation_run or "--art-review" in args
-	fleet.persistent=not automated_run and not "--fleet-qa" in args
+	fleet.persistent=not automated_run and not "--fleet-qa" in args and not package_prototype
 	if get_tree().has_meta("fleet_fixture"):
 		var fixture:Dictionary=get_tree().get_meta("fleet_fixture")
 		fleet.deliveries=fixture.deliveries;fleet.selected=fixture.selected
 	else:fleet.load_progress()
+	if package_prototype:fleet.selected="truck"
 	vehicle_id=fleet.selected;flight.game=self
 	var location:String=str(get_tree().get_meta("location","motorway" if outerbelt else ("city" if validation_run or legacy_test or "--city" in args or "--zen" in args else "arcade")))
 	if not get_tree().has_meta("location") and ("--arcade-test" in args or "--arcade-capture" in args or "--arcade-qa" in args or "--arcade-switch-test" in args or "--curb-return-test" in args or "--curb-return-capture" in args or "--feedback-test" in args or "--feedback-capture" in args):location="arcade"
@@ -85,6 +89,7 @@ func _ready() -> void:
 	if "--scenery-test" in args:location="motorway"
 	if "--fleet-test" in args:location="arcade"
 	if "--incident-test" in args:location="arcade"
+	if "--package-test" in args:location="arcade"
 	outerbelt=location=="motorway";arcade=location=="arcade" and not legacy_test
 	zen=not arcade and not legacy_test and (str(get_tree().get_meta("game_mode",""))=="zen" or not validation_run or "--zen" in args or "--zen-test" in args or "--zen-switch-test" in args or "--location-switch-test" in args)
 	if "--city-curb-return-test" in args or "--city-curb-return-capture" in args:zen=true
@@ -178,9 +183,13 @@ func _ready() -> void:
 		gameplay_feedback=preload("res://scripts/gameplay_feedback.gd").new();gameplay_feedback.game=self;add_child(gameplay_feedback)
 	# The incident continues ordinary Mayhem. Legacy regression fixtures remain
 	# isolated; the incident QA fixture exercises the default player path.
-	var incident_enabled:bool=(not automated_run and (not "--fleet-qa" in args or "--incident-qa" in args)) or "--incident" in args or "--incident-test" in args
+	var incident_enabled:bool=(not automated_run and (not "--fleet-qa" in args or "--incident-qa" in args)) or "--incident" in args or "--incident-test" in args or "--package-test" in args
 	if arcade and incident_enabled:
 		incident=preload("res://scripts/alien_incident.gd").new();incident.game=self;add_child(incident)
+	if arcade and package_prototype:
+		package_launch=preload("res://scripts/package_launch_prototype.gd").new();package_launch.game=self;add_child(package_launch)
+	if "--package-test" in args:
+		var tests:=preload("res://scripts/package_launch_tests.gd").new();add_child(tests);await tests.run(self);return
 	if "--incident-test" in args:
 		var tests:=preload("res://scripts/incident_tests.gd").new();add_child(tests)
 		await tests.run(self);return
@@ -1017,6 +1026,8 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		van.recover_upright()
 
 func _input(event: InputEvent) -> void:
+	if package_launch and package_launch.handle_key(event):
+		get_viewport().set_input_as_handled();return
 	if garage and garage.visible:return
 	if event is InputEventMouseButton and not event.pressed and camera_drag_button==event.button_index:camera_drag_button=0
 	if not driving or paused or (options and options.visible):camera_drag_button=0

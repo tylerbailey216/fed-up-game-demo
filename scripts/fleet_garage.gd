@@ -76,11 +76,15 @@ func inspect(id:String) -> void:
 		card.locked=not game.fleet.unlocked(card.vehicle.id);card.picked=card.vehicle.id==id;card.queue_redraw()
 	var spec:Dictionary=game.fleet.spec(id)
 	var unlocked:bool=game.fleet.unlocked(id)
+	if game.package_prototype and id!="truck":unlocked=false
 	detail.text=str(spec.description) if unlocked else "%s / UNLOCK AFTER %d COMPLETED DELIVERIES" % [spec.role,int(spec.deliveries)]
 	progress.text="CAREER DELIVERIES: %d / PROGRESS SAVED ON THIS DEVICE" % game.fleet.deliveries
 	if game.fleet.save_error!=OK:progress.text="CAREER DELIVERIES: %d / SAVE UNAVAILABLE THIS SESSION" % game.fleet.deliveries
 	confirm.text=("START ROUTE / " if game.arcade else "START ZEN DRIVE / ")+str(spec.name) if unlocked else "LOCKED / %d MORE DELIVERIES" % maxi(0,int(spec.deliveries)-game.fleet.deliveries)
 	confirm.disabled=not unlocked
+	if game.package_prototype and id!="truck":
+		detail.text="HAND-TOSS PROTOTYPE / USE THE ORIGINAL TRUCK. OTHER LAUNCHERS ARE FUTURE WORK."
+		confirm.text="PROTOTYPE / STARTER TRUCK ONLY"
 	fit.call_deferred()
 
 func back_to_menu() -> void:

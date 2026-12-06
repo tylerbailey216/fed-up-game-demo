@@ -1,5 +1,5 @@
 """Versioned, non-deleting mirror to the user-requested external project folder."""
-import argparse, datetime, hashlib, json, os, shutil, time
+import argparse, datetime, hashlib, json, os, re, shutil, time
 from pathlib import Path
 
 SOURCE=Path(__file__).resolve().parents[1]
@@ -43,9 +43,10 @@ def sync(state):
     if changed:print(json.dumps(result),flush=True)
     return result
 if __name__=='__main__':
-    parser=argparse.ArgumentParser();parser.add_argument('--watch',action='store_true');parser.add_argument('--preview',action='store_true');args=parser.parse_args();state={}
+    parser=argparse.ArgumentParser();parser.add_argument('--watch',action='store_true');parser.add_argument('--preview',action='store_true');parser.add_argument('--preview-name',default='alien-egg-incident');args=parser.parse_args();state={}
     if args.preview:
-        DEST=Path('D:/FedUp Driver/previews/alien-egg-incident')
+        if not re.fullmatch(r'[a-z0-9][a-z0-9-]*',args.preview_name):raise ValueError('Invalid preview folder name')
+        DEST=Path('D:/FedUp Driver/previews')/args.preview_name
         DEST.parent.mkdir(parents=True,exist_ok=True)
         STATUS=SOURCE/'docs/preview-sync-status.json'
     while True:

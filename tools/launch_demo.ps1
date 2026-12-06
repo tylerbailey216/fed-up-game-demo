@@ -1,4 +1,4 @@
-param([switch]$Zen, [switch]$Outerbelt, [switch]$PresentationCheck, [switch]$Incident)
+param([switch]$Zen, [switch]$Outerbelt, [switch]$PresentationCheck, [switch]$Incident, [switch]$PackagePrototype)
 $ErrorActionPreference = 'Stop'
 $projectRoot = Split-Path -Parent $PSScriptRoot
 $engine = Join-Path $PSScriptRoot 'Godot_v4.5.1-stable_win64.exe'
@@ -14,7 +14,8 @@ try {
         throw "Could not prepare game assets. See $importLog and $importErrors."
     }
     $gameArguments = @('--path', ('"' + $projectRoot + '"'))
-    if ($Zen -or $Outerbelt -or $PresentationCheck -or $Incident) { $gameArguments += '--' }
+    if ($Zen -or $Outerbelt -or $PresentationCheck -or $Incident -or $PackagePrototype) { $gameArguments += '--' }
+    if ($PackagePrototype) { $gameArguments += '--package-prototype' }
     if ($Incident) { $gameArguments += '--incident' }
     if ($Zen) { $gameArguments += '--zen' }
     if ($Outerbelt) { $gameArguments += '--outerbelt' }
