@@ -8,6 +8,11 @@ Launch `Launch Dispatch Preview.cmd`, or use `?prototype=dispatch` on the
 review browser export. This is an extension of Delivery Mayhem, not another
 gameplay mode. Normal launches keep the previously approved story behavior.
 
+Native launch prepares the external drive's local asset cache before opening the
+game. Its console displays preparation progress, and a per-project startup lock
+prevents two launcher instances importing the same cache simultaneously. First
+preparation can take several minutes; subsequent launches reuse that cache.
+
 After completing the normal delivery, Answer opens the existing conversation.
 Fast-forward accepts recall immediately without incrementing ignores. Ignore
 deliberately starts one Performance Plan assignment. One tap is sufficient.

@@ -5,10 +5,36 @@ $engine = Join-Path $PSScriptRoot 'Godot_v4.5.1-stable_win64.exe'
 $consoleEngine = Join-Path $PSScriptRoot 'Godot_v4.5.1-stable_win64_console.exe'
 $importLog = Join-Path $PSScriptRoot 'startup-import.log'
 $importErrors = Join-Path $PSScriptRoot 'startup-import-errors.log'
+$hash = [System.Security.Cryptography.SHA256]::Create()
+$launchKey = [BitConverter]::ToString($hash.ComputeHash([Text.Encoding]::UTF8.GetBytes($projectRoot.ToLowerInvariant()))).Replace('-', '')
+$hash.Dispose()
+$launchLock = New-Object System.Threading.Mutex($false, ('Local\FedUpStartup-' + $launchKey))
+$ownsLock = $false
 try {
+    try { $ownsLock = $launchLock.WaitOne(0) } catch [System.Threading.AbandonedMutexException] { $ownsLock = $true }
+    if (-not $ownsLock) {
+        Write-Host 'FedUp is already preparing this project. Please wait for that window; do not launch another copy.' -ForegroundColor Yellow
+        Start-Sleep -Seconds 5
+        exit 0
+    }
+    $Host.UI.RawUI.WindowTitle = 'FedUp / Preparing your drive'
+    Write-Host 'FEDUP / PREPARING YOUR DRIVE' -ForegroundColor Yellow
+    Write-Host 'Checking artwork, models and audio. The first launch from an external drive can take several minutes.'
+    Write-Host 'The game will open automatically. Please keep this window open.'
     # Source mirrors intentionally exclude .godot. Prepare imports on this drive
     # before preloaded fonts, artwork and meshes are needed by the game script.
-    $prepare = Start-Process -FilePath $consoleEngine -WorkingDirectory $projectRoot -WindowStyle Hidden -ArgumentList @('--headless', '--editor', '--path', ('"' + $projectRoot + '"'), '--import', '--quit') -RedirectStandardOutput $importLog -RedirectStandardError $importErrors -PassThru -Wait
+    $prepare = Start-Process -FilePath $consoleEngine -WorkingDirectory $projectRoot -WindowStyle Hidden -ArgumentList @('--headless', '--editor', '--path', ('"' + $projectRoot + '"'), '--import', '--quit') -RedirectStandardOutput $importLog -RedirectStandardError $importErrors -PassThru
+    $lastStatus = ''
+    while (-not $prepare.HasExited) {
+        $line = Get-Content -LiteralPath $importLog -Tail 1 -ErrorAction SilentlyContinue
+        if ($line) {
+            $status = $line -replace '\x1B\[[0-?]*[ -/]*[@-~]', '' -replace '\x00', ''
+            if ($status -and $status -ne $lastStatus) { Write-Host $status; $lastStatus = $status }
+        }
+        Start-Sleep -Milliseconds 1000
+        $prepare.Refresh()
+    }
+    $prepare.WaitForExit()
     $diagnostics = (Get-Content -LiteralPath $importLog -Raw) + (Get-Content -LiteralPath $importErrors -Raw)
     if ($prepare.ExitCode -ne 0 -or $diagnostics -match 'SCRIPT ERROR:|Parse Error:|Failed loading resource:|Failed to import') {
         throw "Could not prepare game assets. See $importLog and $importErrors."
@@ -29,4 +55,7 @@ try {
     Add-Type -AssemblyName System.Windows.Forms
     [System.Windows.Forms.MessageBox]::Show($_.Exception.Message, 'FedUp Driver could not start', 'OK', 'Error') | Out-Null
     exit 1
+} finally {
+    if ($ownsLock) { $launchLock.ReleaseMutex() }
+    $launchLock.Dispose()
 }
