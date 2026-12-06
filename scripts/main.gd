@@ -78,7 +78,7 @@ func _ready() -> void:
 	outerbelt = bool(get_tree().get_meta("outerbelt")) if get_tree().has_meta("outerbelt") else ("--outerbelt" in args or "--outerbelt-test" in args or "--outerbelt-capture" in args)
 	var validation_run:=false
 	for flag in args:
-		if flag.ends_with("-test") or flag.ends_with("-capture") or flag in ["--capture","--presentation-check","--browser-controls-qa"]:validation_run=true
+		if flag.ends_with("-test") or flag.ends_with("-capture") or flag in ["--capture","--presentation-check","--startup-check","--browser-controls-qa"]:validation_run=true
 	automated_run=validation_run or "--art-review" in args
 	fleet.persistent=not automated_run and not "--fleet-qa" in args and not package_prototype
 	if dispatch_prototype:fleet.path="user://fedup_dispatch_fleet_preview.cfg";fleet.legacy_import_path="user://fedup_fleet.cfg"

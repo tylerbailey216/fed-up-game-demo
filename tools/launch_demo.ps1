@@ -1,4 +1,4 @@
-param([switch]$Zen, [switch]$Outerbelt, [switch]$PresentationCheck, [switch]$Incident, [switch]$PackagePrototype, [switch]$ProgressionPrototype, [switch]$DispatchPrototype)
+param([switch]$Zen, [switch]$Outerbelt, [switch]$PresentationCheck, [switch]$Incident, [switch]$PackagePrototype, [switch]$ProgressionPrototype, [switch]$DispatchPrototype, [switch]$StartupCheck)
 $ErrorActionPreference = 'Stop'
 $projectRoot = Split-Path -Parent $PSScriptRoot
 $engine = Join-Path $PSScriptRoot 'Godot_v4.5.1-stable_win64.exe'
@@ -24,6 +24,9 @@ try {
     # Source mirrors intentionally exclude .godot. Prepare imports on this drive
     # before preloaded fonts, artwork and meshes are needed by the game script.
     $prepare = Start-Process -FilePath $consoleEngine -WorkingDirectory $projectRoot -WindowStyle Hidden -ArgumentList @('--headless', '--editor', '--path', ('"' + $projectRoot + '"'), '--import', '--quit') -RedirectStandardOutput $importLog -RedirectStandardError $importErrors -PassThru
+    # Windows PowerShell can lose ExitCode after Refresh unless the process
+    # handle is acquired while it is alive. A successful import then looks null.
+    $prepareHandle = $prepare.Handle
     $lastStatus = ''
     while (-not $prepare.HasExited) {
         $line = Get-Content -LiteralPath $importLog -Tail 1 -ErrorAction SilentlyContinue
@@ -40,7 +43,9 @@ try {
         throw "Could not prepare game assets. See $importLog and $importErrors."
     }
     $gameArguments = @('--path', ('"' + $projectRoot + '"'))
-    if ($Zen -or $Outerbelt -or $PresentationCheck -or $Incident -or $PackagePrototype -or $ProgressionPrototype -or $DispatchPrototype) { $gameArguments += '--' }
+    if ($StartupCheck) { $gameArguments = @('--headless', '--quit-after', '120') + $gameArguments }
+    if ($Zen -or $Outerbelt -or $PresentationCheck -or $Incident -or $PackagePrototype -or $ProgressionPrototype -or $DispatchPrototype -or $StartupCheck) { $gameArguments += '--' }
+    if ($StartupCheck) { $gameArguments += '--startup-check' }
     if ($DispatchPrototype) { $gameArguments += '--dispatch-prototype' }
     if ($ProgressionPrototype) { $gameArguments += '--progression-prototype' }
     if ($PackagePrototype) { $gameArguments += '--package-prototype' }
@@ -48,10 +53,14 @@ try {
     if ($Zen) { $gameArguments += '--zen' }
     if ($Outerbelt) { $gameArguments += '--outerbelt' }
     if ($PresentationCheck) { $gameArguments += '--presentation-check' }
-    $game = Start-Process -FilePath $engine -WorkingDirectory $projectRoot -ArgumentList $gameArguments -PassThru
-    if ($PresentationCheck) { $game.WaitForExit(); exit $game.ExitCode }
+    if ($StartupCheck) {
+        $game = Start-Process -FilePath $engine -WorkingDirectory $projectRoot -ArgumentList $gameArguments -WindowStyle Hidden -PassThru -RedirectStandardOutput (Join-Path $PSScriptRoot 'startup-game.log') -RedirectStandardError (Join-Path $PSScriptRoot 'startup-game-errors.log')
+    } else {
+        $game = Start-Process -FilePath $engine -WorkingDirectory $projectRoot -ArgumentList $gameArguments -PassThru
+    }
+    if ($PresentationCheck -or $StartupCheck) { $gameHandle = $game.Handle; $game.WaitForExit(); exit $game.ExitCode }
 } catch {
-    if ($PresentationCheck) { throw }
+    if ($PresentationCheck -or $StartupCheck) { throw }
     Add-Type -AssemblyName System.Windows.Forms
     [System.Windows.Forms.MessageBox]::Show($_.Exception.Message, 'FedUp Driver could not start', 'OK', 'Error') | Out-Null
     exit 1

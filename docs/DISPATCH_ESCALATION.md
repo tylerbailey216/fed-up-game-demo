@@ -12,6 +12,8 @@ Native launch prepares the external drive's local asset cache before opening the
 game. Its console displays preparation progress, and a per-project startup lock
 prevents two launcher instances importing the same cache simultaneously. First
 preparation can take several minutes; subsequent launches reuse that cache.
+The Windows save workflow runs the actual launcher with `-StartupCheck`, covering
+both cache preparation and game startup. Its headless check uses ephemeral progress.
 
 After completing the normal delivery, Answer opens the existing conversation.
 Fast-forward accepts recall immediately without incrementing ignores. Ignore
