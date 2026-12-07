@@ -74,6 +74,9 @@ func _ready() -> void:
 	get_window().size_changed.connect(responsive_layout)
 	responsive_layout()
 	configure_input()
+	var gamepad:=preload("res://scripts/gamepad_input.gd").new()
+	gamepad.game=self
+	add_child(gamepad)
 	var args := OS.get_cmdline_user_args()
 	package_prototype="--package-prototype" in args or "--package-test" in args
 	progression_prototype="--progression-prototype" in args or "--progression-test" in args

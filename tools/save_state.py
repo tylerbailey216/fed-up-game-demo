@@ -65,6 +65,7 @@ def save(message,preview=False,preview_name='alien-egg-incident'):
     run([GODOT,'--headless','--path','.', '--editor','--import','--quit'],env)
     if os.name=='nt':run(['powershell.exe','-NoProfile','-ExecutionPolicy','Bypass','-File','tools/launch_demo.ps1','-DispatchPrototype','-StartupCheck'],env)
     run([GODOT,'--headless','--path','.', '--script','tools/release_boot_check.gd'],env)
+    run([GODOT,'--headless','--path','.', '--script','scripts/gamepad_tests.gd'],env)
     initial=source_id()
     run([GODOT,'--headless','--path','.', '--fixed-fps','60','--','--arcade-test'],env)
     run([GODOT,'--headless','--path','.', '--fixed-fps','60','--','--fleet-test'],env)
