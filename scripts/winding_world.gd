@@ -5,6 +5,7 @@ var winding_points:Array[Vector3]=[]
 var ramps:Array[Node3D]=[]
 var game:Node
 var curb_builder:SurfaceTool
+var market_row:Node3D
 func _ready() -> void:
 	super._ready()
 	streets.queue_free();streets=preload("res://scripts/street_surfaces.gd").new();streets.world=self;add_child(streets)
@@ -51,6 +52,8 @@ func _ready() -> void:
 	make_ramp(Vector3(76,0,77),PI/2)
 	make_ramp(Vector3(82,0,-14),-PI/2)
 	route_points=[Vector3(100,0,83),Vector3(140,0,35),Vector3(92,0,-8),Vector3(-46,0,40)]
+	if not "--market-baseline" in OS.get_cmdline_user_args() and not get_tree().get_meta("market_baseline",false):
+		market_row=preload("res://scripts/market_row.gd").new();market_row.world=self;add_child(market_row)
 	consolidate_boxes()
 	call_deferred("populate")
 func populate() -> void:
@@ -58,6 +61,7 @@ func populate() -> void:
 	for i in 4:
 		var path:Array[Vector3]=[Vector3(105+i*11,0,98),Vector3(110+i*11,0,98)]
 		game.city_life.add_citizen(path[0],path,20+i)
+	if market_row:market_row.arrange_people(game)
 	var traffic_route:Array[Vector3]=[]
 	for i in range(0,winding_points.size(),3):traffic_route.append(winding_points[i])
 	traffic_route.append(Vector3(46,0,-8));traffic_route.append(Vector3(46,0,51.5))

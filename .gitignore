@@ -16,6 +16,8 @@ __pycache__/
 /FedUp *.png*
 /*.pdf
 docs/*.png
+!docs/market-row-before-*.png
+!docs/market-row-after-*.png
 docs/*.png.import
 docs/external-sync-status.json
 docs/external-sync.log

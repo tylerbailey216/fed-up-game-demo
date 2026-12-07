@@ -51,6 +51,7 @@ if(new URLSearchParams(location.search).get('prototype')==='career')config.args=
 if(new URLSearchParams(location.search).get('qa')==='career')config.args=['--','--career-prototype','--career-qa','--incident-qa','--fleet-qa'];
 if(new URLSearchParams(location.search).get('qa')==='boss')config.args=['--','--boss-qa','--incident-qa','--fleet-qa'];
 if(new URLSearchParams(location.search).get('qa')==='winding')config.args=['--','--winding','--winding-qa','--fleet-qa','--dispatch-prototype','--dispatch-qa'];
+if(new URLSearchParams(location.search).get('qa')==='winding'&&new URLSearchParams(location.search).get('market')==='before')config.args.push('--market-baseline');
 if(new URLSearchParams(location.search).get('qa')==='dispatch')config.args=['--','--dispatch-prototype','--dispatch-qa','--incident-qa','--fleet-qa'];
 if(new URLSearchParams(location.search).get('qa')==='progression')config.args=['--','--progression-prototype','--progression-qa','--fleet-qa','--package-qa'];
 if(new URLSearchParams(location.search).get('story')==='alien-egg'){config.args=config.args||[];if(!config.args.includes('--'))config.args.push('--');config.args.push('--incident');}

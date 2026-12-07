@@ -15,6 +15,9 @@ func run(game:Node) -> void:
 	for car in game.traffic.cars:car.freeze=true;car.collision_layer=0;car.collision_mask=0;car.set_physics_process(false)
 	for citizen in game.city_life.citizens:citizen.set_physics_process(false);citizen.collision_layer=0;citizen.collision_mask=0
 	var drive:=preload("res://scripts/arcade_driving_tests.gd").new();add_child(drive)
+	if game.highway.market_row:
+		var market_checks:=preload("res://scripts/market_row_tests.gd").new()
+		failures.append_array(await market_checks.run(game,drive))
 	await drive.prepare(game,Vector3(-28,.15,51.5),-PI/2)
 	drive.point_stick(Vector2.RIGHT);await frames(50)
 	check(game.van.speed<.1,"Steering alone does not accelerate")

@@ -68,7 +68,7 @@ func road(a:Vector3,b:Vector3,title:String) -> void:
 		if absf(p.x)<9 and absf(p.z)<9:continue
 		var dash:=block(self,p+Vector3.UP*.022,Vector3(.12,.025,3),Color("eed083"));dash.rotation.y=deck.rotation.y
 
-func building(at:Vector3,dimensions:Vector3,tone:Color) -> void:
+func building(at:Vector3,dimensions:Vector3,tone:Color,identity:Dictionary={}) -> void:
 	# Keep an honest footprint when tall foreground walls cut away.
 	block(self,at+Vector3.UP*.35,Vector3(dimensions.x,.7,dimensions.z),tone.darkened(.2))
 	block(self,at+Vector3.UP*.72,Vector3(dimensions.x+.15,.06,dimensions.z+.15),tone.darkened(.4))
@@ -96,7 +96,7 @@ func building(at:Vector3,dimensions:Vector3,tone:Color) -> void:
 		for col in range(1,int(dimensions.z/3.2)):
 			var z:float=-dimensions.z*.5+float(col)*3.2
 			block(root,Vector3(s*(dimensions.x*.5+.105),(dimensions.y+5)*.5,z),Vector3(.055,maxf(1,dimensions.y-5),.16),tone.lightened(.16))
-	storefront(root,dimensions)
+	storefront(root,dimensions,identity)
 	# One vertex-colored facade draw per building allows individual cutaways
 	# without splitting it into dozens of material draws or touching collision.
 	if not facade_material:
@@ -119,15 +119,16 @@ func building(at:Vector3,dimensions:Vector3,tone:Color) -> void:
 	cutaway_buildings.append({"root":root,"collider":collider,"low":at-Vector3(dimensions.x*.5+1,0,dimensions.z*.5+1),"high":at+Vector3(dimensions.x*.5+1,dimensions.y+1,dimensions.z*.5+1),"hold":0.0,"kind":"building"})
 	var cover:Dictionary=cutaway_buildings.back();cover.bounds=AABB(cover.low,cover.high-cover.low)
 
-func storefront(root:Node3D,dimensions:Vector3) -> void:
+func storefront(root:Node3D,dimensions:Vector3,identity:Dictionary={}) -> void:
 	# Authored geometry, not replacement character/texture artwork. Everything
 	# stays in the building's visual batch and disappears with its cutaway.
 	var variant:=cutaway_buildings.size()%4
 	var names:=["PARCEL & POST","ORBIT COFFEE","CORNER MARKET","QUICK FIX"]
 	var accents:=[Color("6a39a0"),Color("3d817d"),Color("ae543b"),Color("b58b35")]
-	var accent:Color=accents[variant]
+	var accent:Color=identity.get("accent",accents[variant])
 	var ink:=Color("201e2c");var cream:=Color("f3ebd8")
 	for s in [-1,1]:
+		if s==-1 and identity.get("front_only",false):continue
 		var face:float=s*(dimensions.z*.5+.1)
 		var width:float=dimensions.x-2.2
 		# Framed glass bays and a narrow entrance remain inside the solid wall.
@@ -156,7 +157,7 @@ func storefront(root:Node3D,dimensions:Vector3) -> void:
 		block(root,Vector3(0,3.8,face+s*.1),Vector3(width-.16,.84,.04),accent)
 		var label:=Label3D.new()
 		label.font=preload("res://assets/fonts/BarlowCondensed-Bold.ttf")
-		label.text=names[variant];label.font_size=64;label.pixel_size=.009
+		label.text=identity.get("name",names[variant]);label.font_size=64;label.pixel_size=.009
 		label.position=Vector3(0,3.8,face+s*.16)
 		label.rotation.y=0 if s==1 else PI
 		label.modulate=cream;label.outline_modulate=ink;label.outline_size=8

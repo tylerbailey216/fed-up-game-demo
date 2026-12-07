@@ -1,0 +1,114 @@
+[
+  {
+    "width": 1280,
+    "height": 720,
+    "touch": false,
+    "phase": "before",
+    "frames": 120,
+    "average_ms": 18.064999999602637,
+    "p95_ms": 21.5,
+    "metrics": {
+      "bearing": 0,
+      "camera_position": [
+        158,
+        29.3128528594971,
+        51.3463363647461
+      ],
+      "camera_rotation": [
+        -1.04719746112823,
+        0,
+        0
+      ],
+      "draw_calls": 188,
+      "fov": 64,
+      "memory_bytes": 0,
+      "physics_ms": 2.9,
+      "primitives": 58543,
+      "process_ms": 20.5
+    }
+  },
+  {
+    "width": 390,
+    "height": 680,
+    "touch": true,
+    "phase": "before",
+    "frames": 120,
+    "average_ms": 17.799166667461396,
+    "p95_ms": 19.90000009536743,
+    "metrics": {
+      "bearing": 0,
+      "camera_position": [
+        158,
+        34.407112121582,
+        54.0428161621094
+      ],
+      "camera_rotation": [
+        -1.04719758033752,
+        0,
+        0
+      ],
+      "draw_calls": 226,
+      "fov": 64,
+      "memory_bytes": 0,
+      "physics_ms": 0.6,
+      "primitives": 43065,
+      "process_ms": 18.3
+    }
+  },
+  {
+    "width": 844,
+    "height": 390,
+    "touch": true,
+    "phase": "before",
+    "frames": 120,
+    "average_ms": 19.894999998807908,
+    "p95_ms": 28.299999952316284,
+    "metrics": {
+      "bearing": 0,
+      "camera_position": [
+        158,
+        28.3109016418457,
+        53.0817680358887
+      ],
+      "camera_rotation": [
+        -1.04719746112823,
+        0,
+        0
+      ],
+      "draw_calls": 233,
+      "fov": 64,
+      "memory_bytes": 0,
+      "physics_ms": 0.8,
+      "primitives": 56347,
+      "process_ms": 28.8
+    }
+  },
+  {
+    "width": 768,
+    "height": 1024,
+    "touch": true,
+    "phase": "before",
+    "frames": 120,
+    "average_ms": 19.433333333333334,
+    "p95_ms": 24.399999856948853,
+    "metrics": {
+      "bearing": 0,
+      "camera_position": [
+        158,
+        34.3782272338867,
+        54.0928497314453
+      ],
+      "camera_rotation": [
+        -1.04719758033752,
+        0,
+        0
+      ],
+      "draw_calls": 226,
+      "fov": 64,
+      "memory_bytes": 0,
+      "physics_ms": 2.3,
+      "primitives": 54129,
+      "process_ms": 23.8
+    }
+  }
+]
