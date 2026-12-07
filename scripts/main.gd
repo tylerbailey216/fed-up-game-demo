@@ -114,6 +114,8 @@ func _ready() -> void:
 	if "--fleet-test" in args:location="arcade"
 	if "--incident-test" in args:location="arcade"
 	if "--boss-test" in args:location="arcade"
+	if "--winding-test" in args:location="arcade"
+	if "--winding" in args:location="arcade"
 	if "--package-test" in args:location="arcade"
 	if "--progression-test" in args:location="arcade"
 	if dispatch_prototype and validation_run:location="arcade"
@@ -123,6 +125,9 @@ func _ready() -> void:
 	if "--city-curb-return-test" in args or "--city-curb-return-capture" in args:zen=true
 	if "--scenery-test" in args:zen=true
 	highway = preload("res://scripts/arcade_world.gd").new() if arcade else (preload("res://scripts/independence.gd").new() if outerbelt else (Highway.new() if legacy_test else preload("res://scripts/downtown.gd").new()))
+	if arcade and ((not automated_run and not qa_run and not package_prototype and not progression_prototype) or "--winding-test" in args or "--winding" in args):
+		highway.free()
+		highway=preload("res://scripts/winding_world.gd").new();highway.game=self
 	if outerbelt:highway.zen_expanded=zen
 	add_child(highway)
 	if outerbelt:preload("res://scripts/terrain_surface.gd").motorway_index(highway)
@@ -215,7 +220,7 @@ func _ready() -> void:
 	if progression_prototype and fleet.current_mission=="freight_orientation":incident_enabled=false
 	if arcade and incident_enabled:
 		incident=preload("res://scripts/alien_incident.gd").new();incident.game=self;add_child(incident)
-	if arcade and package_prototype:
+	if arcade and (package_prototype or highway.get("manual_arcade")==true):
 		package_launch=preload("res://scripts/package_launch_prototype.gd").new();package_launch.game=self;add_child(package_launch)
 	if arcade and career_prototype:
 		career=preload("res://scripts/career_story.gd").new();career.game=self;add_child(career)
@@ -223,6 +228,10 @@ func _ready() -> void:
 		alien_encounter=preload("res://scripts/alien_encounter.gd").new();alien_encounter.game=self;add_child(alien_encounter)
 	if "--boss-test" in args:
 		var tests:=preload("res://scripts/alien_encounter_tests.gd").new();add_child(tests);await tests.run(self);return
+	if "--winding-test" in args:
+		var tests:=preload("res://scripts/winding_tests.gd").new();add_child(tests);await tests.run(self);return
+	if "--winding-qa" in args:
+		var qa:=preload("res://scripts/winding_qa.gd").new();qa.game=self;add_child(qa)
 	if "--career-test" in args:
 		var tests:=preload("res://scripts/career_tests.gd").new();add_child(tests);await tests.run(self);return
 	if "--package-test" in args:
@@ -485,6 +494,7 @@ func configure_input() -> void:
 		"accelerate": [KEY_W,KEY_UP], "brake_reverse": [KEY_S,KEY_DOWN],
 		"steer_left": [KEY_A,KEY_LEFT], "steer_right": [KEY_D,KEY_RIGHT],
 		"handbrake": [KEY_SPACE], "sprint": [KEY_SHIFT]
+		,"arcade_gas":[KEY_SPACE],"arcade_brake":[KEY_SHIFT]
 	}
 	for action in bindings:
 		if not InputMap.has_action(action):
@@ -680,7 +690,7 @@ func build_ui() -> void:
 		credit.uri = "https://www.openstreetmap.org/copyright"
 		choices.add_child(credit)
 	choices.add_child(text_label("Follow purple route markers. Stop at the gold bay.\nEmpty energy? Walk over every lost box to repair." if arcade else "No timer. No delivery quota. Just drive.\nFollow signed connections between city and open road.",20))
-	choices.add_child(text_label("WASD / arrows or thumbstick: point to drive\nRelease to stop / X enter or exit / C or VIEW distance" if arcade else "WASD drive / X exit or re-enter truck / C camera\nTouch: landscape recommended / portrait supported",18))
+	choices.add_child(text_label(("WASD / arrows: direction / SPACE: accelerator / SHIFT: brake\nTouch: direction stick + GAS / BRAKE / X enter or exit" if highway.get("manual_arcade")==true else "WASD / arrows or thumbstick: point to drive\nRelease to stop / X enter or exit / C or VIEW distance") if arcade else "WASD drive / X exit or re-enter truck / C camera\nTouch: landscape recommended / portrait supported",18))
 	if FileAccess.file_exists("res://data/build_version.json"):
 		var version:Dictionary=JSON.parse_string(FileAccess.get_file_as_string("res://data/build_version.json"))
 		choices.add_child(text_label("BUILD "+str(version.state_id),14))

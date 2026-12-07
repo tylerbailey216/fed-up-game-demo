@@ -25,11 +25,15 @@ func layout() -> void:
 	layout_walking=game.cargo and game.cargo.on_foot
 	var h:=size.y*720/size.x
 	regions=Layout.regions(h,game.arcade)
+	if game.arcade and not layout_walking and game.highway.get("manual_arcade")==true:
+		regions["gas"]=Rect2(590,h-140,112,60) if Layout.wide(h) else Rect2(594,h-198,108,88)
+		regions["brake"]=Rect2(590,h-72,112,60) if Layout.wide(h) else Rect2(594,h-102,108,88)
+		regions["upright"]=Rect2(430,h-72,120,60) if Layout.wide(h) else Rect2(340,h-102,118,88)
 	if game.arcade and layout_walking:
 		regions["hand"]=Rect2(430,h-54,128,42) if Layout.wide(h) else Rect2(340,h-102,118,88)
 
 func release_inputs() -> void:
-	for action in ["accelerate","brake_reverse","steer_left","steer_right","handbrake","sprint"]:Input.action_release(action)
+	for action in ["accelerate","brake_reverse","steer_left","steer_right","handbrake","sprint","arcade_gas","arcade_brake"]:Input.action_release(action)
 	fingers.clear();stick=Vector2.ZERO
 
 func set_stick(point:Vector2) -> void:
@@ -62,6 +66,7 @@ func _process(delta:float) -> void:
 	else:camera_hold=0;camera_recentered=false
 	if active:
 		var walking:bool=game.cargo and game.cargo.on_foot
+		if layout_walking!=walking:release_inputs()
 		var resized:bool=layout_size!=size or layout_walking!=walking
 		if resized:layout()
 		var view:int=game.cargo.actor.camera_view if walking else -1
@@ -122,6 +127,9 @@ func update_actions() -> void:
 		# Both truck and worker consume a screen-direction vector in Mayhem.
 		# Releasing the stick releases every axis; reverse is never latched.
 		reverse_selected=false
+		if not walking and game.highway.get("manual_arcade")==true:
+			actions.accelerate=maxf(0,-move.y);actions.brake_reverse=maxf(0,move.y)
+			actions["arcade_gas"]=float("gas" in held);actions["arcade_brake"]=float("brake" in held)
 	for action in actions:
 		if actions[action]>.06:Input.action_press(action,actions[action])
 		else:Input.action_release(action)

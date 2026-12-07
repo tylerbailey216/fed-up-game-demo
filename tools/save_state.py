@@ -73,6 +73,7 @@ def save(message,preview=False,preview_name='alien-egg-incident'):
     run([GODOT,'--headless','--path','.', '--fixed-fps','60','--quit-after','16000','--','--dispatch-test'],env)
     run([GODOT,'--headless','--path','.', '--fixed-fps','60','--quit-after','4000','--','--career-test'],env)
     run([GODOT,'--headless','--path','.', '--fixed-fps','60','--quit-after','2000','--','--boss-test'],env)
+    run([GODOT,'--headless','--path','.', '--fixed-fps','60','--quit-after','26000','--','--winding-test'],env)
     run([GODOT,'--headless','--path','.', '--fixed-fps','60','--','--incident-test'],env)
     run([GODOT,'--headless','--path','.', '--fixed-fps','60','--','--incident','--arcade-switch-test'],env)
     run([GODOT,'--headless','--path','.', '--fixed-fps','60','--','--curb-return-test'],env)

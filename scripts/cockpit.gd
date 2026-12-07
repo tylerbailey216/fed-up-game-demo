@@ -164,11 +164,11 @@ func _draw() -> void:
 			preload("res://scripts/dashboard_ink.gd").plate(self,Rect2(1004,606,252,54),false,true)
 			caption(Vector2(1020,640),"[X]  ENTER TRUCK",22,GOLD,true)
 	elif cargo and cargo.arcade_run:
-		caption(Vector2(278,701),"WASD / ARROWS: POINT TO DRIVE / RELEASE TO STOP / C VIEW / X WALK",12,CREAM,true)
+		caption(Vector2(278,701),("WASD: DIRECTION / SPACE: GAS / SHIFT: BRAKE / C VIEW / X WALK" if cargo and cargo.game.highway.get("manual_arcade")==true else "WASD / ARROWS: POINT TO DRIVE / RELEASE TO STOP / C VIEW / X WALK"),12,CREAM,true)
 	elif show_controls:
 		caption(Vector2(278,701),"WASD DRIVE  Q/E BLINKERS  H HAZARD  L LIGHTS  TAB OPTIONS",12,CREAM,true)
 	else:
-		caption(Vector2(278,701),"WASD / ARROWS: POINT TO DRIVE / RELEASE TO STOP / C VIEW / X WALK" if cargo and cargo.arcade_run else ("WASD WALK / SHIFT RUN / X ENTER / DRAG LOOK / G RECENTER" if cargo and cargo.on_foot else "TAB OPTIONS / M MAP / C VIEW / DRAG LOOK / G RECENTER / ESC PAUSE"),12,CREAM,true)
+		caption(Vector2(278,701),("WASD: DIRECTION / SPACE: GAS / SHIFT: BRAKE / C VIEW / X WALK" if cargo and cargo.game.highway.get("manual_arcade")==true else "WASD / ARROWS: POINT TO DRIVE / RELEASE TO STOP / C VIEW / X WALK") if cargo and cargo.arcade_run else ("WASD WALK / SHIFT RUN / X ENTER / DRAG LOOK / G RECENTER" if cargo and cargo.on_foot else "TAB OPTIONS / M MAP / C VIEW / DRAG LOOK / G RECENTER / ESC PAUSE"),12,CREAM,true)
 	caption(Vector2(280,108),"%05.2f mi  /  %s" % [distance/1609.344,location_name()],13,CREAM)
 	draw_package_guide()
 
@@ -188,9 +188,9 @@ func draw_package_guide() -> void:
 		target=cargo.game.incident.target+Vector3.UP;label="RECALL / ALIEN PARCEL"
 	elif cargo.game.package_launch and cargo.game.package_launch.guidance_active():
 		var launch:Node3D=cargo.game.package_launch
-		var missed:bool=cargo.ledger.manifest.get(0)=="missed"
+		var missed:bool=cargo.ledger.manifest.get(launch.package_id)=="missed"
 		target=(launch.parcel.global_position if missed else launch.target.global_position)+Vector3.UP
-		label="BOX 01 / RECOVER" if missed else "101 PARCEL AVE"
+		label="BOX %02d / RECOVER" % (launch.package_id+1) if missed else launch.target.address
 	elif cargo.on_foot:
 		var item:Dictionary=cargo.safety.nearest()
 		if not item.is_empty():
@@ -307,7 +307,7 @@ func draw_packages(rect:Rect2) -> void:
 			if item.state=="loose" and is_instance_valid(item.body):draw_circle(vehicle.location_world.map_point(item.body.position,rect),3.5,GOLD)
 		if cargo.game.package_launch:
 			var launch:Node3D=cargo.game.package_launch
-			if cargo.ledger.manifest.get(0)=="missed":draw_circle(vehicle.location_world.map_point(launch.parcel.global_position,rect),4,GOLD)
+			if cargo.ledger.manifest.get(launch.package_id)=="missed":draw_circle(vehicle.location_world.map_point(launch.parcel.global_position,rect),4,GOLD)
 			elif not launch.target.confirmed:draw_circle(vehicle.location_world.map_point(launch.target.global_position,rect),4,Color("f78c2f"))
 		var stop:Vector2=vehicle.location_world.map_point(cargo.game.career.target if cargo.game.career and cargo.game.career.active() else cargo.checkpoint_position,rect)
 		draw_rect(Rect2(stop-Vector2.ONE*5,Vector2.ONE*10),CYAN)

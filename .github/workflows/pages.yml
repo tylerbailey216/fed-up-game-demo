@@ -31,6 +31,7 @@ jobs:
           Godot_v4.5.1-stable_linux.x86_64 --headless --fixed-fps 60 --quit-after 16000 -- --dispatch-test
           Godot_v4.5.1-stable_linux.x86_64 --headless --script tools/release_boot_check.gd
           Godot_v4.5.1-stable_linux.x86_64 --headless --fixed-fps 60 --quit-after 2000 -- --boss-test
+          Godot_v4.5.1-stable_linux.x86_64 --headless --fixed-fps 60 --quit-after 26000 -- --winding-test
           Godot_v4.5.1-stable_linux.x86_64 --headless --fixed-fps 60 -- --curb-return-test
           Godot_v4.5.1-stable_linux.x86_64 --headless --fixed-fps 60 -- --city-curb-return-test
           Godot_v4.5.1-stable_linux.x86_64 --headless --fixed-fps 60 -- --scenery-test
@@ -43,7 +44,7 @@ jobs:
           Godot_v4.5.1-stable_linux.x86_64 --headless --fixed-fps 60 -- --stunt-test
           Godot_v4.5.1-stable_linux.x86_64 --headless --fixed-fps 60 -- --terrain-test
           Godot_v4.5.1-stable_linux.x86_64 --headless --fixed-fps 60 -- --outerbelt --terrain-test
-        timeout-minutes: 5
+        timeout-minutes: 8
       - name: Export browser demo
         run: |
           mkdir -p build/web

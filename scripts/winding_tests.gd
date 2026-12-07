@@ -1,0 +1,63 @@
+extends Node
+var failures:Array[String]=[]
+const VEHICLES=["truck","semi","tank","sleigh","turkey"]
+func check(value:bool,message:String) -> void:
+	if not value:failures.append(message);push_error("WINDING TEST FAIL: "+message)
+func frames(count:int) -> void:
+	for i in count:await get_tree().physics_frame
+func run(game:Node) -> void:
+	var stage:=int(get_tree().get_meta("winding_vehicle",0))
+	game.start_drive();await frames(5);game.cargo.set_physics_process(false)
+	game.traffic.set_physics_process(false);game.city_life.set_physics_process(false)
+	for car in game.traffic.cars:car.freeze=true;car.collision_layer=0;car.collision_mask=0;car.set_physics_process(false)
+	for citizen in game.city_life.citizens:citizen.set_physics_process(false);citizen.collision_layer=0;citizen.collision_mask=0
+	var drive:=preload("res://scripts/arcade_driving_tests.gd").new();add_child(drive)
+	await drive.prepare(game,Vector3(-28,.15,51.5),-PI/2)
+	drive.point_stick(Vector2.RIGHT);await frames(50)
+	check(game.van.speed<.1,"Steering alone does not accelerate")
+	Input.action_press("arcade_gas");await frames(90)
+	check(game.van.speed>8 and game.van.speed<=10.1,"Accelerator produces bounded forward travel")
+	Input.action_press("arcade_brake");await frames(60)
+	check(game.van.speed<.1,"Brake takes precedence over a held accelerator")
+	Input.action_release("arcade_brake");Input.action_release("arcade_gas");drive.release()
+	await drive.prepare(game,Vector3(46,.15,51.5),PI)
+	var points:Array[Vector3]=game.highway.winding_points
+	Input.action_press("arcade_gas")
+	for target in points:
+		var arrived:=false
+		for frame in 250:
+			var offset:Vector3=target-game.van.position
+			if Vector2(offset.x,offset.z).length()<3.4:arrived=true;break
+			drive.point_stick(Vector2(offset.x,offset.z).normalized());await frames(1)
+		check(arrived,"Winding bend is driveable by "+game.vehicle_id+" at "+str(target))
+		if not arrived:break
+	Input.action_release("arcade_gas");Input.action_press("arcade_brake");await frames(70);Input.action_release("arcade_brake");drive.release()
+	check(not game.van.overturned and not game.van.wrecked,"Optional ramps and construction permit an upright ground bypass")
+	check(game.package_launch.targets.size()==2 and game.cargo.ledger.destinations.size()==2,"Two real package addresses extend the existing manifest")
+	if stage==0:
+		var delivery:Node=game.package_launch
+		game.van.position=Vector3(100,.15,87);game.van.rotation.y=0;game.van.speed=0;game.van.planar_velocity=Vector3.ZERO
+		game.cargo.toggle_foot();game.cargo.actor.global_position=Vector3(103.5,.15,87)
+		delivery.begin_aim();check(delivery.aiming,"First district target can be aimed at from its pullout");delivery.launch();await frames(150)
+		check(game.cargo.ledger.manifest[0]=="delivered" and delivery.package_id==1,"First real parcel landing advances to the second assigned address")
+		game.van.position=Vector3(148,.15,35);game.van.rotation.y=-PI/2;game.cargo.actor.global_position=Vector3(148,.15,38.5)
+		delivery.begin_aim();delivery.power_slider.value=.5;delivery.launch();await frames(150)
+		check(game.cargo.ledger.manifest[1]=="missed" and delivery.guidance_active(),"A missed second parcel remains recoverable and guided")
+		game.cargo.actor.global_position=delivery.parcel.global_position+Vector3(0,0,2);await frames(2)
+		drive.point_stick(Vector2.UP);await frames(45);drive.release()
+		check(game.cargo.ledger.manifest[1]=="aboard","Walking over the missed second parcel restores the same package")
+		game.cargo.actor.global_position=Vector3(148,.15,38.5)
+		delivery.begin_aim();check(delivery.aiming,"Second pullout supports a real hand toss");delivery.launch();await frames(150)
+		check(game.cargo.ledger.manifest[1]=="delivered" and game.cargo.ledger.ready(),"Both receiving addresses must be satisfied")
+		game.cargo.actor.global_position=game.van.position+Vector3(0,0,3);game.cargo.toggle_foot()
+		var ramp:Node3D=game.highway.ramps[0]
+		await drive.prepare(game,ramp.to_global(Vector3(0,.15,-16)),-PI/2)
+		var before:int=game.van.stunts.launch_serial
+		Input.action_press("arcade_gas");drive.point_stick(Vector2.RIGHT);await frames(220)
+		Input.action_release("arcade_gas");drive.release()
+		check(game.van.stunts.launch_serial>before and game.van.stunts.peak_air_time>.05,"Driving the optional ramp creates physical airtime / pos="+str(game.van.position)+" foot="+str(game.van.driver_on_foot)+" serial="+str(game.van.stunts.launch_serial)+" air="+str(game.van.stunts.peak_air_time))
+	if not failures.is_empty():await game.quit_demo(1);return
+	print("WINDING VEHICLE PASS / "+game.vehicle_id)
+	if stage<VEHICLES.size()-1:
+		get_tree().set_meta("winding_vehicle",stage+1);get_tree().set_meta("fleet_fixture",{"deliveries":5,"selected":VEHICLES[stage+1]});get_tree().reload_current_scene();return
+	print("WINDING TEST PASS");await game.quit_demo(0)

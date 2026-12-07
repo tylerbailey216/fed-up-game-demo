@@ -104,8 +104,9 @@ func spill() -> void:
 	if spilled or damage<100:return
 	spilled=true;game.van.cargo_open=true
 	ledger.lose_load()
+	if game.package_launch:recovered=quota-ledger.unsecured_count()
 	for i in quota:drop_package()
-	game.van.notify_driver("TRUCK DISABLED / Recover %d packages" % quota)
+	game.van.notify_driver("TRUCK DISABLED / Recover %d packages" % ledger.unsecured_count())
 
 func drop_package() -> void:
 	if zen_drive:return
@@ -274,7 +275,7 @@ func update_checkpoint(delta:float) -> void:
 		remaining_notice=remaining_packages()
 		if remaining_notice>0:show_popup("COLLECTION INCOMPLETE\n%d MORE PACKAGES TO COLLECT" % remaining_notice)
 		elif arcade_run and not arcade_run.route_finished():show_popup("FOLLOW THE PURPLE ROUTE / %d MARKERS LEFT" % (game.highway.route_points.size()-arcade_run.route_index))
-		elif game.package_launch and ledger.manifest.get(0)!="delivered":show_popup("101 PARCEL AVE / WALK / TAKE & AIM TO DELIVER")
+		elif game.package_launch and not ledger.ready():show_popup("COMPLETE ASSIGNED ORANGE DELIVERY TARGETS / WALK / TAKE & AIM")
 		elif not delivery_ready():show_popup("PACKAGES RETURNING / WAIT FOR THE LOAD")
 		else:show_popup("COLLECTION POINT / STOP THE TRUCK")
 	if not inside and checkpoint_inside and popup.begins_with("COLLECTION"):popup_time=0

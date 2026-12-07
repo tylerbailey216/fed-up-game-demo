@@ -58,6 +58,7 @@ func draw(c:Control) -> void:
 	if not wide:
 		var hint:="POINT TO WALK / WALK OVER BOXES" if walking else "POINT TO DRIVE / RELEASE TO STOP"
 		if career:hint="POINT TO WALK / INSPECT THE GOLD MARKER"
+		if not walking and c.cargo and c.cargo.game.highway.get("manual_arcade")==true:hint="STICK: DIRECTION / GAS + BRAKE: SPEED"
 		if c.cargo and c.cargo.game.incident and c.cargo.game.incident.state in ["hatching","revealed","containment"]:hint="DISPATCH / INVESTIGATING THE PARCEL"
 		text(c,Vector2(24,211),hint if mayhem else "HOLD VIEW: RECENTER   /   SWIPE ROAD: LOOK",22 if mayhem else 12,GOLD if mayhem else CREAM)
 	if c.show_gps and c.vehicle.location_world:
@@ -82,8 +83,9 @@ func draw(c:Control) -> void:
 	for at in [housing.position+Vector2(10,11),housing.end-Vector2(10,11)]:
 		c.draw_circle(at,4,INK);c.draw_circle(at,2,Color("ac9694"));c.draw_line(at-Vector2(2,1),at+Vector2(2,1),INK,1,true)
 	if mayhem and wide:
-		text(c,Vector2(438,h-92),"POINT TO WALK" if walking else "POINT TO DRIVE",17,GOLD)
-		text(c,Vector2(438,h-72),"INSPECT DUMPSTER" if career else ("WALK OVER BOXES" if walking else "RELEASE TO STOP"),12,CREAM)
+		var pedals:bool=not walking and c.cargo and c.cargo.game.highway.get("manual_arcade")==true
+		text(c,Vector2(438,h-92),"POINT TO WALK" if walking else ("STICK: DIRECTION" if pedals else "POINT TO DRIVE"),17,GOLD)
+		text(c,Vector2(438,h-72),"INSPECT DUMPSTER" if career else ("WALK OVER BOXES" if walking else ("GAS / BRAKE: SPEED" if pedals else "RELEASE TO STOP")),12,CREAM)
 	if walking:
 		Ink.icon(c,"exit",housing.position+Vector2(36,45),1.3,CYAN)
 		text(c,housing.position+Vector2(65,37),"TRUCK READY" if c.cargo.can_enter_truck() else "ON FOOT",24,GOLD)

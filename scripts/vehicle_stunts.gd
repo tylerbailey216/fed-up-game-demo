@@ -49,15 +49,15 @@ func scan_curb(delta:float) -> void:
 		if closing>crossing:crossing=closing;best={"rise":rise,"normal":n,"side":x}
 	if not best.is_empty():launch(float(best.rise),crossing,side_sum/maxi(1,hits))
 
-func launch(rise:float,crossing:float,side:float) -> bool:
-	if active or van.overturned or van.wrecked or van.driver_on_foot or van.speed<MIN_SPEED or crossing<MIN_CROSSING_SPEED:return false
+func launch(rise:float,crossing:float,side:float,ramp:=false) -> bool:
+	if active or van.overturned or van.wrecked or van.driver_on_foot or van.speed<(7.0 if ramp else MIN_SPEED) or crossing<(7.0 if ramp else MIN_CROSSING_SPEED):return false
 	var incoming:Vector3=van.planar_velocity
 	launch_speed=incoming.length()
 	# The suspension/tire spreads a 16 cm bevel over an effective .95 m rise.
 	# Redirect existing momentum upward; never add translational kinetic energy.
-	launch_vertical=minf(5.8,crossing*sin(atan2(rise,.95)))
-	if launch_vertical<2:return false
-	var lift:=rise*.5
+	launch_vertical=minf(5.8,crossing*sin(atan2(rise,12.0 if ramp else .95)))
+	if launch_vertical<(.6 if ramp else 2):return false
+	var lift:=0.0 if ramp else rise*.5
 	var horizontal:=sqrt(maxf(0,incoming.length_squared()-launch_vertical*launch_vertical-19.62*lift))
 	var outgoing:=incoming.normalized()*horizontal+Vector3.UP*launch_vertical
 	launch_energy=outgoing.length_squared()+19.62*lift
@@ -93,7 +93,7 @@ func tick(delta:float) -> void:
 	van.speed=van.planar_velocity.dot(-van.global_basis.z)
 	van.distance+=Vector2(van.position.x-before.x,van.position.z-before.z).length()
 	van.wheel_distance+=van.speed*delta
-	van.throttle_load=Input.get_action_strength("accelerate") if van.engine_on else 0
+	van.throttle_load=Input.get_action_strength("arcade_gas" if van.location_world and van.location_world.get("manual_arcade")==true else "accelerate") if van.engine_on else 0
 	var stage:=1+int(absf(van.speed)>5)+int(absf(van.speed)>11)+int(absf(van.speed)>18)+int(absf(van.speed)>26)
 	van.rpm=move_toward(van.rpm,(780+absf(van.speed)*310/stage+van.throttle_load*380) if van.engine_on else 0,delta*2400)
 	if van.engine_on and van.fuel_gallons>0:
@@ -106,7 +106,7 @@ func tick(delta:float) -> void:
 	else:support_time+=delta
 	consume_contact()
 	# Braking a spinning wheel transfers a small, bounded nose-down impulse.
-	var brake:bool=Input.is_action_pressed("brake_reverse") or Input.is_action_pressed("handbrake")
+	var brake:bool=Input.is_action_pressed("arcade_brake") if van.location_world and van.location_world.get("manual_arcade")==true else (Input.is_action_pressed("brake_reverse") or Input.is_action_pressed("handbrake"))
 	if brake and not braking and not rigid.supported:
 		rigid.apply_torque_impulse(-van.global_basis.x*rigid.mass*minf(.35,absf(van.speed)*.01))
 	braking=brake

@@ -15,6 +15,9 @@ func update(van:CharacterBody3D,delta:float) -> float:
 	var target_speed:=0.0
 	var turn_error:=0.0
 	var powered:bool=van.engine_on and van.fuel_gallons>0 and not van.parking_brake
+	var manual:bool=van.location_world.get("manual_arcade")==true
+	var pedal:float=Input.get_action_strength("arcade_gas") if manual else strength
+	var brake:bool=manual and Input.is_action_pressed("arcade_brake")
 	van.cruise=false;van.reverse_delay=0
 	if strength>.01 and powered:
 		# BEARING=0: screen right is world +X, screen up is world -Z.
@@ -25,8 +28,12 @@ func update(van:CharacterBody3D,delta:float) -> float:
 		# Heading response is independent of speed, so walls cannot lock steering.
 		target_speed=MAX_SPEED*strength*lerpf(.22,1.0,pow(maxf(0,cos(turn_error)),.65))
 		van.rotation.y+=clampf(turn_error,-TURN_RATE*delta,TURN_RATE*delta)
+	if manual:
+		if strength<=.01:target_speed=MAX_SPEED
+		target_speed=target_speed*pedal if powered and not brake else 0.0
 	var slowing:bool=target_speed<van.speed
-	van.speed=move_toward(maxf(0,van.speed),target_speed,(BRAKING if slowing else ACCELERATION)*delta)
+	var deceleration:float=2.8 if manual and not brake and pedal<=.01 else BRAKING
+	van.speed=move_toward(maxf(0,van.speed),target_speed,(deceleration if slowing else ACCELERATION)*delta)
 	if van.ground_kind=="grass":van.speed=move_toward(van.speed,0,delta*(.8+van.vegetation_contact*.75))
 	var forward:Vector3=-van.global_basis.z
 	var target_velocity:Vector3=forward*van.speed
@@ -40,7 +47,7 @@ func update(van:CharacterBody3D,delta:float) -> float:
 	van.lateral_speed=van.planar_velocity.dot(van.global_basis.x)
 	van.slip_angle=atan2(van.lateral_speed,maxf(.1,van.planar_velocity.dot(forward)))
 	van.brake_load=1.0 if slowing or not powered else 0.0
-	van.throttle_load=strength if powered else 0.0
+	van.throttle_load=pedal if powered and not brake else 0.0
 	var turn_squeal:=clampf((absf(van.lateral_speed)-1.0)*.5,0,1)
 	var stop_squeal:float=van.brake_load*clampf((-van.acceleration-4)/5,0,1)
 	var squeal:float=maxf(turn_squeal,stop_squeal)*clampf((van.speed-3)/4,0,1)
