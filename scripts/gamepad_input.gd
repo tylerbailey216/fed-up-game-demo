@@ -3,10 +3,15 @@ extends Node
 var game:Node
 var profile:=""
 var using_pad:=false
+const DRIVE_ACTIONS=["controller_left","controller_right","controller_up","controller_down","controller_gas","controller_brake"]
+var drive_state:Dictionary={}
+var drive_device:=-1
 
 func _ready() -> void:
 	process_mode=Node.PROCESS_MODE_ALWAYS
 	configure_menus()
+	Input.joy_connection_changed.connect(func(device:int,connected:bool):
+		if not connected and device==drive_device:clear_drive())
 	refresh()
 
 func configure_menus() -> void:
@@ -19,15 +24,19 @@ func configure_menus() -> void:
 
 func motion(action:String,axis:int,value:float) -> void:
 	var event:=InputEventJoypadMotion.new()
+	event.device=-1
 	event.axis=axis;event.axis_value=value
 	InputMap.action_add_event(action,event)
 
 func button(action:String,index:int) -> void:
 	var event:=InputEventJoypadButton.new()
+	event.device=-1
 	event.button_index=index
 	InputMap.action_add_event(action,event)
 
 func refresh() -> void:
+	for action in DRIVE_ACTIONS:
+		if not InputMap.has_action(action):InputMap.add_action(action,.2)
 	var directional:bool=game.arcade or (game.cargo and game.cargo.on_foot)
 	var next:="directional" if directional else "simulator"
 	if profile==next:return
@@ -43,12 +52,46 @@ func refresh() -> void:
 		button("accelerate",JOY_BUTTON_DPAD_UP);button("brake_reverse",JOY_BUTTON_DPAD_DOWN)
 	else:
 		motion("accelerate",JOY_AXIS_TRIGGER_RIGHT,1);motion("brake_reverse",JOY_AXIS_TRIGGER_LEFT,1)
+		button("accelerate",JOY_BUTTON_A);button("brake_reverse",JOY_BUTTON_B)
 	motion("arcade_gas",JOY_AXIS_TRIGGER_RIGHT,1);motion("arcade_brake",JOY_AXIS_TRIGGER_LEFT,1)
+	button("arcade_gas",JOY_BUTTON_A);button("arcade_brake",JOY_BUTTON_B)
 	button("sprint",JOY_BUTTON_LEFT_STICK)
 
 func _process(_delta:float) -> void:
 	refresh()
+	if not arcade_driving():clear_drive()
 	if using_pad:focus_menu()
+
+func arcade_driving() -> bool:
+	return game.arcade and game.driving and not game.paused and not (game.cargo and game.cargo.on_foot) and not (game.options and game.options.visible) and not (game.garage and game.garage.visible)
+
+func clear_drive() -> void:
+	drive_state.clear();drive_device=-1
+	for action in DRIVE_ACTIONS:
+		if InputMap.has_action(action):Input.action_release(action)
+
+func _notification(what:int) -> void:
+	if what==NOTIFICATION_APPLICATION_FOCUS_OUT:clear_drive()
+
+func drive_event(event:InputEvent) -> void:
+	if not arcade_driving():return
+	if not event is InputEventJoypadButton and not event is InputEventJoypadMotion:return
+	if drive_device!=event.device:clear_drive();drive_device=event.device
+	if event is InputEventJoypadMotion:
+		drive_state["axis_%d" % event.axis]=event.axis_value
+	else:drive_state["button_%d" % event.button_index]=float(event.pressed)
+	var x:float=drive_state.get("axis_%d" % JOY_AXIS_LEFT_X,0)
+	var y:float=drive_state.get("axis_%d" % JOY_AXIS_LEFT_Y,0)
+	var values:Dictionary={
+		"controller_left":maxf(maxf(0,-x),drive_state.get("button_%d" % JOY_BUTTON_DPAD_LEFT,0)),
+		"controller_right":maxf(maxf(0,x),drive_state.get("button_%d" % JOY_BUTTON_DPAD_RIGHT,0)),
+		"controller_up":maxf(maxf(0,-y),drive_state.get("button_%d" % JOY_BUTTON_DPAD_UP,0)),
+		"controller_down":maxf(maxf(0,y),drive_state.get("button_%d" % JOY_BUTTON_DPAD_DOWN,0)),
+		"controller_gas":maxf(maxf(0,drive_state.get("axis_%d" % JOY_AXIS_TRIGGER_RIGHT,0)),drive_state.get("button_%d" % JOY_BUTTON_A,0)),
+		"controller_brake":maxf(maxf(0,drive_state.get("axis_%d" % JOY_AXIS_TRIGGER_LEFT,0)),drive_state.get("button_%d" % JOY_BUTTON_B,0))}
+	for action in values:
+		if values[action]>.2:Input.action_press(action,values[action])
+		else:Input.action_release(action)
 
 func focus_menu() -> void:
 	var root:Control=null
@@ -68,6 +111,7 @@ func focus_menu() -> void:
 	if not choices.is_empty() and (focused==null or not focused.is_visible_in_tree() or not root.is_ancestor_of(focused)):choices[0].grab_focus()
 
 func _input(event:InputEvent) -> void:
+	drive_event(event)
 	if not event is InputEventJoypadButton or not event.pressed:return
 	using_pad=true
 	focus_menu()
@@ -87,9 +131,13 @@ func _input(event:InputEvent) -> void:
 			JOY_BUTTON_Y:key=KEY_F
 			JOY_BUTTON_RIGHT_SHOULDER:key=KEY_C
 			JOY_BUTTON_LEFT_SHOULDER:key=KEY_U
-			JOY_BUTTON_B:key=KEY_ESCAPE
+			JOY_BUTTON_B:
+				if game.package_launch and game.package_launch.aiming:key=KEY_ESCAPE
 			JOY_BUTTON_A:
 				if game.package_launch and game.package_launch.aiming:key=KEY_ENTER
+		# In ordinary driving these are held pedals, not UI accept/cancel.
+		if key==0 and event.button_index in [JOY_BUTTON_A,JOY_BUTTON_B]:
+			get_viewport().set_input_as_handled();return
 	if key==0:return
 	get_viewport().set_input_as_handled()
 	# Reuse the existing gameplay handlers, including their story/state guards.

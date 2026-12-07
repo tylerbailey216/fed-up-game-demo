@@ -9,6 +9,8 @@ const MOMENTUM_RESPONSE:=16.0
 
 func update(van:CharacterBody3D,delta:float) -> float:
 	var input:=Input.get_vector("steer_left","steer_right","accelerate","brake_reverse",.12)
+	var controller:=Input.get_vector("controller_left","controller_right","controller_up","controller_down",.2)
+	if controller.length()>input.length():input=controller
 	var strength:=input.length()
 	var previous_speed:float=van.speed
 	var previous_heading:float=van.rotation.y
@@ -17,7 +19,8 @@ func update(van:CharacterBody3D,delta:float) -> float:
 	var powered:bool=van.engine_on and van.fuel_gallons>0 and not van.parking_brake
 	var manual:bool=van.location_world.get("manual_arcade")==true
 	var pedal:float=Input.get_action_strength("arcade_gas") if manual else strength
-	var brake:bool=manual and Input.is_action_pressed("arcade_brake")
+	if manual:pedal=maxf(pedal,Input.get_action_strength("controller_gas"))
+	var brake:bool=manual and (Input.is_action_pressed("arcade_brake") or Input.is_action_pressed("controller_brake"))
 	van.cruise=false;van.reverse_delay=0
 	if strength>.01 and powered:
 		# BEARING=0: screen right is world +X, screen up is world -Z.
