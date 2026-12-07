@@ -37,27 +37,22 @@ func gauge(c:Control,at:Vector2,r:float,value:float,maximum:float,label:String,d
 	text(c,at+Vector2(-FACE.get_string_size(label,HORIZONTAL_ALIGNMENT_LEFT,-1,10).x/2,r*.84),label,10,GOLD)
 func draw(c:Control) -> void:
 	var factor:float=c.size.x/720;var h:float=c.size.y/factor;var wide:=Layout.wide(h)
-	var css_width:float=c.get_window().size.x
-	if OS.has_feature("web"):css_width=float(JavaScriptBridge.eval("document.getElementById('canvas').getBoundingClientRect().width"))
-	var readable:float=720/maxf(320,css_width)
 	var mayhem:bool=c.cargo and c.cargo.arcade_run
 	var walking:bool=c.cargo and c.cargo.on_foot
 	var career:bool=c.cargo and c.cargo.game.career and c.cargo.game.career.active()
 	var zen:bool=c.zen_mode()
 	c.draw_set_transform(Vector2.ZERO,0,Vector2.ONE*factor)
-	var header:=Rect2(14,10,692,86) if not wide else Rect2(12,8,394,50)
-	Ink.plate(c,header,false,true)
-	c.draw_string(LOGO,Vector2(28,43 if not wide else 37),"FedUp",HORIZONTAL_ALIGNMENT_LEFT,-1,34 if not wide else 28,CREAM)
-	text(c,Vector2(140,34) if not wide else Vector2(120,26),c.location_name(),17 if not wide else 11,GOLD)
 	if wide:
-		if zen:text(c,Vector2(120,45),"NO TIMER / NO QUOTA",12,CYAN)
-		else:c.draw_energy(Rect2(120,33,270,9))
-		c.draw_objective_line(Vector2(18,73),530,clampi(roundi(13*readable),12,26))
+		preload("res://scripts/objective_ribbon.gd").paint(c,Rect2(12,8,394,62),18,11)
+		if not zen:c.draw_energy(Rect2(430,62,270,8))
 	else:
-		if zen:text(c,Vector2(140,54),"TAKE YOUR TIME / FOLLOW CYAN GPS TO THE NEXT AREA",14,CYAN)
-		else:
-			text(c,Vector2(140,52),"TRUCK ENERGY",12,GOLD);c.draw_energy(Rect2(230,42,460,11))
-		c.draw_objective_line(Vector2(28,82),660,clampi(roundi(14*readable),14,27))
+		Ink.plate(c,Rect2(14,10,692,98),false,true)
+		c.draw_string(LOGO,Vector2(28,33),"FedUp",HORIZONTAL_ALIGNMENT_LEFT,-1,26,CREAM)
+		var info:Dictionary=c.objective_presentation()
+		text(c,Vector2(140,29),info.title,16,Color("ffad53") if info.urgent else GOLD)
+		if not zen:
+			text(c,Vector2(450,29),"ENERGY",11,GOLD);c.draw_energy(Rect2(510,20,180,10))
+		preload("res://scripts/objective_ribbon.gd").paint(c,Rect2(22,40,676,64),28,0)
 	if not wide:
 		var hint:="POINT TO WALK / WALK OVER BOXES" if walking else "POINT TO DRIVE / RELEASE TO STOP"
 		if mayhem:hint="FOLLOW NEXT ACTION ABOVE / VIEW: DISTANCE"
@@ -67,7 +62,7 @@ func draw(c:Control) -> void:
 			hint="PLAN %d / ENERGY %d%% MIN / PEOPLE %d/5 / CARS %d/5" % [dispatch.ignores,dispatch.minimum_energy(),dispatch.pedestrians,dispatch.vehicles]
 		if not walking and c.cargo and c.cargo.game.highway.get("manual_arcade")==true and (not c.cargo.game.incident or c.cargo.game.incident.state!="assignment"):hint="STICK: DIRECTION / GAS + BRAKE: SPEED"
 		if c.cargo and c.cargo.game.incident and c.cargo.game.incident.state in ["hatching","revealed","containment"]:hint="DISPATCH / INVESTIGATING THE PARCEL"
-		text(c,Vector2(24,211),hint if mayhem else "HOLD VIEW: RECENTER   /   SWIPE ROAD: LOOK",22 if mayhem else 12,GOLD if mayhem else CREAM)
+		if mayhem and c.cargo.game.incident and c.cargo.game.incident.state=="assignment":text(c,Vector2(24,262),hint,18,GOLD)
 	if c.show_gps and c.vehicle.location_world:
 		var r:Rect2=c.compact_map_rect();Ink.plate(c,r)
 		c.draw_rect(r.grow(-6),Color("1b3038"))

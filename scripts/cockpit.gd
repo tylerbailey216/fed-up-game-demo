@@ -25,6 +25,8 @@ var pickup_increment:=0
 var seen_recovered:=0
 var compact_art:=preload("res://scripts/compact_dashboard.gd").new()
 var touch_preview:=false # Native layout review only; normal play uses the device.
+var objective_attention:=0.0
+var previous_objective:=""
 const INK := Color("10121e")
 const PANEL := Color("202332")
 const CREAM := Color("f3ebd8")
@@ -44,6 +46,12 @@ func _ready() -> void:
 
 func _process(delta:float) -> void:
 	if not cargo:return
+	var current:Dictionary=objective_presentation()
+	var key:String=str(current.title)+str(current.text)
+	if key!=previous_objective:
+		previous_objective=key;objective_attention=3.0;queue_redraw()
+	if objective_attention>0 and cargo.game.driving and not cargo.game.paused:
+		objective_attention=maxf(0,objective_attention-delta);queue_redraw()
 	if cargo.recovered!=seen_recovered:
 		pickup_increment=maxi(0,cargo.recovered-seen_recovered)
 		pickup_pulse=.55 if pickup_increment>0 else 0.0
@@ -142,7 +150,7 @@ func _draw() -> void:
 		caption(Vector2(1025,95),"TRUCK ENERGY",12,GOLD,true)
 		draw_energy(Rect2(1025,102,216,14))
 	if cargo:
-		draw_objective_line(Vector2(375,89),600,14)
+		preload("res://scripts/objective_ribbon.gd").paint(self,Rect2(365,64,610,86),24,13)
 	if show_gps:
 		draw_route()
 	if not inside and not (cargo and cargo.on_foot):
@@ -169,7 +177,7 @@ func _draw() -> void:
 		caption(Vector2(278,701),"WASD DRIVE  Q/E BLINKERS  H HAZARD  L LIGHTS  TAB OPTIONS",12,CREAM,true)
 	else:
 		caption(Vector2(278,701),("WASD: DIRECTION / SPACE: GAS / SHIFT: BRAKE / C VIEW / X WALK" if cargo and cargo.game.highway.get("manual_arcade")==true else "WASD / ARROWS: POINT TO DRIVE / RELEASE TO STOP / C VIEW / X WALK") if cargo and cargo.arcade_run else ("WASD WALK / SHIFT RUN / X ENTER / DRAG LOOK / G RECENTER" if cargo and cargo.on_foot else "TAB OPTIONS / M MAP / C VIEW / DRAG LOOK / G RECENTER / ESC PAUSE"),12,CREAM,true)
-	caption(Vector2(280,108),"%05.2f mi  /  %s" % [distance/1609.344,location_name()],13,CREAM)
+	caption(Vector2(36,112),"%05.2f mi" % [distance/1609.344],13,CREAM)
 	draw_package_guide()
 	if cargo and cargo.game.incident and cargo.game.incident.state=="assignment":
 		var rules:RefCounted=cargo.game.incident.dispatch
@@ -285,18 +293,21 @@ func message_time() -> float:
 	if cargo and cargo.on_foot and not vehicle.wrecked and not cargo.complete:return 0
 	return cargo.popup_time if mission_message_active() else vehicle.notice_time
 
-func draw_objective_line(at:Vector2,width:float,text_size:int) -> void:
-	var message:=status_message()
-	var time:=message_time()
-	var face:Font=preload("res://assets/fonts/BarlowCondensed-Bold.ttf")
-	var fitted:=message
-	while face.get_string_size(fitted,HORIZONTAL_ALIGNMENT_LEFT,-1,text_size).x>width and fitted.length()>4:fitted=fitted.substr(0,fitted.length()-2)+"…"
-	var tone:=GOLD if time>0 else CYAN
-	tone.a=clampf(time/.35,0,1) if time>0 else 1.0
-	draw_string(face,at+Vector2(1,1),fitted,HORIZONTAL_ALIGNMENT_LEFT,width,text_size,Color(INK,tone.a))
-	draw_string(face,at,fitted,HORIZONTAL_ALIGNMENT_LEFT,width,text_size,tone)
-	if time>0:
-		draw_line(at+Vector2(0,5),at+Vector2(width*clampf(time/2.6,0,1),5),Color(tone,.65*tone.a),1,true)
+func objective_presentation() -> Dictionary:
+	var info:Dictionary={"title":"NEXT ACTION","text":status_message() if cargo and vehicle else "","urgent":false}
+	if not cargo:return info
+	var story:Node=cargo.game.incident
+	if story and story.state in ["call","disciplinary","assignment_failed"]:
+		info.title="URGENT / FEDUP DISPATCH";info.urgent=true
+		if story.state=="call":
+			info.text="CHOOSE ANSWER DISPATCH OR IGNORE CALL BELOW"
+			if story.answered:info.text="READ DISPATCH / ACCEPT RECALL BELOW" if story.line==story.LINES.size()-1 else "READ DISPATCH / CHOOSE NEXT BELOW"
+		elif story.state=="disciplinary":info.text="READ YOUR EMPLOYMENT REVIEW BELOW"
+		else:info.text="REVIEW THE RESULT / CHOOSE RETRY BELOW"
+	elif story and story.state=="recall":
+		info.title="DISPATCH / RECALL";info.urgent=true
+	elif zen_mode():info.title="ZEN DRIVE / AT YOUR PACE"
+	return info
 
 func touch_input() -> bool:
 	return touch_preview or DisplayServer.is_touchscreen_available() or OS.has_feature("mobile") or "--touch" in OS.get_cmdline_user_args()
