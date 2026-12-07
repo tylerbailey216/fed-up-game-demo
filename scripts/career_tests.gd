@@ -33,8 +33,25 @@ func run(game:Node) -> void:
 	story.choose_secondary();check(story.ledger.egg=="dumpster" and not story.panel.visible,"Leaving egg keeps it in the world and resumes exploration")
 	story.interact();story.choose_primary();check(story.ledger.egg=="inventory" and story.ledger.uniform=="dumpster" and not story.egg_prop.visible,"Taking egg preserves stored uniform and unhatched identity")
 	check(not story.ledger.take_egg() and game.fleet.deliveries==deliveries,"Repeated pickup gives no duplicate egg or delivery credit")
-	var store:=preload("res://scripts/career_state.gd").new();store.path="user://career_test.cfg";store.terminate();store.deposit_uniform();store.take_egg()
+	# Traverse the civilian job on foot using the same screen-relative input as gameplay.
+	for destination in [story.shop_target+Vector3(0,0,1.5),story.parcel_target,story.shop_target+Vector3(0,0,1.5)]:
+		for frame in 1000:
+			var offset:Vector3=destination-game.cargo.actor.position
+			if Vector2(offset.x,offset.z).length()<.6:break
+			driver.point_stick(Vector2(offset.x,offset.z).normalized());await frames(1)
+		driver.release();await frames(12)
+		if destination==story.parcel_target:
+			check(story.ledger.contracts.get("market_recovery","")=="carrying","Walk-over pickup secures independent parcel")
+		else:
+			story.interact();check(story.prompt=="civilian_job","Reachable shop opens independent work interaction")
+			story.choose_primary()
+	check(story.ledger.money==25 and story.ledger.contracts.get("market_recovery","")=="completed","Civilian job pays exactly once")
+	check(not story.ledger.finish_civilian_job() and game.fleet.deliveries==deliveries,"Civilian reward cannot duplicate or credit FedUp deliveries")
+	check(not story.ledger.vehicle_access("tank",true),"Qualification does not grant terminated worker company equipment")
+	story.ledger.personal_vehicles.append("personal-test");check(story.ledger.vehicle_access("personal-test",false),"Personal ownership remains separate from employment")
+	var store:=preload("res://scripts/career_state.gd").new();store.path="user://career_test.cfg";store.terminate();store.deposit_uniform();store.take_egg();store.accept_civilian_job();store.collect_civilian_parcel();store.finish_civilian_job()
 	var loaded:=preload("res://scripts/career_state.gd").new();loaded.path=store.path;loaded.load_progress()
 	check(loaded.employment=="terminated" and loaded.uniform=="dumpster" and loaded.egg=="inventory","Employment and both persistent objects survive save/load")
+	check(loaded.money==25 and loaded.contracts.get("market_recovery","")=="completed" and not loaded.finish_civilian_job(),"Independent contract and reward receipt survive save/load")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(store.path))
 	print("CAREER TEST PASS" if failures.is_empty() else "CAREER TEST FAIL: "+str(failures));get_tree().quit(0 if failures.is_empty() else 1)

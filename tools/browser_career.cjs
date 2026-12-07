@@ -26,6 +26,16 @@ const fs=require('fs');
    await cmd('approach');if(touch)await tap((await state()).inspect);else await page.keyboard.press('x');
    await page.waitForFunction(()=>window.fedupCareer.prompt==='egg');await page.waitForTimeout(600);await tap((await state()).primary);
    s=await state();if(s.egg!=='inventory'||s.uniform!=='dumpster'||!s.on_foot||s.deliveries!==deliveries)throw Error('Incorrect pickup or duplicate credit');
+   await cmd('shop');if(touch)await tap((await state()).inspect);else await page.keyboard.press('x');
+   await page.waitForFunction(()=>window.fedupCareer.prompt==='civilian_job');await page.waitForTimeout(600);
+   s=await state();if(s.panel[1]<0||s.panel[1]+s.panel[3]>s.viewport[1]+2)throw Error('Independent job panel cropped');
+   await page.screenshot({path:`docs/career-job-${width}x${height}.png`});await tap(s.primary);
+   await page.waitForFunction(()=>window.fedupCareer.contract==='accepted'&&window.fedupCareer.prompt==='');
+   await cmd('parcel');await page.waitForFunction(()=>window.fedupCareer.contract==='carrying');
+   await cmd('shop');if(touch)await tap((await state()).inspect);else await page.keyboard.press('x');
+   await page.waitForFunction(()=>window.fedupCareer.prompt==='civilian_job');await page.waitForTimeout(600);await tap((await state()).primary);
+   await page.waitForFunction(()=>window.fedupCareer.contract==='completed'&&window.fedupCareer.money===25);
+   if((await state()).deliveries!==deliveries)throw Error('Independent work credited company delivery');
    if(errors.length)throw Error(errors.join('\n'));results.push({width,height,touch,passed:true});console.log(`PASS CAREER ${width}x${height}`);
   }catch(e){for(const p of browser.contexts().flatMap(c=>c.pages())){console.log(await p.evaluate(()=>window.fedupCareer));await p.screenshot({path:`docs/career-error-${width}x${height}.png`});}throw e;}finally{await browser.close();}
  }

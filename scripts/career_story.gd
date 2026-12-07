@@ -1,5 +1,5 @@
 extends Node3D
-## Opt-in, on-foot continuation after the third ignored-call assignment.
+## Shared on-foot career continuation after the third ignored-call assignment.
 var game:Node
 var ledger:=preload("res://scripts/career_state.gd").new()
 var target:=Vector3(35,0,40)
@@ -14,6 +14,10 @@ var primary:Button
 var secondary:Button
 var prompt:=""
 var activated:=false
+var shop_target:=Vector3(23,0,43)
+var parcel_target:=Vector3(10,0,44)
+var job_marker:Label3D
+var civilian_parcel:Node3D
 
 func active() -> bool:
 	return ledger.employment=="terminated"
@@ -22,7 +26,10 @@ func _ready() -> void:
 	process_mode=Node.PROCESS_MODE_PAUSABLE
 	if not game.dispatch_review:ledger.path="user://fedup_career.cfg"
 	ledger.persistent=not game.automated_run and not "--career-qa" in OS.get_cmdline_user_args()
-	ledger.load_progress();build_props();build_panel()
+	ledger.load_progress()
+	for vehicle in game.fleet.catalog:
+		if game.fleet.unlocked(vehicle.id) and not ledger.qualifications.has(vehicle.id):ledger.qualifications.append(vehicle.id)
+	ledger.save_progress();build_props();build_panel();build_civilian_job()
 	if active():call_deferred("begin_on_foot")
 
 func build_props() -> void:
@@ -46,6 +53,22 @@ func build_props() -> void:
 	egg_prop=preload("res://scripts/alien_parcel.gd").new();dumpster.add_child(egg_prop);egg_prop.position=Vector3(.65,1.5,0);egg_prop.scale=Vector3.ONE*.7;egg_prop.set_stage(1)
 	marker=Label3D.new();marker.font=preload("res://assets/fonts/Bangers-Regular.ttf");marker.font_size=42;marker.pixel_size=.014;marker.modulate=Color("ffd044");marker.outline_size=8;marker.billboard=BaseMaterial3D.BILLBOARD_ENABLED;marker.position=target+Vector3.UP*3.2;add_child(marker)
 	dumpster.hide();marker.hide()
+
+func build_civilian_job() -> void:
+	job_marker=Label3D.new();job_marker.font=preload("res://assets/fonts/Bangers-Regular.ttf");job_marker.font_size=40;job_marker.pixel_size=.014
+	job_marker.modulate=Color("ffd044");job_marker.outline_size=8;job_marker.billboard=BaseMaterial3D.BILLBOARD_ENABLED;add_child(job_marker)
+	civilian_parcel=Node3D.new();add_child(civilian_parcel);civilian_parcel.position=parcel_target
+	var model:=preload("res://scripts/fleet_models.gd").new();model.art=preload("res://scripts/fleet_art_style.gd").new();model.root=civilian_parcel
+	model.box(Vector3(0,.3,0),Vector3(.65,.6,.55),Color("bc8855"));model.box(Vector3(0,.61,0),Vector3(.15,.025,.55),Color("f3ebd8"));model.batch()
+	update_civilian_job()
+
+func update_civilian_job() -> void:
+	var state:String=ledger.contracts.get("market_recovery","")
+	var available:bool=active() and ledger.uniform=="dumpster"
+	civilian_parcel.visible=available and state=="accepted"
+	job_marker.visible=available
+	job_marker.position=(parcel_target if state=="accepted" else shop_target)+Vector3.UP*2.8
+	job_marker.text="MARKET PARCEL / WALK OVER TO PICK UP" if state=="accepted" else ("MARKET SHOP / RETURN PARCEL / X OR INSPECT" if state=="carrying" else ("MARKET SHOP / JOB COMPLETE" if state=="completed" else "MARKET SHOP / HELP WANTED / X OR INSPECT"))
 
 func build_panel() -> void:
 	panel=PanelContainer.new();game.hud.add_child(panel)
@@ -81,21 +104,38 @@ func near_target() -> bool:
 func objective() -> String:
 	if not active():return ""
 	if ledger.uniform=="worn":return "ON FOOT / RETURN UNIFORM / GOLD DUMPSTER / %d m / X OR INSPECT" % roundi(game.cargo.player_position().distance_to(target))
-	return "UNHATCHED EGG IN INVENTORY / UNIFORM STORED AT DUMPSTER" if ledger.egg=="inventory" else "FREE TO EXPLORE / EGG AND UNIFORM REMAIN AT THE DUMPSTER"
+	var state:String=ledger.contracts.get("market_recovery","")
+	if state=="accepted":return "CIVILIAN JOB / WALK OVER MARKET PARCEL / GOLD MARKER"
+	if state=="carrying":return "RETURN PARCEL TO MARKET SHOP / X OR INSPECT"
+	if state=="completed":return "INDEPENDENT / MARKET JOB COMPLETE / $%d / FREE TO EXPLORE" % ledger.money
+	return "INDEPENDENT / MARKET SHOP NEEDS HELP / GOLD MARKER / X OR INSPECT"
 
 func interact() -> void:
+	if ledger.uniform=="dumpster" and game.cargo.player_position().distance_to(shop_target)<4.3:
+		game.touch_controls.release_inputs();game.cargo.actor.velocity=Vector3.ZERO;game.cargo.actor.set_physics_process(false)
+		prompt="civilian_job";refresh_panel();panel.show();return
 	if not near_target():game.van.notify_driver("COMPANY TRUCK RECLAIMED / FOLLOW THE GOLD DUMPSTER MARKER");return
 	game.touch_controls.release_inputs();game.cargo.actor.velocity=Vector3.ZERO;game.cargo.actor.animation_speed=0;game.cargo.actor.set_physics_process(false)
 	prompt="uniform" if ledger.uniform=="worn" else ("egg" if ledger.egg=="dumpster" else "stored")
 	refresh_panel();panel.show()
 
 func refresh_panel() -> void:
+	if prompt=="civilian_job":
+		var state:String=ledger.contracts.get("market_recovery","")
+		heading.text="MARKET SHOP / INDEPENDENT WORK"
+		message.text="Our parcel was left down the street. Bring it back on foot and earn $25. No company vehicle needed." if state.is_empty() else ("Walk over the marked parcel, then return here. The shop parcel is separate from FedUp cargo." if state=="accepted" else ("That's our parcel! Hand it over to receive your $25 payment." if state=="carrying" else "Thanks for the help! Payment received once. You're free to explore. Balance: $%d." % ledger.money))
+		primary.text="ACCEPT JOB / $25" if state.is_empty() else ("HAND OVER PARCEL / COLLECT $25" if state=="carrying" else "CONTINUE EXPLORING")
+		secondary.text="NOT NOW";secondary.visible=state.is_empty();return
 	heading.text="OUT OF UNIFORM / ANOTHER BEGINNING"
 	message.text="Employment terminated. Leave your company uniform here. Something is glowing beneath the cardboard..." if prompt=="uniform" else ("An unhatched alien egg. Take it with you, or leave it here and keep exploring. Your uniform will remain in this dumpster." if prompt=="egg" else "Your uniform is still stored here. The unhatched egg is in your inventory. Neither object has been consumed.")
 	primary.text="RETURN UNIFORM" if prompt=="uniform" else ("TAKE THE EGG" if prompt=="egg" else "CONTINUE ON FOOT")
 	secondary.text="NOT YET" if prompt=="uniform" else "LEAVE EGG / KEEP EXPLORING";secondary.visible=prompt!="stored"
 
 func choose_primary() -> void:
+	if prompt=="civilian_job":
+		if ledger.contracts.get("market_recovery","").is_empty():ledger.accept_civilian_job()
+		elif ledger.contracts.get("market_recovery","")=="carrying":ledger.finish_civilian_job()
+		update_civilian_job();close_panel();return
 	if prompt=="uniform":
 		ledger.deposit_uniform();game.cargo.actor.set_outfit("civilian");refresh_props();prompt="egg";refresh_panel();return
 	if prompt=="egg":ledger.take_egg();refresh_props()
@@ -110,6 +150,9 @@ func close_panel() -> void:
 func _process(_delta:float) -> void:
 	if OS.has_feature("web") and "--career-qa" in OS.get_cmdline_user_args():publish_qa()
 	if not active():return
+	update_civilian_job()
+	if game.driving and not game.paused and not game.options.visible and not panel.visible and ledger.contracts.get("market_recovery","")=="accepted" and game.cargo.player_position().distance_to(parcel_target+Vector3.UP*.3)<1.4:
+		if ledger.collect_civilian_parcel():game.van.notify_driver("MARKET PARCEL COLLECTED / RETURN TO MARKET SHOP / GOLD MARKER")
 	if not game.driving:game.start_button.text="CONTINUE ON FOOT"
 	if not activated and game.driving:begin_on_foot()
 	if not game.driving or game.paused or game.options.visible:panel.hide();return
@@ -126,8 +169,10 @@ func publish_qa() -> void:
 	var command:String=str(JavaScriptBridge.eval("window.fedupCareerCommand || ''"));JavaScriptBridge.eval("window.fedupCareerCommand=''")
 	if command=="terminate":
 		game.cargo.complete=true;game.incident.dispatch.ignores=3;game.incident.dispatch.review_pending=true;game.incident.state="disciplinary";game.incident.line=2;game.incident.advance()
+	if command=="shop" and active():game.cargo.actor.position=shop_target+Vector3(0,.25,1.5);game.cargo.actor.velocity=Vector3.ZERO
+	if command=="parcel" and active():game.cargo.actor.position=parcel_target+Vector3.UP*.25;game.cargo.actor.velocity=Vector3.ZERO
 	if command=="approach" and active():game.cargo.actor.position=target+Vector3(0,.25,3.5);game.cargo.actor.velocity=Vector3.ZERO
 	var inspect:=Vector2.ZERO
 	if game.touch_controls.regions.has("exit"):inspect=game.touch_controls.regions.exit.get_center()*game.hud.size.x/720
 	var a:Vector2=primary.get_global_rect().get_center();var b:Vector2=secondary.get_global_rect().get_center()
-	JavaScriptBridge.eval("window.fedupCareer="+JSON.stringify({"active":active(),"on_foot":game.cargo.on_foot,"outfit":game.cargo.actor.outfit,"uniform":ledger.uniform,"egg":ledger.egg,"prompt":prompt,"inspect":[inspect.x,inspect.y],"primary":[a.x,a.y],"secondary":[b.x,b.y],"viewport":[game.hud.size.x,game.hud.size.y],"panel":[panel.position.x,panel.position.y,panel.size.x,panel.size.y],"position":[game.cargo.actor.position.x,game.cargo.actor.position.z],"touch":game.touch_controls.enabled,"deliveries":game.fleet.deliveries}))
+	JavaScriptBridge.eval("window.fedupCareer="+JSON.stringify({"money":ledger.money,"contract":ledger.contracts.get("market_recovery",""),"active":active(),"on_foot":game.cargo.on_foot,"outfit":game.cargo.actor.outfit,"uniform":ledger.uniform,"egg":ledger.egg,"prompt":prompt,"inspect":[inspect.x,inspect.y],"primary":[a.x,a.y],"secondary":[b.x,b.y],"viewport":[game.hud.size.x,game.hud.size.y],"panel":[panel.position.x,panel.position.y,panel.size.x,panel.size.y],"position":[game.cargo.actor.position.x,game.cargo.actor.position.z],"touch":game.touch_controls.enabled,"deliveries":game.fleet.deliveries}))
