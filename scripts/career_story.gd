@@ -80,7 +80,7 @@ func update_civilian_job() -> void:
 	var available:bool=active() and ledger.uniform=="dumpster"
 	market_kiosk.visible=active()
 	civilian_parcel.visible=available and state=="accepted"
-	job_marker.visible=available
+	job_marker.visible=available and (state=="accepted" or game.cargo.player_position().distance_to(shop_target)>=4.3)
 	job_marker.position=(parcel_target if state=="accepted" else shop_target)+Vector3.UP*2.8
 	job_marker.text="MARKET PARCEL / WALK OVER TO PICK UP" if state=="accepted" else ("MARKET SHOP / RETURN PARCEL / X OR INSPECT" if state=="carrying" else ("MARKET SHOP / JOB COMPLETE" if state=="completed" else "MARKET SHOP / HELP WANTED / X OR INSPECT"))
 
@@ -92,6 +92,7 @@ func build_panel() -> void:
 	message=Label.new();message.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;message.add_theme_font_override("font",preload("res://assets/fonts/BarlowCondensed-Bold.ttf"));message.modulate=Color("f3ebd8");column.add_child(message)
 	primary=Button.new();secondary=Button.new()
 	for button in [primary,secondary]:button.theme=game.menu.theme;button.focus_mode=Control.FOCUS_NONE;button.add_theme_font_override("font",preload("res://assets/fonts/Bangers-Regular.ttf"));column.add_child(button)
+	preload("res://scripts/action_marquee.gd").decorate(primary)
 	primary.pressed.connect(choose_primary);secondary.pressed.connect(choose_secondary);panel.hide()
 
 func terminate() -> void:
@@ -133,13 +134,19 @@ func objective() -> String:
 	if state=="completed":return "JOB COMPLETE / $%d / FREE TO EXPLORE" % ledger.money
 	return "MARKET DESK / "+inspect+" TO ASK FOR WORK"
 
-func interact() -> void:
+func nearby_interaction() -> String:
+	if not active() or not game.cargo.on_foot:return ""
 	if ledger.uniform=="dumpster" and game.cargo.player_position().distance_to(shop_target)<4.3:
-		game.touch_controls.release_inputs();game.cargo.actor.velocity=Vector3.ZERO;game.cargo.actor.set_physics_process(false)
-		prompt="civilian_job";refresh_panel();panel.show();return
-	if not near_target():game.van.notify_driver(objective());return
+		var state:String=ledger.contracts.get("market_recovery","")
+		return "handover" if state=="carrying" else ("job" if state.is_empty() else "job_details")
+	if near_target():return "uniform" if ledger.uniform=="worn" else ("egg" if ledger.egg=="dumpster" else "stored")
+	return ""
+
+func interact() -> void:
+	var kind:=nearby_interaction()
+	if kind.is_empty():game.van.notify_driver(objective());return
 	game.touch_controls.release_inputs();game.cargo.actor.velocity=Vector3.ZERO;game.cargo.actor.animation_speed=0;game.cargo.actor.set_physics_process(false)
-	prompt="uniform" if ledger.uniform=="worn" else ("egg" if ledger.egg=="dumpster" else "stored")
+	prompt="civilian_job" if kind in ["job","handover","job_details"] else kind
 	refresh_panel();panel.show()
 
 func refresh_panel() -> void:
@@ -174,6 +181,7 @@ func _process(_delta:float) -> void:
 	if OS.has_feature("web") and "--career-qa" in OS.get_cmdline_user_args():publish_qa()
 	if not active():return
 	update_civilian_job()
+	marker.visible=not near_target()
 	if game.driving and not game.paused and not game.options.visible and not panel.visible and ledger.contracts.get("market_recovery","")=="accepted" and game.cargo.player_position().distance_to(parcel_target+Vector3.UP*.3)<1.4:
 		if ledger.collect_civilian_parcel():game.van.notify_driver("MARKET PARCEL COLLECTED / RETURN TO MARKET SHOP / GOLD MARKER")
 	if not game.driving:game.start_button.text="CONTINUE ON FOOT"
@@ -198,4 +206,4 @@ func publish_qa() -> void:
 	var inspect:=Vector2.ZERO
 	if game.touch_controls.regions.has("exit"):inspect=game.touch_controls.regions.exit.get_center()*game.hud.size.x/720
 	var a:Vector2=primary.get_global_rect().get_center();var b:Vector2=secondary.get_global_rect().get_center()
-	JavaScriptBridge.eval("window.fedupCareer="+JSON.stringify({"money":ledger.money,"contract":ledger.contracts.get("market_recovery",""),"active":active(),"on_foot":game.cargo.on_foot,"outfit":game.cargo.actor.outfit,"uniform":ledger.uniform,"egg":ledger.egg,"prompt":prompt,"inspect":[inspect.x,inspect.y],"primary":[a.x,a.y],"secondary":[b.x,b.y],"viewport":[game.hud.size.x,game.hud.size.y],"panel":[panel.position.x,panel.position.y,panel.size.x,panel.size.y],"position":[game.cargo.actor.position.x,game.cargo.actor.position.z],"guidance_target":[guidance_target().x,guidance_target().z],"objective":objective(),"guidance_label":guidance_label(),"touch":game.touch_controls.enabled,"deliveries":game.fleet.deliveries}))
+	JavaScriptBridge.eval("window.fedupCareer="+JSON.stringify({"money":ledger.money,"contract":ledger.contracts.get("market_recovery",""),"active":active(),"on_foot":game.cargo.on_foot,"outfit":game.cargo.actor.outfit,"uniform":ledger.uniform,"egg":ledger.egg,"prompt":prompt,"inspect":[inspect.x,inspect.y],"primary":[a.x,a.y],"secondary":[b.x,b.y],"viewport":[game.hud.size.x,game.hud.size.y],"panel":[panel.position.x,panel.position.y,panel.size.x,panel.size.y],"position":[game.cargo.actor.position.x,game.cargo.actor.position.z],"guidance_target":[guidance_target().x,guidance_target().z],"objective":objective(),"guidance_label":guidance_label(),"interaction":nearby_interaction(),"action_hint":preload("res://scripts/context_action.gd").current(game),"action_badge":[game.action_prompt.hit.get_global_rect().get_center().x,game.action_prompt.hit.get_global_rect().get_center().y],"touch":game.touch_controls.enabled,"deliveries":game.fleet.deliveries}))

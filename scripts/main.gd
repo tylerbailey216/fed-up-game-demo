@@ -63,6 +63,7 @@ var progression_prototype:=false
 var dispatch_prototype:=false
 var dispatch_review:=false
 var career_prototype:=false
+var action_prompt:Control
 var career:Node3D
 var alien_encounter:Node3D
 
@@ -226,6 +227,7 @@ func _ready() -> void:
 		career=preload("res://scripts/career_story.gd").new();career.game=self;add_child(career)
 	if arcade and incident and ((not automated_run and not qa_run) or "--boss-test" in args or "--boss-qa" in args):
 		alien_encounter=preload("res://scripts/alien_encounter.gd").new();alien_encounter.game=self;add_child(alien_encounter)
+	action_prompt=preload("res://scripts/action_prompt.gd").new();action_prompt.game=self;hud.add_child(action_prompt)
 	if "--boss-test" in args:
 		var tests:=preload("res://scripts/alien_encounter_tests.gd").new();add_child(tests);await tests.run(self);return
 	if "--winding-test" in args:

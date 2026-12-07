@@ -211,6 +211,18 @@ func draw_package_guide() -> void:
 		label="COLLECTION" if cargo.arcade_run.route_finished() else "ROUTE %d/%d" % [cargo.arcade_run.route_index+1,cargo.game.highway.route_points.size()]
 		tone=CYAN if cargo.arcade_run.route_finished() else Color("c995ff")
 	else:return
+	var checkpoint:Vector3=cargo.arcade_run.target()+Vector3.UP*.4 if route_hint_active() else target
+	if route_hint_active() and tone==Color("c995ff") and target.distance_to(checkpoint)>4:
+		label="FOLLOW ROAD";tone=CYAN
+	var badge:=draw_navigation_marker(target,label,tone)
+	if route_hint_active() and (target.distance_to(checkpoint)>4 or tone!=Color("c995ff")):
+		draw_navigation_marker(checkpoint,"PURPLE ROUTE %d/%d" % [cargo.arcade_run.route_index+1,cargo.game.highway.route_points.size()],Color("c995ff"),badge)
+
+func route_hint_active() -> bool:
+	return cargo and cargo.arcade_run and not cargo.complete and not cargo.arcade_run.route_finished() and not (cargo.game.career and cargo.game.career.active()) and (not cargo.game.incident or cargo.game.incident.state in ["delivery","assignment"])
+
+func draw_navigation_marker(target:Vector3,label:String,tone:Color,avoid:=Rect2()) -> Rect2:
+	var camera:Camera3D=cargo.actor.camera if cargo.on_foot else vehicle.camera
 	var projected:=camera.unproject_position(target)
 	var center:=size/2
 	var compact:=compact_layout();var factor:=size.x/720 if compact else minf(size.x/1280,size.y/720)
@@ -235,11 +247,19 @@ func draw_package_guide() -> void:
 		shape([at+Vector2(0,-9),at+Vector2(7,0),at+Vector2(0,9),at+Vector2(-7,0)],tone,2)
 	var meters:=roundi(cargo.player_position().distance_to(target))
 	label+=" / %d m" % meters
-	var font_size:=clampi(roundi(18*factor),12,20)
+	var css_width:float=get_window().size.x
+	if OS.has_feature("web"):css_width=float(JavaScriptBridge.eval("document.getElementById('canvas').getBoundingClientRect().width"))
+	var font_size:=clampi(roundi(13*size.x/maxf(320,css_width)),12,64)
 	var width:=font.get_string_size(label,HORIZONTAL_ALIGNMENT_LEFT,-1,font_size).x
 	var label_at:=Vector2(clampf(at.x-width/2,bounds.position.x+8,bounds.end.x-width-8),minf(at.y+28,bottom+28))
-	panel(Rect2(label_at+Vector2(-6,-font_size-2),Vector2(width+12,font_size+10)),PANEL,tone,1)
+	var badge:=Rect2(label_at+Vector2(-6,-font_size-2),Vector2(width+12,font_size+10))
+	if avoid.has_area() and badge.intersects(avoid.grow(8)):
+		var shift:=Vector2(0,-badge.size.y-12)
+		if badge.position.y+shift.y<bounds.position.y:shift.y=-shift.y
+		badge.position+=shift;label_at+=shift
+	panel(badge,PANEL,tone,1)
 	caption(label_at,label,font_size,tone)
+	return badge
 
 func status_message() -> String:
 	if cargo and cargo.game.highway.get("manual_arcade")==true:return cargo.objective()
@@ -308,7 +328,11 @@ func draw_packages(rect:Rect2) -> void:
 	if cargo.game.highway.get("manual_arcade")==true:
 		var step:Dictionary=preload("res://scripts/player_guidance.gd").step(cargo)
 		var next:Vector2=vehicle.location_world.map_point(step.target,rect)
-		draw_circle(next,7,Color("c995ff") if str(step.label).begins_with("PURPLE") else GOLD);draw_circle(next,3,INK);return
+		draw_circle(next,7,Color("c995ff") if str(step.label).begins_with("PURPLE") else GOLD);draw_circle(next,3,INK)
+		if route_hint_active():
+			var checkpoint:Vector2=vehicle.location_world.map_point(cargo.arcade_run.target(),rect)
+			draw_circle(checkpoint,5,Color("c995ff"));draw_circle(checkpoint,2,INK)
+		return
 	if vehicle.location_world.has_method("map_point"):
 		if cargo.game.incident and cargo.game.incident.recalling():
 			var recall_at:Vector2=vehicle.location_world.map_point(cargo.game.incident.target,rect)
@@ -537,3 +561,4 @@ func draw_status() -> void:
 	if vehicle.fuel_gallons < 3:
 		status.append("LOW FUEL")
 	caption(Vector2(1000,688),"  /  ".join(status),10,GOLD)
+

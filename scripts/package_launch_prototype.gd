@@ -54,6 +54,8 @@ func _ready() -> void:
 	var actions:=HBoxContainer.new();column.add_child(actions)
 	launch_button=Button.new();launch_button.text="THROW [ENTER]";launch_button.custom_minimum_size.y=48;actions.add_child(launch_button);launch_button.pressed.connect(launch)
 	cancel_button=Button.new();cancel_button.text="CANCEL [ESC]";cancel_button.custom_minimum_size.y=48;actions.add_child(cancel_button);cancel_button.pressed.connect(cancel)
+	preload("res://scripts/action_marquee.gd").decorate(aim_button)
+	preload("res://scripts/action_marquee.gd").decorate(launch_button)
 	reset()
 
 func reset() -> void:

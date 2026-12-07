@@ -35,6 +35,7 @@ static func icon(c:CanvasItem,key:String,at:Vector2,s:float,tone:=CREAM) -> void
 		"camera":"<path d='M-11 -6 H-6 L-3 -10 H5 L8 -6 H12 V9 H-11 Z'/><circle cx='1' cy='1' r='5'/>",
 		"map":"<path d='M-12 -8 L-4 -11 L4 -7 L12 -10 V9 L4 12 L-4 8 L-12 11 Z M-4 -10 V8 M4 -6 V12'/>",
 		"options":"<circle r='8' stroke-width='3'/><path d='M-12 0 H12 M0 -12 V12 M-9 -9 L9 9 M-9 9 L9 -9' stroke-width='4'/><circle r='4' fill='#10121e' stroke='none'/>",
+		"inspect":"<circle cx='-3' cy='-3' r='8'/><path d='M3 3 L12 12' stroke-width='4'/>",
 		"exit":"<path d='M1 -12 H-10 V12 H1 M-4 0 H13 L7 -6 M13 0 L7 6'/>",
 		"fuel":"<path d='M-9 11 V-11 H3 V11 H-12 M3 11 H6 M-6 -7 H0 V-1 H-6 Z M4 -8 L9 -3 V7 H6 V1 H3'/>",
 		"engine":"<path d='M-12 -5 H-6 V-9 H5 V-5 H11 V7 H7 L4 10 H-7 V5 H-12 Z'/>",

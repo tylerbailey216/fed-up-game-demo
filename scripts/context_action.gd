@@ -1,0 +1,16 @@
+extends RefCounted
+## Describes an available manual action. Walking over loose parcels stays automatic.
+static func current(game:Node) -> Dictionary:
+	if not game.driving or game.paused or game.options.visible or game.garage.visible:return {}
+	if game.career and game.career.active():
+		if game.career.panel.visible:return {}
+		var kind:String=game.career.nearby_interaction()
+		if kind.is_empty():return {}
+		var label:String="RETURN UNIFORM" if kind=="uniform" else ("INSPECT EGG" if kind=="egg" else ("HAND OVER PARCEL" if kind=="handover" else ("ASK FOR WORK" if kind=="job" else "INSPECT")))
+		return {"button":"exit","key":"X","text":label,"target":game.career.shop_target if kind in ["job","handover","job_details"] else game.career.target}
+	if game.package_launch and game.package_launch.aiming:return {}
+	if game.incident and game.incident.state in ["call","hatching","revealed","containment","disciplinary","assignment_failed"]:return {}
+	if game.package_launch and game.package_launch.can_aim():return {"button":"aim","key":"F","text":"TAKE & AIM","target":game.package_launch.target.global_position}
+	if game.cargo and game.cargo.can_enter_truck():return {"button":"exit","key":"X","text":"ENTER TRUCK","target":game.van.global_position}
+	if game.van.overturned and game.van.roll_settled and not game.van.wrecked and (not game.cargo or not game.cargo.on_foot):return {"button":"upright","key":"U","text":"RIGHT TRUCK","target":game.van.global_position}
+	return {}

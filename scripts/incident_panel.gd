@@ -28,6 +28,8 @@ func _ready() -> void:
 	growth_button=Button.new();growth_button.text="INVESTIGATE GROWTH / GEM ENCOUNTER";growth_button.theme=story.game.menu.theme;growth_button.add_theme_font_override("font",LOGO);growth_button.focus_mode=Control.FOCUS_NONE;row.add_child(growth_button)
 	growth_button.pressed.connect(func():
 		if story.game.alien_encounter:story.game.alien_encounter.begin())
+	preload("res://scripts/action_marquee.gd").decorate(next)
+	preload("res://scripts/action_marquee.gd").decorate(growth_button)
 	hide()
 
 func _process(_delta:float) -> void:

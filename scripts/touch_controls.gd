@@ -70,7 +70,8 @@ func _process(delta:float) -> void:
 		var resized:bool=layout_size!=size or layout_walking!=walking
 		if resized:layout()
 		var view:int=game.cargo.actor.camera_view if walking else -1
-		var current:Array=[stick,reverse_selected,walking,view,game.van.overturned,game.van.roll_settled,game.van.steering,fingers.values()]
+		var cue:Dictionary=preload("res://scripts/context_action.gd").current(game)
+		var current:Array=[stick,reverse_selected,walking,view,game.van.overturned,game.van.roll_settled,game.van.steering,fingers.values(),cue.get("button",""),int(Time.get_ticks_msec()/50) if not cue.is_empty() else 0]
 		if resized or current!=drawing_state:
 			drawing_state=current;queue_redraw()
 
@@ -139,6 +140,7 @@ func _draw() -> void:
 	draw_set_transform(Vector2.ZERO,0,Vector2.ONE*size.x/720)
 	var walking:bool=game.cargo and game.cargo.on_foot
 	var wide:=Layout.wide(size.y*720/size.x)
+	var contextual:Dictionary=preload("res://scripts/context_action.gd").current(game)
 	var labels:Dictionary={"gas":"MOVE" if walking else ("REV" if reverse_selected else "GAS"),"brake":"BACK" if walking else "BRAKE","hand":"RUN" if walking else "DRIFT","camera":"VIEW","map":"GPS","options":"SETUP","exit":"ENTER" if walking else "WALK","upright":"RECOVER" if game.van.roll_settled else "WAIT"}
 	if game.career and game.career.active():labels["exit"]="INSPECT"
 	labels["gear"]="R / D" if reverse_selected else "D / R"
@@ -161,9 +163,10 @@ func _draw() -> void:
 			draw_string(FACE,rect.get_center()+Vector2(-18,rect.size.y*.47),wheel_label,HORIZONTAL_ALIGNMENT_LEFT,-1,11,Color("f3ebd8"))
 			continue
 		Ink.plate(self,rect,key in fingers.values(),key in ["camera","map","options","exit"])
+		if contextual.get("button","")==key:preload("res://scripts/action_marquee.gd").paint(self,rect,Time.get_ticks_msec()/1000.0)
 		var label:String=labels[key];var text_size:=11 if wide else 18
 		if key in ["camera","map","options","exit"]:
-			Ink.icon(self,key,rect.get_center()+Vector2(-12,0) if wide else rect.get_center()-Vector2(0,12),.64 if wide else 1.1)
+			Ink.icon(self,"inspect" if key=="exit" and game.career and game.career.active() else key,rect.get_center()+Vector2(-12,0) if wide else rect.get_center()-Vector2(0,12),.64 if wide else 1.1)
 			var at:Vector2=rect.get_center()+Vector2(4,4) if wide else rect.get_center()+Vector2(-FACE.get_string_size(label,HORIZONTAL_ALIGNMENT_LEFT,-1,text_size).x/2,28)
 			draw_string(FACE,at,label,HORIZONTAL_ALIGNMENT_LEFT,-1,text_size,Color("f3ebd8"))
 		elif key in ["gas","brake"]:

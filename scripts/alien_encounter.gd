@@ -28,6 +28,7 @@ func _ready() -> void:
 	leave=Button.new();leave.text="WITHDRAW / RETURN TO DISPATCH";leave.pressed.connect(finish);column.add_child(leave)
 	reticle=Button.new();reticle.theme=game.menu.theme;reticle.focus_mode=Control.FOCUS_NONE;reticle.pressed.connect(func():throw_at(monster.gem.global_position));game.hud.add_child(reticle)
 	reticle.add_theme_stylebox_override("normal",skin);reticle.modulate=Color("ffe16a")
+	preload("res://scripts/action_marquee.gd").decorate(reticle)
 	panel.hide();reticle.hide()
 func begin() -> void:
 	if active or game.incident.state!="revealed":return

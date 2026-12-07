@@ -26,6 +26,8 @@ func run(game:Node) -> void:
 			driver.point_stick(Vector2(delta.x,delta.z).normalized());await frames(1)
 	driver.release();await frames(20)
 	check(story.near_target(),"Worker can physically walk to reachable dumpster")
+	var hint:Dictionary=preload("res://scripts/context_action.gd").current(game)
+	check(story.prompt.is_empty() and hint.get("text","")=="RETURN UNIFORM" and hint.get("button","")=="exit","Approaching dumpster offers explicit inspect action without automatically opening it")
 	story.interact();check(story.prompt=="uniform" and story.panel.visible,"Desktop/touch interaction opens uniform return")
 	story.choose_primary();check(story.ledger.uniform=="dumpster" and game.cargo.actor.outfit=="civilian" and story.prompt=="egg","Returning uniform changes the existing character outfit")
 	for direction in ["front","back","left","right"]:

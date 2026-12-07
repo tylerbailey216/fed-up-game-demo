@@ -42,6 +42,7 @@ func run(game:Node) -> void:
 		game.van.position=Vector3(100,.15,87);game.van.rotation.y=0;game.van.speed=0;game.van.planar_velocity=Vector3.ZERO
 		game.cargo.toggle_foot();game.cargo.actor.global_position=Vector3(103.5,.15,87)
 		game.cargo.arcade_run.route_index=1
+		check(game.dashboard.route_hint_active(),"Purple checkpoint remains available while delivery action is active")
 		check(guidance.raw_step(game.cargo).text.contains("TAKE & AIM"),"On-foot delivery guidance teaches taking the parcel rather than entering truck")
 		delivery.begin_aim();check(delivery.aiming,"First district target can be aimed at from its pullout");delivery.launch();await frames(150)
 		check(game.cargo.ledger.manifest[0]=="delivered" and delivery.package_id==1,"First real parcel landing advances to the second assigned address")
