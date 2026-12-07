@@ -29,3 +29,4 @@ docs/preview-state-status.json
 docs/preview-sync-status.json
 docs/presentation-profile*.json
 /tools/arcade-*.png*
+.cache/
