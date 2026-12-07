@@ -17,6 +17,7 @@ var launch_energy:=0.0
 var last_landing_speed:=0.0
 var seen_contact:=0
 var braking:=false
+var arcade_ramp:=false
 var shadow_clock:=0.0
 var shadow_height:=0.0
 
@@ -52,10 +53,13 @@ func scan_curb(delta:float) -> void:
 func launch(rise:float,crossing:float,side:float,ramp:=false) -> bool:
 	if active or van.overturned or van.wrecked or van.driver_on_foot or van.speed<(7.0 if ramp else MIN_SPEED) or crossing<(7.0 if ramp else MIN_CROSSING_SPEED):return false
 	var incoming:Vector3=van.planar_velocity
+	arcade_ramp=ramp and van.location_world and van.location_world.get("manual_arcade")==true
+	if arcade_ramp:incoming=incoming.normalized()*minf(10.0,maxf(incoming.length(),9.5))
 	launch_speed=incoming.length()
 	# The suspension/tire spreads a 16 cm bevel over an effective .95 m rise.
 	# Redirect existing momentum upward; never add translational kinetic energy.
 	launch_vertical=minf(5.8,crossing*sin(atan2(rise,12.0 if ramp else .95)))
+	if arcade_ramp:launch_vertical=lerpf(3.8,4.5,clampf((crossing-7)/3,0,1))
 	if launch_vertical<(.6 if ramp else 2):return false
 	var lift:=0.0 if ramp else rise*.5
 	var horizontal:=sqrt(maxf(0,incoming.length_squared()-launch_vertical*launch_vertical-19.62*lift))
@@ -77,7 +81,8 @@ func launch(rise:float,crossing:float,side:float,ramp:=false) -> bool:
 	active=true;elapsed=0;air_time=0;peak_air_time=0;support_time=0;seen_contact=0;braking=false
 	launch_serial+=1;cooldown=1.25
 	van.tire_squeal=0;van.wall_timer=0;van.wall_ride_time=0;van.ground_tilt=Vector2.ZERO
-	van.set_view(false);van.notify_driver("CURB JUMP / HOLD YOUR LINE")
+	van.set_view(false);van.notify_driver("EXPRESS AIR / HOLD YOUR LINE" if arcade_ramp else "CURB JUMP / HOLD YOUR LINE")
+	if arcade_ramp and is_instance_valid(van.location_world.game.gameplay_feedback):van.location_world.game.gameplay_feedback.ramp_takeoff()
 	return true
 
 func tick(delta:float) -> void:
@@ -146,6 +151,7 @@ func consume_contact() -> void:
 	var landing:bool=rigid.contact_normal.y>.45
 	if landing and closing>1:
 		last_landing_speed=closing;landing_serial+=1
+		if arcade_ramp and is_instance_valid(van.location_world.game.gameplay_feedback):van.location_world.game.gameplay_feedback.ramp_landing(closing)
 		van.surface_bump_serial+=1;van.surface_bump_strength=clampf(closing/9,.15,.85)
 	if closing>=(3.2 if landing else .8):
 		van.register_collision(launch_speed,closing)

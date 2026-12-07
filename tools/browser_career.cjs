@@ -31,6 +31,8 @@ const fs=require('fs');
    s=await state();if(s.panel[1]<0||s.panel[1]+s.panel[3]>s.viewport[1]+2)throw Error('Independent job panel cropped');
    await page.screenshot({path:`docs/career-job-${width}x${height}.png`});await tap(s.primary);
    await page.waitForFunction(()=>window.fedupCareer.contract==='accepted'&&window.fedupCareer.prompt==='');
+   s=await state();if(s.guidance_target[0]!==10||s.guidance_target[1]!==44||!s.objective.includes('WALK OVER'))throw Error('Job guidance points at wrong destination');
+   await page.screenshot({path:`docs/career-guidance-${width}x${height}.png`});
    await cmd('parcel');await page.waitForFunction(()=>window.fedupCareer.contract==='carrying');
    await cmd('shop');if(touch)await tap((await state()).inspect);else await page.keyboard.press('x');
    await page.waitForFunction(()=>window.fedupCareer.prompt==='civilian_job');await page.waitForTimeout(600);await tap((await state()).primary);

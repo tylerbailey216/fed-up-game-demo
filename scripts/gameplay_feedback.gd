@@ -7,6 +7,9 @@ const INK:=Color("10121e")
 const GOLD:=Color("ffd044")
 const PURPLE:=Color("c995ff")
 const CREAM:=Color("f3ebd8")
+var jump_label:Label3D
+var jump_life:=0.0
+var jump_trail:=0.0
 var game:Node
 var particles:MultiMesh
 var slots:Array[Dictionary]=[]
@@ -27,7 +30,7 @@ var completion_count:=0
 var emitted:=0
 var max_live:=0
 var players:Dictionary={}
-var audio_counts:Dictionary={"package_pickup":0,"route_clear":0,"delivery_complete":0}
+var audio_counts:Dictionary={"package_pickup":0,"route_clear":0,"delivery_complete":0,"ramp_boing":0,"ramp_land":0}
 
 func _ready() -> void:
 	process_mode=Node.PROCESS_MODE_PAUSABLE
@@ -53,7 +56,16 @@ func _ready() -> void:
 		player.max_polyphony=8
 		player.process_mode=Node.PROCESS_MODE_PAUSABLE
 		add_child(player);players[sound]=player
+	jump_label=Label3D.new();jump_label.font=preload("res://assets/fonts/Bangers-Regular.ttf");jump_label.font_size=56;jump_label.pixel_size=.018;jump_label.billboard=BaseMaterial3D.BILLBOARD_ENABLED;jump_label.modulate=GOLD;jump_label.outline_size=10;add_child(jump_label);jump_label.hide()
 	reset()
+
+func ramp_takeoff() -> void:
+	burst(game.van.global_position+Vector3.UP,Vector3.UP,20,3.2,GOLD);cue("ramp_boing",.5)
+	jump_label.text="EXPRESS AIR!";jump_life=1.0;jump_trail=.12
+
+func ramp_landing(speed:float) -> void:
+	burst(game.van.global_position+Vector3.UP*.25,Vector3.UP,16,2.6,CREAM);cue("ramp_land",.45)
+	jump_label.text="THUMP!" if speed>4 else "SPECIAL AIR DELIVERY!";jump_life=.65
 
 func star_mesh() -> ArrayMesh:
 	var vertices:=PackedVector3Array();var colors:=PackedColorArray()
@@ -77,6 +89,7 @@ func hide_slot(index:int) -> void:
 
 func reset() -> void:
 	for i in slots.size():slots[i]={"born":-1000.0};hide_slot(i)
+	jump_life=0;jump_trail=0
 	cursor=0;pickup_cooldown=0;pickup_pulse=0;last_pickup_count=0;last_pickup_total=0
 	last_checkpoint=0;finished=false
 	impact_count=0;pickup_count=0;checkpoint_count=0;completion_count=0;emitted=0;max_live=0
@@ -151,6 +164,13 @@ func stats() -> Dictionary:
 	return {"capacity":CAPACITY,"live":live_count(),"peak_live":max_live,"max_life":MAX_LIFE,"impacts":impact_count,"pickups":pickup_count,"checkpoints":checkpoint_count,"completions":completion_count,"emitted":emitted,"audio":audio_counts.duplicate()}
 
 func _physics_process(delta:float) -> void:
+	jump_life=maxf(0,jump_life-delta);jump_trail-=delta
+	jump_label.visible=enabled() and jump_life>0
+	if jump_label.visible:
+		jump_label.global_position=game.van.global_position+Vector3.UP*5.2
+		jump_label.modulate.a=minf(1,jump_life*4)
+	if enabled() and game.van.stunts.active and game.van.stunts.arcade_ramp and jump_trail<=0:
+		jump_trail=.14;burst(game.van.global_position+Vector3.UP*.6,-game.van.planar_velocity.normalized(),3,.8,CREAM)
 	clock+=delta;pickup_cooldown=maxf(0,pickup_cooldown-delta);pickup_pulse=maxf(0,pickup_pulse-delta)
 	if not is_instance_valid(game) or not is_instance_valid(game.van):return
 	if seen_reset!=game.van.reset_count:reset()

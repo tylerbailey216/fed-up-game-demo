@@ -8,6 +8,15 @@ const {chromium}=require('./webqa/node_modules/playwright');const fs=require('fs
  let s=await state();if(s.targets!==2||s.pedestrians<20||s.cars<12)throw Error('District delivery or population missing');
  if(touch){const cdp=await page.context().newCDPSession(page);const gas=await xy(s.regions.gas),brake=await xy(s.regions.brake);await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{...gas,id:0}]});await page.waitForTimeout(1500);if((await state()).speed<4)throw Error('Gas pedal does not accelerate');await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{...gas,id:0},{...brake,id:1}]});await page.waitForFunction(()=>window.fedupWinding.speed<.3,null,{timeout:8000});await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});}
  else{await page.keyboard.down('d');await page.waitForTimeout(500);if((await state()).speed>.1)throw Error('Direction alone accelerates');await page.keyboard.down('Space');await page.waitForTimeout(1500);if((await state()).speed<4)throw Error('Keyboard gas fails');await page.keyboard.down('Shift');await page.waitForFunction(()=>window.fedupWinding.speed<.3,null,{timeout:8000});await page.keyboard.up('Shift');await page.keyboard.up('Space');await page.keyboard.up('d');}
+ await page.evaluate(()=>window.fedupWindingCommand='ramp');await page.waitForTimeout(500);
+ const rampSession=touch?await page.context().newCDPSession(page):null;
+ if(touch){const gas=await xy((await state()).regions.gas);await rampSession.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{...gas,id:0}]});}
+ else await page.keyboard.down('Space');
+ await page.waitForFunction(()=>window.fedupWinding.jump&&window.fedupWinding.air>.1,null,{timeout:20000});
+ await page.screenshot({path:`docs/ramp-air-${width}x${height}.png`});
+ await page.waitForFunction(()=>window.fedupWinding.air>.6,null,{timeout:12000});
+ if((await state()).jump_audio<1)throw Error('Ramp comic audio not requested');
+ if(touch){await rampSession.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});}else await page.keyboard.up('Space');
  await page.evaluate(()=>window.fedupWindingCommand='district');await page.waitForTimeout(700);await page.screenshot({path:`docs/winding-${width}x${height}.png`});if(errors.length)throw Error(errors.join('\n'));results.push({width,height,touch,passed:true});console.log(`PASS WINDING ${width}x${height}`);
  }finally{await browser.close();}}
  fs.writeFileSync('docs/winding-browser-smoke.json',JSON.stringify(results,null,2));})().catch(e=>{console.error(e);process.exit(1)});

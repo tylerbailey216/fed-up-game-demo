@@ -37,28 +37,35 @@ func gauge(c:Control,at:Vector2,r:float,value:float,maximum:float,label:String,d
 	text(c,at+Vector2(-FACE.get_string_size(label,HORIZONTAL_ALIGNMENT_LEFT,-1,10).x/2,r*.84),label,10,GOLD)
 func draw(c:Control) -> void:
 	var factor:float=c.size.x/720;var h:float=c.size.y/factor;var wide:=Layout.wide(h)
+	var css_width:float=c.get_window().size.x
+	if OS.has_feature("web"):css_width=float(JavaScriptBridge.eval("document.getElementById('canvas').getBoundingClientRect().width"))
+	var readable:float=720/maxf(320,css_width)
 	var mayhem:bool=c.cargo and c.cargo.arcade_run
 	var walking:bool=c.cargo and c.cargo.on_foot
 	var career:bool=c.cargo and c.cargo.game.career and c.cargo.game.career.active()
 	var zen:bool=c.zen_mode()
 	c.draw_set_transform(Vector2.ZERO,0,Vector2.ONE*factor)
-	var header:=Rect2(14,10,692,76) if not wide else Rect2(12,8,394,50)
+	var header:=Rect2(14,10,692,86) if not wide else Rect2(12,8,394,50)
 	Ink.plate(c,header,false,true)
 	c.draw_string(LOGO,Vector2(28,43 if not wide else 37),"FedUp",HORIZONTAL_ALIGNMENT_LEFT,-1,34 if not wide else 28,CREAM)
 	text(c,Vector2(140,34) if not wide else Vector2(120,26),c.location_name(),17 if not wide else 11,GOLD)
 	if wide:
 		if zen:text(c,Vector2(120,45),"NO TIMER / NO QUOTA",12,CYAN)
 		else:c.draw_energy(Rect2(120,33,270,9))
-		c.draw_objective_line(Vector2(18,73),530,13)
+		c.draw_objective_line(Vector2(18,73),530,clampi(roundi(13*readable),12,26))
 	else:
 		if zen:text(c,Vector2(140,54),"TAKE YOUR TIME / FOLLOW CYAN GPS TO THE NEXT AREA",14,CYAN)
 		else:
 			text(c,Vector2(140,52),"TRUCK ENERGY",12,GOLD);c.draw_energy(Rect2(230,42,460,11))
-		c.draw_objective_line(Vector2(28,76),660,17)
+		c.draw_objective_line(Vector2(28,82),660,clampi(roundi(14*readable),14,27))
 	if not wide:
 		var hint:="POINT TO WALK / WALK OVER BOXES" if walking else "POINT TO DRIVE / RELEASE TO STOP"
-		if career:hint="POINT TO WALK / INSPECT THE GOLD MARKER"
-		if not walking and c.cargo and c.cargo.game.highway.get("manual_arcade")==true:hint="STICK: DIRECTION / GAS + BRAKE: SPEED"
+		if mayhem:hint="FOLLOW NEXT ACTION ABOVE / VIEW: DISTANCE"
+		if career:hint="FOLLOW GOLD MARKER / INSPECT NEARBY"
+		if mayhem and c.cargo.game.incident and c.cargo.game.incident.state=="assignment":
+			var dispatch:RefCounted=c.cargo.game.incident.dispatch
+			hint="PLAN %d / ENERGY %d%% MIN / PEOPLE %d/5 / CARS %d/5" % [dispatch.ignores,dispatch.minimum_energy(),dispatch.pedestrians,dispatch.vehicles]
+		if not walking and c.cargo and c.cargo.game.highway.get("manual_arcade")==true and (not c.cargo.game.incident or c.cargo.game.incident.state!="assignment"):hint="STICK: DIRECTION / GAS + BRAKE: SPEED"
 		if c.cargo and c.cargo.game.incident and c.cargo.game.incident.state in ["hatching","revealed","containment"]:hint="DISPATCH / INVESTIGATING THE PARCEL"
 		text(c,Vector2(24,211),hint if mayhem else "HOLD VIEW: RECENTER   /   SWIPE ROAD: LOOK",22 if mayhem else 12,GOLD if mayhem else CREAM)
 	if c.show_gps and c.vehicle.location_world:
@@ -66,8 +73,8 @@ func draw(c:Control) -> void:
 		c.draw_rect(r.grow(-6),Color("1b3038"))
 		c.vehicle.location_world.draw_map(c,r.grow(-8),c.cargo.player_position() if c.cargo else c.vehicle.position)
 		c.draw_packages(r.grow(-8))
-		text(c,r.position+Vector2(10,17),"GPS / PURPLE: ROUTE" if c.cargo and c.cargo.arcade_run and not c.cargo.spilled else ("GPS / CYAN: NEXT AREA" if zen else "GPS / GOLD: BOXES"),11,GOLD)
-		text(c,r.end-Vector2(r.size.x-8,7),"PURPLE: ROUTE / BLUE: STOP" if c.cargo and c.cargo.arcade_run else "© OpenStreetMap",9,CREAM)
+		text(c,r.position+Vector2(10,17),"GPS / NEXT ACTION" if mayhem and c.cargo.game.highway.get("manual_arcade")==true else "GPS / PURPLE: ROUTE" if c.cargo and c.cargo.arcade_run and not c.cargo.spilled else ("GPS / CYAN: NEXT AREA" if zen else "GPS / GOLD: BOXES"),11,GOLD)
+		text(c,r.end-Vector2(r.size.x-8,7),"FOLLOW HIGHLIGHTED DOT" if mayhem and c.cargo.game.highway.get("manual_arcade")==true else "PURPLE: ROUTE / BLUE: STOP" if c.cargo and c.cargo.arcade_run else "© OpenStreetMap",9,CREAM)
 	var deck:float=Layout.deck_height(h);var y:=h-deck
 	# Reuse the actual cab's authored hatching, seams and vent trim at native aspect.
 	c.shape([Vector2(0,y+20),Vector2(190,y),Vector2(530,y),Vector2(720,y+20),Vector2(720,h),Vector2(0,h)],Color("3a2c45"),4)
@@ -85,14 +92,14 @@ func draw(c:Control) -> void:
 	if mayhem and wide:
 		var pedals:bool=not walking and c.cargo and c.cargo.game.highway.get("manual_arcade")==true
 		text(c,Vector2(438,h-92),"POINT TO WALK" if walking else ("STICK: DIRECTION" if pedals else "POINT TO DRIVE"),17,GOLD)
-		text(c,Vector2(438,h-72),"INSPECT DUMPSTER" if career else ("WALK OVER BOXES" if walking else ("GAS / BRAKE: SPEED" if pedals else "RELEASE TO STOP")),12,CREAM)
+		text(c,Vector2(438,h-72),"INSPECT NEARBY" if career else ("WALK OVER BOXES" if walking else ("GAS / BRAKE: SPEED" if pedals else "RELEASE TO STOP")),12,CREAM)
 	if walking:
 		Ink.icon(c,"exit",housing.position+Vector2(36,45),1.3,CYAN)
 		text(c,housing.position+Vector2(65,37),"TRUCK READY" if c.cargo.can_enter_truck() else "ON FOOT",24,GOLD)
 		text(c,housing.position+Vector2(65,58 if zen else (66 if wide else 74)),("EGG SECURED" if c.cargo.game.career.ledger.egg=="inventory" else "NEW BEGINNING") if career else ("TAKE A STROLL" if zen else c.package_counter_text()),17 if zen or career else (24 if wide else 30),c.package_counter_color())
 		if not zen and c.pickup_pulse>0:
 			c.draw_line(housing.position+Vector2(65,68 if wide else 82),housing.position+Vector2(housing.size.x-15,68 if wide else 82),Color(GOLD,c.pickup_pulse/.55),2,true)
-		text(c,housing.position+Vector2(15,housing.size.y-14),("TAP INSPECT NEAR DUMPSTER" if c.touch_input() else "X / INSPECT DUMPSTER") if career else ((("TAP ENTER TO DRIVE" if c.touch_input() else "PRESS X TO DRIVE") if c.cargo.can_enter_truck() else ("BESIDE TRUCK / TAP ENTER" if c.touch_input() else "BESIDE TRUCK / PRESS X")) if not c.vehicle.wrecked else "WALK OVER BOXES / AUTO RETURN"),12,CYAN)
+		text(c,housing.position+Vector2(15,housing.size.y-14),("FOLLOW GOLD / TAP INSPECT" if c.touch_input() else "FOLLOW GOLD / X INSPECT") if career else ((("TAP ENTER TO DRIVE" if c.touch_input() else "PRESS X TO DRIVE") if c.cargo.can_enter_truck() else ("BESIDE TRUCK / TAP ENTER" if c.touch_input() else "BESIDE TRUCK / PRESS X")) if not c.vehicle.wrecked else "WALK OVER BOXES / AUTO RETURN"),12,CYAN)
 	elif not c.action_prompt_visible:
 		var speed_at:=Vector2(232,h-63) if wide else Vector2(294,y+77)
 		var rpm_at:=Vector2(317,h-65) if wide else Vector2(414,y+75)

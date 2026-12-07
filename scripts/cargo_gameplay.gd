@@ -345,6 +345,7 @@ func _physics_process(delta:float) -> void:
 	update_checkpoint(delta)
 
 func objective() -> String:
+	if game.highway.get("manual_arcade")==true:return preload("res://scripts/player_guidance.gd").step(self).text
 	if game.career and game.career.active():return game.career.objective()
 	if game.arcade and game.fleet.opportunities_enabled and game.fleet.current_mission=="freight_orientation" and not complete:return "FREIGHT ORIENTATION / LOAN SEMI / "+arcade_run.guidance()
 	if game.arcade and game.fleet.opportunities_enabled and not game.fleet.active_contract.is_empty() and not complete:

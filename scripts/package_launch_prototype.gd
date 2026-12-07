@@ -182,7 +182,7 @@ func objective() -> String:
 
 func guidance_active() -> bool:
 	if game.cargo.spilled and not game.cargo.load_restored and game.cargo.ledger.manifest.get(package_id)!="missed":return false
-	return aiming or game.cargo.ledger.manifest.get(package_id)=="missed" or (district_mode and not target.confirmed)
+	return aiming or game.cargo.ledger.manifest.get(package_id) in ["missed","in_flight"] or (district_mode and not target.confirmed and game.cargo.arcade_run.route_index>=package_id+1)
 
 func handle_key(event:InputEvent) -> bool:
 	if not available() or not event is InputEventKey or not event.pressed or event.echo:return false

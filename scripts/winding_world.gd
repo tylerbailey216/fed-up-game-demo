@@ -47,7 +47,7 @@ func _ready() -> void:
 	# The construction stack occupies a shoulder, leaving a full truck-width bypass.
 	block(self,Vector3(143,.6,12),Vector3(3,1.2,5),Color("d5a359"),true)
 	sign_at(Vector3(153,4,-2),"ROAD WORK / KEEP LEFT",0)
-	sign_at(Vector3(101,4,98),"MARKET ROW / DELIVERY 01",0)
+	sign_at(Vector3(101,4,98),"101 PARCEL AVE / DELIVERY 01",0)
 	make_ramp(Vector3(76,0,77),PI/2)
 	make_ramp(Vector3(82,0,-14),-PI/2)
 	route_points=[Vector3(100,0,83),Vector3(140,0,35),Vector3(92,0,-8),Vector3(-46,0,40)]
@@ -72,12 +72,18 @@ func make_ramp(at:Vector3,yaw:float) -> void:
 	var body:=StaticBody3D.new();root.add_child(body);var shape:=CollisionShape3D.new();var collider:=visual.mesh.create_trimesh_shape();collider.backface_collision=true;shape.shape=collider;body.add_child(shape)
 	for side in [-1,1]:
 		var rail:=block(root,Vector3(side*2.1,.62,0),Vector3(.12,.08,12),Color("ffd044"));rail.rotation.x=-atan2(1.2,12)
-	var label:=Label3D.new();label.font=preload("res://assets/fonts/Bangers-Regular.ttf");label.text="OPTIONAL JUMP / CLEAR BYPASS";label.position=Vector3(0,2,-6);label.billboard=BaseMaterial3D.BILLBOARD_ENABLED;label.font_size=35;label.pixel_size=.014;label.modulate=Color("ffd044");root.add_child(label)
-func _physics_process(_delta:float) -> void:
+	for n in 5:
+		for side in [-1,1]:
+			var stripe:=block(root,Vector3(side*.58,.025+(n*1.8+2)*.11,-4+n*1.8),Vector3(.17,.025,1.55),Color("ffd044"))
+			stripe.rotation=Vector3(-atan2(1.2,12),side*.6,0)
+	var label:=Label3D.new();label.font=preload("res://assets/fonts/Bangers-Regular.ttf");label.text="EXPRESS RAMP / HOLD GAS\nOPTIONAL / ROAD BYPASS";label.position=Vector3(0,2,-6);label.billboard=BaseMaterial3D.BILLBOARD_ENABLED;label.font_size=35;label.pixel_size=.014;label.modulate=Color("ffd044");root.add_child(label)
+func _physics_process(delta:float) -> void:
 	if not game or not game.driving or not game.van.active:return
 	var van:Node=game.van
 	for ramp in ramps:
 		var at:Vector3=ramp.to_local(van.global_position)
+		if absf(at.x)<1.5 and at.z>-4 and at.z<2 and van.is_on_floor() and not van.stunts.active and van.speed>5.5 and van.planar_velocity.dot(ramp.global_basis.z)>5.5 and Input.is_action_pressed("arcade_gas") and not Input.is_action_pressed("arcade_brake"):
+			van.speed=minf(10,van.speed+delta*5);van.planar_velocity=ramp.global_basis.z*van.speed
 		if absf(at.x)<1.5 and at.z>3 and at.z<6 and at.y>.45 and van.planar_velocity.dot(ramp.global_basis.z)>7 and van.stunts.cooldown<=0:
 			van.stunts.launch(1.2,van.speed,0,true)
 func map_point(at:Vector3,rect:Rect2) -> Vector2:

@@ -8,6 +8,9 @@ func frames(count:int) -> void:
 func run(game:Node) -> void:
 	var stage:=int(get_tree().get_meta("winding_vehicle",0))
 	game.start_drive();await frames(5);game.cargo.set_physics_process(false)
+	var guidance=preload("res://scripts/player_guidance.gd")
+	var opening:Dictionary=guidance.step(game.cargo)
+	check(opening.text.contains("PURPLE") and absf(opening.target.z-51.5)<1,"Opening guidance follows the road instead of pointing across the block")
 	game.traffic.set_physics_process(false);game.city_life.set_physics_process(false)
 	for car in game.traffic.cars:car.freeze=true;car.collision_layer=0;car.collision_mask=0;car.set_physics_process(false)
 	for citizen in game.city_life.citizens:citizen.set_physics_process(false);citizen.collision_layer=0;citizen.collision_mask=0
@@ -38,6 +41,8 @@ func run(game:Node) -> void:
 		var delivery:Node=game.package_launch
 		game.van.position=Vector3(100,.15,87);game.van.rotation.y=0;game.van.speed=0;game.van.planar_velocity=Vector3.ZERO
 		game.cargo.toggle_foot();game.cargo.actor.global_position=Vector3(103.5,.15,87)
+		game.cargo.arcade_run.route_index=1
+		check(guidance.raw_step(game.cargo).text.contains("TAKE & AIM"),"On-foot delivery guidance teaches taking the parcel rather than entering truck")
 		delivery.begin_aim();check(delivery.aiming,"First district target can be aimed at from its pullout");delivery.launch();await frames(150)
 		check(game.cargo.ledger.manifest[0]=="delivered" and delivery.package_id==1,"First real parcel landing advances to the second assigned address")
 		game.van.position=Vector3(148,.15,35);game.van.rotation.y=-PI/2;game.cargo.actor.global_position=Vector3(148,.15,38.5)
@@ -55,7 +60,9 @@ func run(game:Node) -> void:
 		var before:int=game.van.stunts.launch_serial
 		Input.action_press("arcade_gas");drive.point_stick(Vector2.RIGHT);await frames(220)
 		Input.action_release("arcade_gas");drive.release()
-		check(game.van.stunts.launch_serial>before and game.van.stunts.peak_air_time>.05,"Driving the optional ramp creates physical airtime / pos="+str(game.van.position)+" foot="+str(game.van.driver_on_foot)+" serial="+str(game.van.stunts.launch_serial)+" air="+str(game.van.stunts.peak_air_time))
+		check(game.van.stunts.launch_serial>before and game.van.stunts.peak_air_time>.6,"Driving the optional ramp creates physical airtime / pos="+str(game.van.position)+" foot="+str(game.van.driver_on_foot)+" serial="+str(game.van.stunts.launch_serial)+" air="+str(game.van.stunts.peak_air_time))
+		check(game.van.stunts.launch_serial==before+1,"One ramp pass triggers exactly one boosted takeoff")
+		check(game.gameplay_feedback.audio_counts.ramp_boing==1 and game.gameplay_feedback.audio_counts.ramp_land>=1,"Ramp takeoff and landing request the dedicated comic cues")
 	if not failures.is_empty():await game.quit_demo(1);return
 	print("WINDING VEHICLE PASS / "+game.vehicle_id)
 	if stage<VEHICLES.size()-1:

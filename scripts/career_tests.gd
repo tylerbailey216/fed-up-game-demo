@@ -45,6 +45,9 @@ func run(game:Node) -> void:
 		else:
 			story.interact();check(story.prompt=="civilian_job","Reachable shop opens independent work interaction")
 			story.choose_primary()
+		var guide:Dictionary=preload("res://scripts/player_guidance.gd").raw_step(game.cargo)
+		check(guide.target==story.guidance_target(),"Career HUD and arrow share the current job objective")
+		if story.ledger.contracts.get("market_recovery","")=="accepted":check(guide.target==story.parcel_target,"Accepted job guides to parcel rather than dumpster")
 	check(story.ledger.money==25 and story.ledger.contracts.get("market_recovery","")=="completed","Civilian job pays exactly once")
 	check(not story.ledger.finish_civilian_job() and game.fleet.deliveries==deliveries,"Civilian reward cannot duplicate or credit FedUp deliveries")
 	check(not story.ledger.vehicle_access("tank",true),"Qualification does not grant terminated worker company equipment")
