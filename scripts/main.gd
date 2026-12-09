@@ -878,6 +878,7 @@ func dashboard_key(key: int) -> void:
 		KEY_M:
 			dashboard.show_gps = true
 			dashboard.expanded_map = not dashboard.expanded_map
+	if dashboard:dashboard.queue_redraw()
 
 func apply_menu_theme() -> void:
 	var theme := Theme.new()
@@ -1139,12 +1140,13 @@ func update_hud(speed: float, gear: String, distance: float) -> void:
 		dashboard.update_state(speed,gear,distance,van.steering,atan2(van.position.z,van.position.x),van.cockpit)
 		if hud_shortcuts and camera_shortcut:
 			var ui_scale:=minf(hud.size.x/1280,hud.size.y/720)
+			var ui_offset:Vector2=(hud.size-Vector2(1280,720)*ui_scale)/2
 			hud_shortcuts.visible=not dashboard.compact_layout()
 			camera_shortcut.visible=not dashboard.compact_layout()
 			hud_shortcuts.scale=Vector2.ONE*ui_scale
-			hud_shortcuts.position=Vector2(550,18)*ui_scale
+			hud_shortcuts.position=ui_offset+Vector2(550,18)*ui_scale
 			camera_shortcut.scale=Vector2.ONE*ui_scale
-			camera_shortcut.position=Vector2(1100,20)*ui_scale
+			camera_shortcut.position=ui_offset+Vector2(1100,20)*ui_scale
 
 func update_recovery_prompt() -> void:
 	if not recovery_panel:return
@@ -1160,6 +1162,7 @@ func update_recovery_prompt() -> void:
 	var factor:float=hud.size.x/720 if compact else minf(hud.size.x/1280,hud.size.y/720)
 	var design:Vector2=hud.size/factor
 	var rect:=Rect2((design.x-500)/2,605,500,64)
+	if dashboard.desktop_arcade():rect=Rect2(Vector2(836,590)+(design-Vector2(1280,720))*.5,Vector2(420,80))
 	if compact:rect=preload("res://scripts/hud_layout.gd").prompt_rect(design.y)
 	var action:bool=complete or disabled or not compact
 	var action_width:float=156 if compact and design.y>=600 else (140 if rect.size.x<400 else 180)

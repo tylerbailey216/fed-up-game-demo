@@ -137,6 +137,10 @@ func _draw() -> void:
 		draw_compact()
 		draw_package_guide()
 		return
+	if desktop_arcade():
+		preload("res://scripts/desktop_dashboard.gd").draw(self)
+		draw_package_guide()
+		return
 	var factor:=minf(size.x/1280.0,size.y/720.0)
 	draw_set_transform((size-Vector2(1280,720)*factor)/2,0,Vector2.ONE*factor)
 	if inside:
@@ -185,6 +189,7 @@ func _draw() -> void:
 
 func draw_package_guide() -> void:
 	if not cargo:return
+	if desktop_arcade() and expanded_map:return
 	var recall:bool=cargo.game.incident and cargo.game.incident.recalling()
 	var career:bool=cargo.game.career and cargo.game.career.active()
 	if cargo.complete and not recall and not career:return
@@ -241,6 +246,7 @@ func draw_navigation_marker(target:Vector3,label:String,tone:Color,avoid:=Rect2(
 	bottom=maxf(top+45,bottom)
 	var bounds:=Rect2(Vector2(22,top),Vector2(size.x-44,bottom-top))
 	if cargo.arcade_run and not compact:bounds=Rect2((size-Vector2(1280,720)*factor)*.5+Vector2(260,145)*factor,Vector2(730,385)*factor)
+	if desktop_arcade():bounds=Rect2((size-Vector2(1280,720)*factor)*.5+Vector2(260,155)*factor,Vector2(730,350)*factor)
 	var behind:=camera.is_position_behind(target)
 	if behind:projected=center-(projected-center)
 	var at:=projected.clamp(bounds.position,bounds.end)
@@ -314,6 +320,9 @@ func touch_input() -> bool:
 
 func compact_layout() -> bool:
 	return touch_preview or size.x/maxf(1,size.y)<1.6 or DisplayServer.is_touchscreen_available()
+
+func desktop_arcade() -> bool:
+	return not compact_layout() and not inside and cargo and cargo.arcade_run!=null
 
 func compact_map_rect() -> Rect2:
 	return preload("res://scripts/hud_layout.gd").map_rect(size.y/(size.x/720),expanded_map)
@@ -401,15 +410,19 @@ func draw_brand() -> void:
 
 func draw_route() -> void:
 	var rect := Rect2(23,521,220,165) if not expanded_map else Rect2(305,125,670,365)
-	panel(rect,Color("202f36"))
+	if desktop_arcade() and expanded_map:rect=Rect2(305,164,670,360)
+	if desktop_arcade():
+		preload("res://scripts/dashboard_ink.gd").plate(self,rect,false,true)
+		draw_rect(rect.grow(-5),Color("202f36"))
+	else:panel(rect,Color("202f36"))
 	if vehicle.location_world:
 		if navigation and not navigation.enabled:
 			caption(rect.position+Vector2(12,22),"GPS OFF / G TO ENABLE",11,GOLD,true)
 			return
 		vehicle.location_world.draw_map(self,rect,cargo.player_position() if cargo else vehicle.position)
 		draw_packages(rect)
-		caption(rect.position+Vector2(12,20),location_name(),11,GOLD,true)
-		caption(rect.position+Vector2(12,rect.size.y-10),"PURPLE: ROUTE / BLUE: STOP" if cargo and cargo.arcade_run else "© OpenStreetMap contributors",10,CREAM)
+		caption(rect.position+Vector2(12,20),"GPS / NEXT ACTION" if desktop_arcade() else location_name(),14 if desktop_arcade() else 11,GOLD,true)
+		caption(rect.position+Vector2(12,rect.size.y-10),"FOLLOW HIGHLIGHTED DOT" if desktop_arcade() else ("PURPLE: ROUTE / BLUE: STOP" if cargo and cargo.arcade_run else "© OpenStreetMap contributors"),12 if desktop_arcade() else 10,CREAM)
 		return
 	if traffic and traffic.in_city(vehicle.position):
 		caption(rect.position+Vector2(12,22),"LIVE CITY / FREE ROAM",12,GOLD,true)

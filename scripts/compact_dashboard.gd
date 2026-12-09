@@ -11,22 +11,22 @@ const CYAN:=Color("8de0e9")
 func text(c:Control,at:Vector2,value:String,px:int,tone:=CREAM) -> void:
 	c.draw_string(FACE,at+Vector2(1,1),value,HORIZONTAL_ALIGNMENT_LEFT,-1,px,INK)
 	c.draw_string(FACE,at,value,HORIZONTAL_ALIGNMENT_LEFT,-1,px,tone)
-func gauge(c:Control,at:Vector2,r:float,value:float,maximum:float,label:String,digital:=false) -> void:
-	var cache_key:="dial-%f" % r
+func gauge(c:Control,at:Vector2,r:float,value:float,maximum:float,label:String,digital:=false,ticks:=20) -> void:
+	var cache_key:="dial-%f-%d" % [r,ticks]
 	if not Ink.textures.has(cache_key):
 		var body:="<circle r='%f' fill='#10121e'/><circle r='%f' fill='#b4a294'/><circle r='%f' fill='#17232f'/><circle r='%f' fill='none' stroke='#f3ebd8' stroke-width='1.5'/>" % [r+5,r+2,r,r-3]
-		for i in 21:
-			var d:=Vector2.from_angle(deg_to_rad(140+i*13.5));var a:=d*(r-(9 if i%5==0 else 6));var b:=d*(r-3)
+		for i in ticks+1:
+			var d:=Vector2.from_angle(deg_to_rad(140+float(i)*270/ticks));var a:=d*(r-(9 if i%5==0 else 6));var b:=d*(r-3)
 			body+="<path d='M%f %f L%f %f' stroke='#f3ebd8' stroke-width='%f'/>" % [a.x,a.y,b.x,b.y,1.5 if i%5==0 else 1.0]
 		var a:=Vector2.from_angle(deg_to_rad(340))*(r-7);var b:=Vector2.from_angle(deg_to_rad(410))*(r-7)
 		body+="<path d='M%f %f A%f %f 0 0 1 %f %f' fill='none' stroke='#eb694c' stroke-width='3'/>" % [a.x,a.y,r-7,r-7,b.x,b.y]
 		Ink.texture(cache_key,body,"%f %f %f %f" % [-r-6,-r-6,(r+6)*2,(r+6)*2],Vector2i(ceil((r+6)*4),ceil((r+6)*4)))
 	c.draw_texture_rect(Ink.textures[cache_key],Rect2(at-Vector2.ONE*(r+6),Vector2.ONE*(r+6)*2),false)
-	for i in range(0,21,5):
+	for i in range(0,ticks+1,5):
 		if r>=32:
-			var number:=str(roundi(maximum*i/20.0));var px:=10 if r<45 else 12
-			var pos:=at+Vector2.from_angle(deg_to_rad(140+i*13.5))*(r-18)
-			if digital and i in [0,20]:pos=at+Vector2(r*(-.74 if i==0 else .72),r*.34)
+			var number:=str(roundi(maximum*i/ticks));var px:=10 if r<45 else 12
+			var pos:=at+Vector2.from_angle(deg_to_rad(140+float(i)*270/ticks))*(r-18)
+			if digital and i in [0,ticks]:pos=at+Vector2(r*(-.74 if i==0 else .72),r*.34)
 			text(c,pos-Vector2(FACE.get_string_size(number,HORIZONTAL_ALIGNMENT_LEFT,-1,px).x*.5,-3),number,px)
 	var d:=Vector2.from_angle(deg_to_rad(140+clampf(value/maximum,0,1)*270))
 	c.draw_line(at-d*6,at+d*(r-11),INK,5,true);c.draw_line(at-d*6,at+d*(r-11),Color("ff7950"),2.5,true)

@@ -119,6 +119,20 @@ func _process(_dt:float) -> void:
 	panel.reset_size()
 	panel.position=Vector2((size.x-panel.size.x*scale_factor)/2,minf(size.y*.62,size.y-panel.size.y*scale_factor-16))
 	title.text=target.address+" / DIRECTION + POWER" if aiming else "GOLD BAY = STAGING / ORANGE = ADDRESS"
+	if game.dashboard.desktop_arcade():
+		# Keep contextual delivery controls in the instrument column, clear of
+		# the keyboard guide and the shot's central world-space trajectory.
+		scale_factor=minf(size.x/1280,size.y/720)
+		panel.scale=Vector2.ONE*scale_factor
+		title.custom_minimum_size.x=360
+		if title.get_theme_font_size("font_size")!=20:title.add_theme_font_size_override("font_size",20)
+		if not aiming:title.text=target.address+" / PACKAGE %02d" % (package_id+1)
+		panel.reset_size();panel.size.x=404
+		var offset:Vector2=(size-Vector2(1280,720)*scale_factor)/2
+		panel.position=offset+Vector2(844,maxf(170,686-panel.size.y) if aiming else 578)*scale_factor
+	else:
+		title.custom_minimum_size.x=280
+		if title.has_theme_font_size_override("font_size"):title.remove_theme_font_size_override("font_size")
 	if aiming:preview()
 
 func preview() -> void:

@@ -6,13 +6,17 @@ func _process(_delta:float) -> void:
 	if command=="district":game.van.position=Vector3(108,.2,81);game.van.speed=0;game.van.planar_velocity=Vector3.ZERO
 	if command=="route_after_gate":game.cargo.arcade_run.route_index=1;game.cargo.arcade_run.refresh_marker()
 	if command=="dispatch":game.cargo.complete=true;game.incident.state="delivery";game.incident.begin_call()
-	if command=="market_review":
+	if command=="desktop_recovery":
+		game.van.overturned=true;game.van.roll_settled=true;game.update_hud(0,"N",0)
+	if command in ["market_review","market_review_foot"]:
 		game.van.set_physics_process(false);game.cargo.set_physics_process(false);game.traffic.set_physics_process(false);game.city_life.set_physics_process(false)
 		for car in game.traffic.cars:car.freeze=true;car.set_physics_process(false)
 		for person in game.city_life.citizens:person.set_physics_process(false);person.set_process(false)
 		game.van.position=Vector3(158,.2,35);game.van.rotation.y=-PI/2;game.van.speed=0;game.van.planar_velocity=Vector3.ZERO
 		game.cargo.arcade_run.route_index=2;game.package_launch.targets[0].confirmed=true;game.cargo.ledger.manifest[0]="delivered"
 		game.package_launch.package_id=1;game.package_launch.target=game.package_launch.targets[1]
+		if command=="market_review_foot":
+			game.cargo.toggle_foot();game.cargo.actor.global_position=game.van.global_position+Vector3(0,0,4);game.cargo.actor.set_physics_process(false)
 		game.fixed_camera.preset=0;game.fixed_camera.initialized=false;game.fixed_camera.update_camera(0);game.update_hud(0,"N",0)
 	if command=="ramp":
 		game.cargo.set_physics_process(false);game.touch_controls.release_inputs();game.van.new_truck();game.van.position=game.highway.ramps[0].to_global(Vector3(0,.15,-16));game.van.rotation=Vector3(0,-PI/2,0);game.van.parking_brake=false;game.van.engine_on=true
@@ -21,7 +25,13 @@ func _process(_delta:float) -> void:
 	var rects:Dictionary={};var factor:float=game.hud.size.x/720
 	for key in game.touch_controls.regions:
 		var rect:Rect2=game.touch_controls.regions[key];rects[key]=[rect.get_center().x*factor,rect.get_center().y*factor]
-	var camera:Camera3D=game.van.camera
+	var camera:Camera3D=game.cargo.actor.camera if game.cargo.on_foot else game.van.camera
 	JavaScriptBridge.eval("window.fedupMarket="+JSON.stringify({"draw_calls":Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME),"primitives":Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME),"process_ms":Performance.get_monitor(Performance.TIME_PROCESS)*1000,"physics_ms":Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS)*1000,"memory_bytes":Performance.get_monitor(Performance.MEMORY_STATIC),"camera_position":[camera.global_position.x,camera.global_position.y,camera.global_position.z],"camera_rotation":[camera.global_rotation.x,camera.global_rotation.y,camera.global_rotation.z],"fov":camera.fov,"bearing":game.fixed_camera.BEARING}))
 	if game.highway.market_row:JavaScriptBridge.eval("window.fedupMarket.geometry="+JSON.stringify(game.highway.market_row.render_stats()))
+	JavaScriptBridge.eval("window.fedupMarket.map_expanded="+JSON.stringify(game.dashboard.expanded_map)+";window.fedupMarket.on_foot="+JSON.stringify(game.cargo.on_foot))
+	var delivery_ui:Dictionary={"aiming":game.package_launch.aiming}
+	for item in [["aim",game.package_launch.aim_button],["cancel",game.package_launch.cancel_button],["view",game.camera_shortcut],["gps",game.hud_shortcuts.get_child(0)]]:
+		if item[1].is_visible_in_tree():
+			var rect:Rect2=item[1].get_global_rect();delivery_ui[item[0]]=[rect.position.x,rect.position.y,rect.size.x,rect.size.y]
+	JavaScriptBridge.eval("window.fedupMarket.delivery_ui="+JSON.stringify(delivery_ui)+";window.fedupMarket.view_preset="+str(game.fixed_camera.preset))
 	JavaScriptBridge.eval("window.fedupWinding="+JSON.stringify({"notice":game.dashboard.objective_presentation(),"route_hint":game.dashboard.route_hint_active(),"route_index":game.cargo.arcade_run.route_index,"objective":game.cargo.objective(),"air":game.van.stunts.peak_air_time,"jump":game.van.stunts.active,"jump_text":game.gameplay_feedback.jump_label.text,"jump_audio":game.gameplay_feedback.audio_counts.ramp_boing,"speed":game.van.speed,"position":[game.van.position.x,game.van.position.z],"on_foot":game.cargo.on_foot,"regions":rects,"viewport":[game.hud.size.x,game.hud.size.y],"targets":game.package_launch.targets.size(),"pedestrians":game.city_life.citizens.size(),"cars":game.traffic.cars.size()}))
