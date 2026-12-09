@@ -1,5 +1,7 @@
 # FedUp project guidance
 
+Ordinary arcade storefronts must face a street and meet a connected paved footway; do not place them behind grass fields or oversized forecourts. Use `urban_frontage.gd` and verify road clearance, actual door-to-sidewalk collision and cutaway bounds after moving a building. Waterfront, farm, military, secured and other deliberately spacious sites may retain a documented setback. Distant scenic buildings must not advertise themselves as accessible shops.
+
 December 6 control update: the user now requests accelerator and brake pedals in the new winding Mayhem district. Keep screen-relative directional steering, a fixed camera bearing and the 10 m/s cap; use Space for gas and Shift for brake on PC, direction stick plus GAS/BRAKE on touch. On-foot and Zen controls remain unchanged. Historical block regression fixtures retain auto-drive; the older pedal-omission instruction below applies to those fixtures, not the new district.
 
 The established delivery driver is the master style reference for every human and extraterrestrial pedestrian. Read `docs/CHARACTER_STANDARD.md` before designing character assets, NPC animation or pedestrian collision behavior, and follow `docs/ART_DIRECTION.md` for the wider presentation. Preserve the user's original character identity and the documented provenance of its expanded artwork.

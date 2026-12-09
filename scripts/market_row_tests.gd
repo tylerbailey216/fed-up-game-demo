@@ -33,21 +33,22 @@ func run(game:Node,drive:Node) -> Array[String]:
 	else:
 		if not extension.find_children("*","CollisionObject3D",true,false).is_empty():failures.append("Parcel Avenue decorations must not add physics bodies")
 		if int(extension.render_stats().meshes)!=8:failures.append("Parcel Avenue must stay within eight batched visual meshes")
-		for footprint in [[Vector3(87,0,61),Vector3(6.5,0,5)],[Vector3(104,0,61),Vector3(6.5,0,5)],[Vector3(139,0,88),Vector3(3,0,2.5)]]:
+		for site in extension.sites:
+			if site.front_distance>13:failures.append("Ordinary shops must retain a compact street setback")
 			for x in [-1,0,1]:
 				for z in [-1,0,1]:
-					if game.highway.streets.on_road(footprint[0]+Vector3(x*footprint[1].x,0,z*footprint[1].z),"",2):failures.append("New shop footprint must stay clear of road and shoulder")
-		var shop:Node3D=extension.shops[4];shop.hide()
-		query.from=Vector3(87,1,70);query.to=Vector3(87,1,60)
-		hit=game.highway.get_world_3d().direct_space_state.intersect_ray(query)
-		if hit.is_empty() or hit.collider.get_meta("camera_cover",null)!=shop:failures.append("Hidden Parcel Avenue facade must retain its solid footprint")
-		shop.show()
-		query.from=Vector3(90,2,68);query.to=Vector3(90,-1,68)
-		hit=game.highway.get_world_3d().direct_space_state.intersect_ray(query)
-		if hit.is_empty() or absf(hit.position.y-.16)>.002:failures.append("Parcel Avenue frontage must have real beveled sidewalk collision")
-		query.from=Vector3(133,2,119);query.to=Vector3(133,-1,119)
-		hit=game.highway.get_world_3d().direct_space_state.intersect_ray(query)
-		if hit.is_empty() or absf(hit.position.y-.012)>.002 or hit.collider.get_meta("terrain_kind","")!="sidewalk":failures.append("Parcel Avenue court must be paved rather than grass terrain")
+					var point:Vector3=site.root.position+site.basis*Vector3(x*site.dimensions.x*.5,0,z*site.dimensions.z*.5)
+					if game.highway.streets.on_road(point,"",2.8):failures.append("Shop footprint must clear road and sidewalk")
+			var shop:Node3D=site.root;shop.hide()
+			query.from=site.front-site.out+Vector3.UP;query.to=site.front+site.out*2+Vector3.UP
+			hit=game.highway.get_world_3d().direct_space_state.intersect_ray(query)
+			if hit.is_empty() or hit.collider!=site.collider:failures.append("Hidden angled storefront must retain its actual footprint")
+			shop.show()
+			for sample in 5:
+				var at:Vector3=site.anchor+site.out*lerpf(9.5,site.front_distance-.1,sample/4.0)
+				query.from=at+Vector3.UP*2;query.to=at-Vector3.UP
+				hit=game.highway.get_world_3d().direct_space_state.intersect_ray(query)
+				if hit.is_empty() or absf(hit.position.y-.16)>.025 or hit.collider.get_meta("surface_kind","")!="sidewalk":failures.append("Paved frontage must continuously connect sidewalk and door")
 	if failures.is_empty():print("MARKET ROW ACCESS PASS / "+game.vehicle_id)
 	for failure in failures:push_error("MARKET ROW TEST FAIL: "+failure)
 	return failures

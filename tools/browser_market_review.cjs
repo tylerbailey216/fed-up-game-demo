@@ -1,7 +1,7 @@
 const {chromium}=require('./webqa/node_modules/playwright');
 const fs=require('fs');
 (async()=>{
- const phase=process.argv[2]||'before';if(!['before','after','reference','optimized','desktop','parcel-before','parcel-after','parcel-frontage'].includes(phase))throw Error('Unknown review phase');
+ const phase=process.argv[2]||'before';if(!['before','after','reference','optimized','desktop','parcel-before','parcel-after','parcel-frontage','parcel-close'].includes(phase))throw Error('Unknown review phase');
  const reports=[];
  const layouts=phase==='parcel-frontage'?[[1280,720,false],[390,680,true]]:process.argv.includes('--desktop')?[[1280,720,false],[1920,1080,false],[1920,800,false],[390,680,true]]:process.argv.includes('--tablet')?[[768,1024,true]]:[[1280,720,false],[390,680,true],[844,390,true],[768,1024,true]];
  for(const [width,height,touch] of layouts){

@@ -134,23 +134,25 @@ func run(game:Node,captures:=false) -> Array[String]:
 	var space:PhysicsDirectSpaceState3D=game.get_world_3d().direct_space_state
 	var exclude:Array[RID]=[van.get_rid()]
 	for car in game.traffic.cars:exclude.append(car.get_rid())
-	for sample in [[Vector3(-46,0,25),"asphalt",0.0],[Vector3(-54.5,0,25),"sidewalk",.16],[Vector3(-62,0,25),"grass",0.0]]:
+	for sample in [[Vector3(-46,0,-10),"asphalt",0.0],[Vector3(-54.5,0,-10),"sidewalk",.16],[Vector3(-62,0,-10),"grass",0.0]]:
 		var ray:=PhysicsRayQueryParameters3D.create(sample[0]+Vector3.UP,sample[0]-Vector3.UP,1);ray.exclude=exclude
 		var hit:=space.intersect_ray(ray)
 		check(not hit.is_empty(),"Shipping "+sample[1]+" has physical support")
 		if hit.is_empty():continue
 		check(absf(hit.position.y-float(sample[2]))<.008,"Shipping "+sample[1]+" support meets its intended elevation")
 		check(preload("res://scripts/terrain_surface.gd").kind(van,hit)==sample[1],"Surface identities remain distinct at the curb")
+	# Shopfront renovation occupied the old north/west lawn sites. These actual
+	# park/roadside sites still have clear grass, with no fixture-only gaps.
 	# These actual roads have clear grass beyond the sidewalk and no crossing
 	# driveway gaps. Both screen axes and an oblique approach must work.
 	var cases:Array[Dictionary]=[
-		{"name":"west-low","road":Vector3(-46,0,25),"grass":Vector3(-62,0,25),"strength":.30},
-		{"name":"west-moderate-65","road":Vector3(-47,0,25),"grass":Vector3(-62,0,25),"strength":.65,"settle":18},
-		{"name":"west-moderate-70","road":Vector3(-46.7,0,25),"grass":Vector3(-62,0,25),"strength":.70,"settle":37},
-		{"name":"west-digital","road":Vector3(-47,0,25),"grass":Vector3(-61.5,0,25),"strength":1.0,"settle":29},
+		{"name":"west-low","road":Vector3(-46,0,-10),"grass":Vector3(-62,0,-10),"strength":.30},
+		{"name":"west-moderate-65","road":Vector3(-47,0,-10),"grass":Vector3(-62,0,-10),"strength":.65,"settle":18},
+		{"name":"west-moderate-70","road":Vector3(-46.7,0,-10),"grass":Vector3(-62,0,-10),"strength":.70,"settle":37},
+		{"name":"west-digital","road":Vector3(-47,0,-10),"grass":Vector3(-61.5,0,-10),"strength":1.0,"settle":29},
 		{"name":"east-moderate","road":Vector3(46,0,-18),"grass":Vector3(62,0,-18),"strength":.70},
-		{"name":"north-low","road":Vector3(0,0,-51.5),"grass":Vector3(0,0,-67.5),"strength":.30},
-		{"name":"west-diagonal","road":Vector3(-46,0,25),"grass":Vector3(-62,0,21),"strength":.70}
+		{"name":"south-park-low","road":Vector3(32,0,0),"grass":Vector3(32,0,16),"strength":.30},
+		{"name":"west-diagonal","road":Vector3(-46,0,-10),"grass":Vector3(-62,0,-14),"strength":.70}
 	]
 	for item in cases:
 		release_controls();van.new_truck();van.position=item.road+Vector3.UP*.15

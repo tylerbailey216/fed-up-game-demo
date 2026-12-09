@@ -2,6 +2,10 @@
 
 ## Current consistency pass (November 22)
 
+[URBAN_FRONTAGE.md](URBAN_FRONTAGE.md) records the December 9 street-facing
+storefront correction: ordinary arcade shops meet connected paved sidewalks;
+deliberately spacious or secured sites require an explicit setback exception.
+
 [COMMUTER_REACTION_POLISH.md](COMMUTER_REACTION_POLISH.md) completes the matching
 surprise/tucked-tumble/recovery pose cleanup for the business commuter. The
 existing physical behavior and other citizens remain unchanged.

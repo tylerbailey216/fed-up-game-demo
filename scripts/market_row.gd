@@ -31,8 +31,9 @@ func _ready() -> void:
 	for i in 3:
 		var info:Dictionary=identities[i];var x:float=153+i*11
 		info.front_only=true
-		world.building(Vector3(x,0,18),Vector3(10,info.height,12),info.body,info)
+		world.building(Vector3(x,0,18.9),Vector3(10,info.height,12),info.body,info)
 		var root:Node3D=world.cutaway_buildings.back().root;shops.append(root)
+		root.set_meta("urban_frontage",Vector3(x,0,24.9))
 		var kit:=Kit.new();kit.begin()
 		# Keep one render mesh per shop, still under its own cutaway root.
 		for child in root.get_children():
@@ -58,7 +59,7 @@ func _ready() -> void:
 		kit.finish(root,world.facade_material);visual_triangles+=kit.triangles
 	assets["storefronts"]=3
 	# Extend the existing footway using the same raised/beveled surface solver.
-	world.streets.walkway(Vector3(165,0,26.5),Vector3(181,0,26.5),2.4,"winding");world.streets.finish()
+	world.streets.walkway(Vector3(165,0,26),Vector3(181,0,26),3.4,"winding");world.streets.finish()
 	# A small pavement terrace grounds the cafe/bus pocket. It uses the
 	# existing shallow bevel/collision geometry, entirely outside the road.
 	world.streets.raised(Vector3(148,0,47.4),Vector3(180,0,47.4),5.4,Color("bba88c"));world.streets.finish()

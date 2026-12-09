@@ -8,6 +8,7 @@ var roads:Array[Dictionary]=[]
 var road_grid:Dictionary={}
 var surfaces:Dictionary={}
 var faces:Dictionary={}
+var solid_walks:Dictionary={}
 var island_centers:Array[Vector3]=[]
 var audit_edges:Array[Dictionary]=[]
 var meshes:Array[MeshInstance3D]=[]
@@ -80,6 +81,18 @@ func raised(a:Vector3,b:Vector3,width:float,color:=Color("c9bfaa")) -> void:
 	var up:=Vector3.UP*HEIGHT
 	var direction:Vector3=(b-a).normalized()*minf(BEVEL,a.distance_to(b)*.2)
 	var p:=a+direction;var q:=b-direction
+	if world.get("is_arcade")==true:
+		# A closed convex curb avoids phantom walls on internal triangle edges.
+		# Its top/bevels match the drawing; only its buried base is extended.
+		var cell:=Vector3i(floori(((a+b)*.5).x/96),floori(((a+b)*.5).z/96),1 if color==Color("829b60") else 0)
+		var origin:=Vector3(cell.x*96,0,cell.y*96)
+		var bottom_side:Vector3=side+inset*(TOE_BURY/HEIGHT)
+		var bottom_a:Vector3=a-direction*(TOE_BURY/HEIGHT)-Vector3.UP*TOE_BURY
+		var bottom_b:Vector3=b+direction*(TOE_BURY/HEIGHT)-Vector3.UP*TOE_BURY
+		var points:=PackedVector3Array()
+		for point in [bottom_a-bottom_side,bottom_a+bottom_side,bottom_b-bottom_side,bottom_b+bottom_side,p-side+inset+up,p+side-inset+up,q-side+inset+up,q+side-inset+up]:points.append(point-origin)
+		if not solid_walks.has(cell):solid_walks[cell]=[]
+		solid_walks[cell].append(points)
 	quad(p-side+inset+up,q-side+inset+up,q+side-inset+up,p+side-inset+up,color)
 	quad(a-side,b-side,q-side+inset+up,p-side+inset+up,Color("e2d1ad"))
 	quad(p+side-inset+up,q+side-inset+up,b+side,a+side,Color("e2d1ad"))
@@ -148,5 +161,21 @@ func finish() -> void:
 		visual.visibility_range_end=330;visual.visibility_range_end_margin=24;add_child(visual);meshes.append(visual)
 		var body:=StaticBody3D.new();body.position=origin;body.set_meta("surface_kind","grass" if cell.z==1 else "sidewalk");body.add_to_group("raised_street_surface")
 		if cell.z==1:body.set_meta("terrain_kind","grass")
-		var shape:=CollisionShape3D.new();var mesh:=ConcavePolygonShape3D.new();mesh.backface_collision=true;mesh.set_faces(faces[cell]);shape.shape=mesh;body.add_child(shape);add_child(body)
-	surfaces.clear();faces.clear()
+		if world.get("is_arcade")==true:
+			# A section can render into neighboring buckets. Keep each complete
+			# convex contact shape in one bucket, independent of visual chunking.
+			for points in solid_walks.get(cell,[]):
+				var shape:=CollisionShape3D.new();var solid:=ConvexPolygonShape3D.new();solid.points=points;shape.shape=solid;body.add_child(shape)
+		else:
+			var shape:=CollisionShape3D.new();var mesh:=ConcavePolygonShape3D.new();mesh.backface_collision=true;mesh.set_faces(faces[cell]);shape.shape=mesh;body.add_child(shape)
+		add_child(body)
+	# A convex owner can have no rendered triangle in its own bucket when a
+	# section straddles a chunk boundary. It still needs its physical body.
+	for cell in solid_walks:
+		if surfaces.has(cell):continue
+		var body:=StaticBody3D.new();body.position=Vector3(cell.x*96,0,cell.y*96);body.set_meta("surface_kind","grass" if cell.z==1 else "sidewalk");body.add_to_group("raised_street_surface")
+		if cell.z==1:body.set_meta("terrain_kind","grass")
+		for points in solid_walks[cell]:
+			var shape:=CollisionShape3D.new();var solid:=ConvexPolygonShape3D.new();solid.points=points;shape.shape=solid;body.add_child(shape)
+		add_child(body)
+	surfaces.clear();faces.clear();solid_walks.clear()

@@ -1,4 +1,4 @@
-extends "res://scripts/highway.gd"
+﻿extends "res://scripts/highway.gd"
 ## A fictional, Cleveland-inspired delivery block. No large-map geometry loads here.
 var is_arcade:=true
 var is_downtown:=true
@@ -42,19 +42,22 @@ func _ready() -> void:
 	for x in [-24,24]:
 		for z in [-27,27]:
 			if x==24 and z==27:continue # Pocket park in the southeast block.
-			building(Vector3(x,0,z),Vector3(19,16+absf(x+z)*.18,22),Color("bba88c") if x<0 else Color("ab7863"))
+			building(Vector3(x,0,signf(z)*25.75),Vector3(19,16+absf(x+z)*.18,29.5),Color("bba88c") if x<0 else Color("ab7863"))
 	for i in 10:
 		var x:float=-92+i*20
-		building(Vector3(x,0,-91),Vector3(15,22+(i%4)*9,17),Color("819797") if i%2 else Color("a99b8d"))
-	for x in [-79,79]:
-		for z in [-30,15,50]:building(Vector3(x,0,z),Vector3(19,15+absf(z)*.2,26),Color("c3b698"))
-	for p in [Vector3(20,0,19),Vector3(20,0,29),Vector3(-60,0,-35),Vector3(60,0,30),Vector3(-26,0,65),Vector3(26,0,-66),Vector3(63,0,-30)]:tree(p)
+		if i>=2 and i<=7:x=-40+(i-2)*16
+		building(Vector3(x,0,-70.4 if absf(x)<=53 else -91),Vector3(15,22+(i%4)*9,17),Color("819797") if i%2 else Color("a99b8d"),{"scenic_only":absf(x)>53})
+	for side in [-1,1]:
+		for z in [-30,15,50]:
+			preload("res://scripts/urban_frontage.gd").oriented(self,Vector3(side*69.4,0,z),Vector3(19,15+absf(z)*.2,26),Color("c3b698"),{},Basis(Vector3.UP,-side*PI/2))
+	for p in [Vector3(20,0,19),Vector3(20,0,29),Vector3(-87,0,-35),Vector3(60,0,30),Vector3(-26,0,65),Vector3(-57,0,-66),Vector3(87,0,-30)]:tree(p)
 	for p in [Vector3(-65.8,0,35),Vector3(48.2,0,-35),Vector3(2.2,0,-42),Vector3(2.2,0,42)]:
 		var lamp:=Node3D.new();lamp.position=p;add_child(lamp);build_lamp(lamp)
 	for z in [-12,12]:
 		for i in 7:block(self,Vector3(-5+i*1.6,.035,z),Vector3(.8,.025,3),Color("f3ebd8"))
 	sign_at(Vector3(7,5,63),"FedUp / COLLECTION BAY",0)
 	sign_at(Vector3(30,4,-62),"TOWER ROW / CLEVELAND",0)
+	if not "manual_arcade" in self:preload("res://scripts/urban_frontage.gd").connect_grid(self)
 	consolidate_boxes()
 
 func road(a:Vector3,b:Vector3,title:String) -> void:
@@ -76,6 +79,8 @@ func building(at:Vector3,dimensions:Vector3,tone:Color,identity:Dictionary={}) -
 		block(self,at+Vector3(sign_value*dimensions.x*.5,.77,0),Vector3(.09,.05,dimensions.z),Color("a18aad"))
 		block(self,at+Vector3(0,.77,sign_value*dimensions.z*.5),Vector3(dimensions.x,.05,.09),Color("a18aad"))
 	var root:=Node3D.new();root.position=at;add_child(root)
+	root.set_meta("building_dimensions",dimensions);root.set_meta("setback_exempt",identity.get("scenic_only",false) or identity.get("setback_exempt",false))
+	root.set_meta("setback_reason",identity.get("setback_reason","distant scenic building" if identity.get("scenic_only",false) else ""))
 	var first:=boxes.size()
 	var main:=block(root,Vector3.UP*dimensions.y*.5,dimensions,tone,true)
 	var collider:StaticBody3D=main.get_child(0);collider.set_meta("camera_cover",root)
@@ -96,7 +101,7 @@ func building(at:Vector3,dimensions:Vector3,tone:Color,identity:Dictionary={}) -
 		for col in range(1,int(dimensions.z/3.2)):
 			var z:float=-dimensions.z*.5+float(col)*3.2
 			block(root,Vector3(s*(dimensions.x*.5+.105),(dimensions.y+5)*.5,z),Vector3(.055,maxf(1,dimensions.y-5),.16),tone.lightened(.16))
-	storefront(root,dimensions,identity)
+	if not identity.get("scenic_only",false):storefront(root,dimensions,identity)
 	# One vertex-colored facade draw per building allows individual cutaways
 	# without splitting it into dozens of material draws or touching collision.
 	if not facade_material:
@@ -231,3 +236,4 @@ func map_point(at:Vector3,rect:Rect2) -> Vector2:
 func draw_map(canvas:Control,rect:Rect2,at:Vector3) -> void:
 	for path in street_paths:canvas.draw_line(map_point(path[0],rect),map_point(path[1],rect),Color("899c9e"),3,true)
 	canvas.draw_circle(map_point(at,rect),4,Color("70e5e0"))
+

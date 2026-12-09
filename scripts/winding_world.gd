@@ -5,6 +5,7 @@ var winding_points:Array[Vector3]=[]
 var ramps:Array[Node3D]=[]
 var game:Node
 var curb_builder:SurfaceTool
+var curb_solids:Array[PackedVector3Array]=[]
 var market_row:Node3D
 var parcel_avenue:Node3D
 func _ready() -> void:
@@ -32,7 +33,11 @@ func _ready() -> void:
 	for path in street_paths:
 		if path[2]=="WINDING DELIVERY DISTRICT":continue
 		var a:Vector3=path[0];var b:Vector3=path[1];var side:=Vector3(-(b-a).z,0,(b-a).x).normalized()*8.5
-		for sign_value in [-1,1]:streets.walkway(a+side*sign_value,b+side*sign_value,2.4,"winding")
+		for sign_value in [-1,1]:
+			var offset:Vector3=side*sign_value
+			var wide:bool=path[2]=="MARKET DELIVERY PULLOUT" and offset.z<0
+			if wide:offset.z-=.5
+			streets.walkway(a+offset,b+offset,3.4 if wide else 2.4,"winding")
 	for sign_value in [-1,1]:
 		for i in range(2,winding_points.size()-3):
 			var a:=winding_points[i];var b:=winding_points[i+1];var side:Vector3=Vector3(-(b-a).z,0,(b-a).x).normalized()*sign_value
@@ -43,7 +48,7 @@ func _ready() -> void:
 	# Pullouts are staging guidance; orange receiving targets require a real toss.
 	for at in [Vector3(100,0,88),Vector3(145,0,35)]:
 		for sign_value in [-1,1]:block(self,at+Vector3(sign_value*3,.025,0),Vector3(.22,.025,6),Color("ffd044"))
-	for at in [Vector3(113,0,65),Vector3(157,0,60),Vector3(158,0,10),Vector3(109,0,-23),Vector3(64,0,96)]:tree(at)
+	for at in [Vector3(110,0,52),Vector3(162,0,65),Vector3(158,0,10),Vector3(109,0,-23),Vector3(64,0,96)]:tree(at)
 	# The construction stack occupies a shoulder, leaving a full truck-width bypass.
 	block(self,Vector3(143,.6,12),Vector3(3,1.2,5),Color("d5a359"),true)
 	sign_at(Vector3(153,4,-2),"ROAD WORK / KEEP LEFT",0)
@@ -57,12 +62,16 @@ func _ready() -> void:
 		for i in 4:building(Vector3(110+i*16,0,109),Vector3(11,8+i*2,13),Color("bba88c") if i%2 else Color("ab7863"))
 	else:
 		parcel_avenue=preload("res://scripts/parcel_avenue.gd").new();parcel_avenue.world=self;add_child(parcel_avenue)
+	preload("res://scripts/urban_frontage.gd").connect_grid(self)
 	consolidate_boxes()
 	call_deferred("populate")
 func populate() -> void:
 	if not game or not game.city_life or not game.traffic:return
 	for i in 4:
-		var path:Array[Vector3]=[Vector3(105+i*11,0,98),Vector3(110+i*11,0,98)]
+		var site:Dictionary=parcel_avenue.sites[i] if parcel_avenue else {}
+		var center:Vector3=site.anchor+site.out*8.7 if not site.is_empty() else Vector3(105+i*11,0,98)
+		var along:Vector3=site.basis.x if not site.is_empty() else Vector3.RIGHT
+		var path:Array[Vector3]=[center-along*2,center+along*2]
 		game.city_life.add_citizen(path[0],path,20+i)
 	if market_row:market_row.arrange_people(game)
 	var traffic_route:Array[Vector3]=[]
@@ -108,6 +117,10 @@ func strip(points:Array[Vector3],offsets:Array,heights:Array,tone:Color,kind:Str
 		for n in offsets.size():row.append(points[i]+side*float(offsets[n])+Vector3.UP*float(heights[n]))
 		edges.append(row)
 	for i in range(edges.size()-1):
+		if kind=="sidewalk":
+			var solid:=PackedVector3Array()
+			for point in edges[i]+edges[i+1]:solid.append(point)
+			curb_solids.append(solid)
 		for j in range(offsets.size()-1):
 			var a:Vector3=edges[i][j];var b:Vector3=edges[i+1][j];var c:Vector3=edges[i+1][j+1];var d:Vector3=edges[i][j+1]
 			var vertices:Array=[a,b,c,a,c,d] if (b-a).cross(c-a).y<0 else [a,c,b,a,d,c]
@@ -122,4 +135,6 @@ func finish_curbs() -> void:
 	if not curb_builder:return
 	curb_builder.generate_normals();var visual:=MeshInstance3D.new();visual.mesh=curb_builder.commit();visual.material_override=art.material(Color("bdb198"));add_child(visual)
 	var body:=StaticBody3D.new();body.set_meta("surface_kind","sidewalk");body.add_to_group("raised_street_surface");add_child(body)
-	var shape:=CollisionShape3D.new();var mesh:=visual.mesh.create_trimesh_shape();mesh.backface_collision=true;shape.shape=mesh;body.add_child(shape);curb_builder=null
+	for points in curb_solids:
+		var shape:=CollisionShape3D.new();var solid:=ConvexPolygonShape3D.new();solid.points=points;shape.shape=solid;body.add_child(shape)
+	curb_solids.clear();curb_builder=null
