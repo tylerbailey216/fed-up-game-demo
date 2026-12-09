@@ -58,6 +58,10 @@ func deliver(id:int,destination:String) -> bool:
 	if str(destinations.get(id,""))!=destination or destination.is_empty():return false
 	return transition(id,"in_flight","delivered")
 
+func hand_over(id:int,destination:String) -> bool:
+	if str(destinations.get(id,""))!=destination or destination.is_empty():return false
+	return transition(id,"aboard","delivered")
+
 func transition(id:int,before:String,after:String) -> bool:
 	if receipt_issued or not destinations.has(id) or manifest.get(id,"")!=before:return false
 	manifest[id]=after;return true

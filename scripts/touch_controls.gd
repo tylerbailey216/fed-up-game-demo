@@ -143,6 +143,7 @@ func _draw() -> void:
 	var contextual:Dictionary=preload("res://scripts/context_action.gd").current(game)
 	var labels:Dictionary={"gas":"MOVE" if walking else ("REV" if reverse_selected else "GAS"),"brake":"BACK" if walking else "BRAKE","hand":"RUN" if walking else "DRIFT","camera":"VIEW","map":"GPS","options":"SETUP","exit":"ENTER" if walking else "WALK","upright":"RECOVER" if game.van.roll_settled else "WAIT"}
 	if game.career and game.career.active():labels["exit"]="INSPECT"
+	if game.seasonal and game.seasonal.borrowed():labels["exit"]="INSPECT" if game.seasonal.nearby() else ("ENTER" if walking else "DISMOUNT")
 	labels["gear"]="R / D" if reverse_selected else "D / R"
 	for key in regions:
 		var rect:Rect2=regions[key]
@@ -166,7 +167,7 @@ func _draw() -> void:
 		if contextual.get("button","")==key:preload("res://scripts/action_marquee.gd").paint(self,rect,Time.get_ticks_msec()/1000.0)
 		var label:String=labels[key];var text_size:=11 if wide else 18
 		if key in ["camera","map","options","exit"]:
-			Ink.icon(self,"inspect" if key=="exit" and game.career and game.career.active() else key,rect.get_center()+Vector2(-12,0) if wide else rect.get_center()-Vector2(0,12),.64 if wide else 1.1)
+			Ink.icon(self,"inspect" if key=="exit" and labels["exit"]=="INSPECT" else key,rect.get_center()+Vector2(-12,0) if wide else rect.get_center()-Vector2(0,12),.64 if wide else 1.1)
 			var at:Vector2=rect.get_center()+Vector2(4,4) if wide else rect.get_center()+Vector2(-FACE.get_string_size(label,HORIZONTAL_ALIGNMENT_LEFT,-1,text_size).x/2,28)
 			draw_string(FACE,at,label,HORIZONTAL_ALIGNMENT_LEFT,-1,text_size,Color("f3ebd8"))
 		elif key in ["gas","brake"]:

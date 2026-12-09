@@ -1,0 +1,200 @@
+extends Node3D
+## One employer-issued vehicle contract in the existing world, not a new mode.
+const JOB="turkey-trail-harvest-001"
+const ADDRESS="market-harvest-desk"
+const FARM=Vector3(-102,0,92)
+const STALL=Vector3(-12,0,61)
+const PARK=Vector3(-104,.15,85)
+var game:Node
+var ledger:RefCounted
+var consignment:=preload("res://scripts/delivery_ledger.gd").new()
+var receipt:Dictionary={}
+var panel:PanelContainer
+var heading:Label
+var copy:Label
+var primary:Button
+var cancel:Button
+var marker:Label3D
+var route:=0
+var prompt:=""
+var reloading:=false
+
+func borrowed() -> bool:return ledger.vehicle_loans.has("turkey")
+func completed() -> bool:return ledger.contracts.get(JOB,"")=="completed"
+func eligible() -> bool:return ledger.employment=="terminated" and ledger.contracts.get("market_recovery","")=="completed"
+func points() -> Array:
+	return [Vector3(-46,0,51.5),Vector3(-46,0,85),Vector3(-104,0,85)] if completed() else [Vector3(-46,0,85),Vector3(-46,0,51.5),Vector3(-12,0,51.5)]
+func target() -> Vector3:
+	if borrowed() and game.cargo.on_foot and route<points().size():return game.van.position
+	if borrowed() and route<points().size():return points()[route]
+	return FARM if not borrowed() or completed() else STALL
+func objective() -> String:
+	if not borrowed():return "TURKEY TRAIL FARM / HARVEST JOB / FOLLOW GOLD MARKER" if not completed() else "FARM CONTRACT COMPLETE / ORB INVENTORY IN PAUSE MENU / EXPLORE"
+	if game.van.wrecked:return "BORROWED TURKEY DISABLED / PAUSE > RETURN TO FARM TO RETRY"
+	if game.cargo.on_foot and route<points().size():return "RETURN BESIDE BORROWED TURKEY / X OR ENTER TO REMOUNT"
+	if route<points().size():return "HARVEST DELIVERY / STEER + GAS / FOLLOW FARM ROUTE" if not completed() else "ORB EARNED / RETURN BORROWED TURKEY / FOLLOW FARM ROUTE"
+	return ("FARM / STOP, DISMOUNT, INSPECT DESK" if completed() else "MARKET HARVEST DESK / STOP, DISMOUNT, HAND OVER PARCEL")
+func nearby() -> bool:
+	if not game.cargo.on_foot:return false
+	var destination:=FARM if not borrowed() or completed() else STALL
+	return game.cargo.player_position().distance_to(destination)<3.5
+
+func _ready() -> void:
+	ledger=game.career.ledger
+	build_world();build_panel()
+	if borrowed():consignment.begin(1,JOB);consignment.assign_destination(0,ADDRESS)
+	call_deferred("resume_contract")
+
+func resume_contract() -> void:
+	if not borrowed() and not get_tree().get_meta("farm_return",false):return
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	game.start_drive();game.career.activated=true
+	game.cargo.actor.set_outfit("civilian")
+	game.incident.state="career_walk";game.cargo.complete=true;game.cargo.checkpoint.hide();game.cargo.arcade_run.route_index=game.highway.route_points.size();game.cargo.arcade_run.refresh_marker()
+	if game.package_launch:
+		game.package_launch.panel.hide()
+		for item in game.package_launch.targets:item.hide()
+	game.van.position=PARK;game.van.rotation.y=-PI/2;game.van.speed=0;game.van.velocity=Vector3.ZERO;game.van.planar_velocity=Vector3.ZERO
+	game.van.delivery_complete=false;game.van.active=true
+	if borrowed() and completed():route=points().size()
+	if borrowed():
+		game.cargo.on_foot=false;game.cargo.actor.set_enabled(false);game.van.driver_on_foot=false;game.van.engine_on=true;game.van.parking_brake=false
+	else:
+		if not game.cargo.on_foot:game.cargo.toggle_foot()
+		game.cargo.actor.position=FARM+Vector3(0,.2,-2);game.cargo.actor.velocity=Vector3.ZERO;game.cargo.actor.mark_checkpoint()
+		game.van.hide();game.van.collision_layer=0;game.van.collision_mask=0;game.van.active=false
+		get_tree().remove_meta("farm_return")
+	game.fixed_camera.update_camera(0);game.van.notify_driver(objective())
+
+func reload_assignment(returning:=false) -> void:
+	if reloading:return
+	reloading=true;game.touch_controls.release_inputs()
+	if not ledger.persistent:get_tree().set_meta("seasonal_snapshot",ledger.snapshot())
+	get_tree().set_meta("farm_return",returning);get_tree().set_meta("start_selected_location",true)
+	await game.show_loading("TURKEY TRAIL / "+("RETURNING WORK VEHICLE..." if returning else "PREPARING YOUR BORROWED TURKEY..."))
+	get_tree().reload_current_scene.call_deferred()
+
+func interact() -> void:
+	if not nearby():return
+	game.touch_controls.release_inputs();game.cargo.actor.set_physics_process(false)
+	prompt="info" if not eligible() else ("return" if borrowed() and completed() else ("delivery" if borrowed() else ("done" if completed() else "offer")))
+	heading.text="TURKEY TRAIL FARM / HARVEST COURIER"
+	match prompt:
+		"info":copy.text="Turkey Trail hires independent couriers. Complete the Market Shop's on-foot parcel assignment first, then return here for harvest work. The farm supplies the delivery turkey.";primary.text="BACK TO CURRENT ASSIGNMENT"
+		"offer":copy.text="Part-time harvest work! Borrow our Gobble Express turkey and take one produce parcel to the Market Harvest Desk. Park, dismount and hand it over. Your bonus: one collectible power orb from our promotional shipment. Paperwork stamp: H-17. DEMO CONTRACT: open year-round.";primary.text="ACCEPT JOB / BORROW TURKEY"
+		"delivery":copy.text="Market Harvest Desk / correct produce parcel. Hand it over to complete this unique assignment and receive one promotional orb. Bring the borrowed turkey within 10 m.";primary.text="HAND OVER HARVEST PARCEL"
+		"return":copy.text="Thanks for bringing our turkey back! Your orb stays in your inventory. The turkey belongs to the farm; this does not grant permanent vehicle ownership.";primary.text="RETURN BORROWED TURKEY"
+		"done":copy.text="Harvest assignment complete. Your bonus was issued once. There are no additional farm assignments in this demo yet. Inspect your orb through the pause menu.";primary.text="CONTINUE EXPLORING"
+	cancel.text="NOT NOW";panel.show()
+
+func confirm() -> void:
+	match prompt:
+		"offer":
+			if ledger.accept_farm_job():reload_assignment();return
+			copy.text="Could not save this assignment. No vehicle loan was issued. Try again when local saving is available.";return
+		"delivery":
+			if game.van.position.distance_to(STALL)>10:copy.text="Bring the borrowed turkey beside the market desk first. Follow the gold marker; stop and dismount.";return
+			if receipt.is_empty():
+				if not consignment.hand_over(0,ADDRESS):return
+				receipt=consignment.receipt(true,true)
+			if ledger.complete_farm_job(receipt):route=0;game.cargo.actor.mark_checkpoint();game.van.notify_driver("HARVEST DELIVERED / ONE VIOLET ORB STORED / RETURN THE FARM'S TURKEY")
+			else:copy.text="Reward could not be saved. Try again; no additional orb has been granted.";return
+		"return":
+			if ledger.return_farm_vehicle():reload_assignment(true);return
+			copy.text="Could not save the vehicle return. Your loan and reward remain recorded. Please try again.";return
+	close()
+
+func return_early() -> void:
+	if not borrowed():game.van.notify_driver("NO BORROWED FARM VEHICLE TO RETURN");return
+	if ledger.return_farm_vehicle():reload_assignment(true)
+	else:game.van.notify_driver("COULD NOT SAVE FARM RETURN / LOAN PRESERVED / PLEASE RETRY")
+
+func close() -> void:
+	panel.hide();prompt="";game.cargo.actor.set_physics_process(game.cargo.on_foot);game.touch_controls.release_inputs()
+
+func build_panel() -> void:
+	panel=PanelContainer.new();panel.theme=game.menu.theme;game.hud.add_child(panel)
+	var skin:=StyleBoxFlat.new();skin.bg_color=Color("201b30");skin.border_color=Color("ffd044");skin.set_border_width_all(3);skin.set_corner_radius_all(12);skin.set_content_margin_all(12);panel.add_theme_stylebox_override("panel",skin)
+	var column:=VBoxContainer.new();column.add_theme_constant_override("separation",8);panel.add_child(column)
+	heading=Label.new();heading.add_theme_font_override("font",preload("res://assets/fonts/Bangers-Regular.ttf"));heading.modulate=Color("ffd044");heading.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;column.add_child(heading)
+	copy=Label.new();copy.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;column.add_child(copy)
+	primary=Button.new();cancel=Button.new()
+	for button in [primary,cancel]:button.add_theme_font_override("font",preload("res://assets/fonts/Bangers-Regular.ttf"));column.add_child(button)
+	primary.pressed.connect(confirm);cancel.pressed.connect(close);preload("res://scripts/action_marquee.gd").decorate(primary);panel.hide()
+
+func label(at:Vector3,text:String,root:Node3D) -> Label3D:
+	var sign:=Label3D.new();sign.font=preload("res://assets/fonts/Bangers-Regular.ttf");sign.text=text;sign.font_size=40;sign.pixel_size=.014;sign.modulate=Color("ffd044");sign.outline_size=8;sign.billboard=BaseMaterial3D.BILLBOARD_ENABLED;root.add_child(sign);sign.position=at;return sign
+
+func build_world() -> void:
+	var world:Node=game.highway
+	for section in [[Vector3(-46,0,51.5),Vector3(-46,0,85)],[Vector3(-46,0,85),Vector3(-110,0,85)]]:
+		world.road(section[0],section[1],"TURKEY TRAIL ACCESS")
+		var side:Vector3=Vector3(-(section[1]-section[0]).z,0,(section[1]-section[0]).x).normalized()*8.5
+		for sign_value in [-1,1]:world.streets.walkway(section[0]+side*sign_value,section[1]+side*sign_value,3.0,"")
+	world.streets.raised(Vector3(-14,0,62),Vector3(-10,0,62),3.0)
+	world.streets.finish()
+	var m:=preload("res://scripts/fleet_models.gd").new();m.art=preload("res://scripts/fleet_art_style.gd").new();m.root=self
+	# Farm is an intentional spacious-site exception, away from urban frontages.
+	m.box(Vector3(-110,3,67),Vector3(18,6,14),Color("a64c36"));m.box(Vector3(-110,6.1,67),Vector3(19,.3,15),Color("292735"))
+	var roof:=PrismMesh.new();roof.size=Vector3(19,3,15);m.shape(roof,Vector3(-110,7.5,67),Color("292735"))
+	for x in [-116,-104]:m.box(Vector3(x,3,74.1),Vector3(.18,5.8,.16),Color("f3ebd8"))
+	for x in [-118,-102]:
+		m.box(Vector3(x,3,74.1),Vector3(.22,6,.22),Color("f3ebd8"))
+		m.box(Vector3(x,3,74.3),Vector3(1.8,1.8,.15),Color("262331"));m.box(Vector3(x,3,74.4),Vector3(1.5,1.5,.1),Color("8ec4cf"))
+	m.box(Vector3(-110,2,74.2),Vector3(5,4,.2),Color("f3ebd8"));m.box(Vector3(-110,2,74.4),Vector3(4.5,3.6,.1),Color("48265f"))
+	for side in [-1,1]:m.rod(Vector3(-110,0.3,74.5),Vector3(-110+side*2.1,3.7,74.5),.055,Color("ffd044"))
+	for i in 7:m.box(Vector3(-123+i*3,.7,96.5),Vector3(.12,1.4,.12),Color("b98b55"))
+	m.box(Vector3(-114,.65,96.5),Vector3(18,.12,.12),Color("f3ebd8"));m.box(Vector3(-114,1.1,96.5),Vector3(18,.12,.12),Color("f3ebd8"))
+	for center in [FARM+Vector3(0,0,2),STALL+Vector3(0,0,2)]:
+		m.box(center+Vector3.UP*.6,Vector3(4,1.2,1.3),Color("754d37"))
+		for side in [-1,1]:m.rod(center+Vector3(side*1.9,0,0),center+Vector3(side*1.9,3,0),.07,Color("262331"))
+		for stripe in 8:m.box(center+Vector3(-1.75+stripe*.5,3,0),Vector3(.5,.15,2.3),Color("f78c2f") if stripe%2 else Color("f3ebd8"))
+		for i in 5:m.ball(center+Vector3(-1.4+i*.7,1.3,0),Vector3(.45,.4,.4),Color("e98932"))
+	m.box(Vector3(-99,.4,94),Vector3(1.1,.8,1),Color("bb8b58"));m.batch()
+	label(Vector3(-110,9.5,74),"TURKEY TRAIL FARM",self)
+	label(FARM+Vector3(0,3.8,2),"HARVEST JOB DESK / INSPECT",self)
+	label(STALL+Vector3(0,3.8,2),"MARKET HARVEST DESK",self)
+	label(Vector3(-99,1.3,94),"BONUS STOCK / H-17",self)
+	marker=label(FARM+Vector3.UP*3,"FARM JOB / INSPECT",self)
+	# Props keep their footprint; the receiving aisle remains open.
+	for data in [[Vector3(-110,3,67),Vector3(18,6,14)],[FARM+Vector3(0,.6,2),Vector3(4,1.2,1.3)],[STALL+Vector3(0,.6,2),Vector3(4,1.2,1.3)]]:
+		var body:=StaticBody3D.new();add_child(body);body.position=data[0];var shape:=CollisionShape3D.new();var box:=BoxShape3D.new();box.size=data[1];shape.shape=box;body.add_child(shape)
+
+func _process(_delta:float) -> void:
+	if OS.has_feature("web") and "--seasonal-qa" in OS.get_cmdline_user_args():publish_qa()
+	if not game.driving:return
+	marker.visible=eligible();marker.position=target()+Vector3.UP*3;marker.text="FARM / INSPECT" if not borrowed() else ("RETURN FARM VEHICLE" if completed() else "HARVEST DELIVERY")
+	if borrowed() and not game.cargo.on_foot and route<points().size() and game.van.position.distance_to(points()[route])<6:route+=1
+	if panel.visible:
+		var size:Vector2=game.hud.size;var css:=float(game.get_window().size.y)
+		if OS.has_feature("web"):css=float(JavaScriptBridge.eval("document.getElementById('canvas').getBoundingClientRect().height"))
+		var ratio:=size.y/maxf(1,css);var width:=minf(740,size.x-24);panel.size.x=width;copy.custom_minimum_size.x=width-24
+		heading.add_theme_font_size_override("font_size",roundi(22*ratio));copy.add_theme_font_size_override("font_size",roundi(17*ratio))
+		for button in [primary,cancel]:button.custom_minimum_size.y=44*ratio;button.add_theme_font_size_override("font_size",roundi(18*ratio))
+		panel.size.y=0;panel.position=Vector2((size.x-width)*.5,size.y-panel.get_combined_minimum_size().y-12)
+
+func button_point(button:Button) -> Array:
+	var at:=button.get_global_rect().get_center();return [at.x,at.y]
+
+func publish_qa() -> void:
+	var command:=str(JavaScriptBridge.eval("window.fedupSeasonalCommand || ''"));JavaScriptBridge.eval("window.fedupSeasonalCommand=''")
+	if command=="offer":
+		ledger.employment="terminated";ledger.uniform="dumpster";ledger.egg="inventory";ledger.contracts["market_recovery"]="completed";ledger.money=25;ledger.sync_orbs()
+		game.career.begin_on_foot();game.cargo.actor.position=FARM+Vector3(0,.2,-2);game.cargo.actor.velocity=Vector3.ZERO
+	if command=="market" and borrowed():
+		game.van.position=Vector3(-12,.15,51.5);game.van.speed=0;game.van.velocity=Vector3.ZERO;game.van.planar_velocity=Vector3.ZERO;route=3
+		if not game.cargo.on_foot:game.cargo.toggle_foot()
+		game.cargo.actor.position=STALL+Vector3.UP*.2;game.cargo.actor.velocity=Vector3.ZERO
+	if command=="return" and borrowed() and completed():
+		game.van.position=PARK;game.van.speed=0;game.van.velocity=Vector3.ZERO;game.van.planar_velocity=Vector3.ZERO;route=3
+		if not game.cargo.on_foot:game.cargo.toggle_foot()
+		game.cargo.actor.position=FARM+Vector3(0,.2,-1);game.cargo.actor.velocity=Vector3.ZERO
+	if command=="inventory":game.career.open_inventory()
+	if command=="close_inventory":game.career.close_panel()
+	if command=="duplicate":ledger.complete_farm_job({"job_id":JOB,"packages":1})
+	var inventory:Dictionary={}
+	for key in ["primary","dismiss","next_orb"]:
+		var button:Button=game.career.get(key);inventory[key]=button_point(button)
+	var screen:Vector2=game.hud.size
+	JavaScriptBridge.eval("window.fedupSeasonal="+JSON.stringify({"borrowed":borrowed(),"completed":completed(),"orbs":ledger.orb_count(),"receipts":ledger.seasonal_receipts.size(),"vehicle":game.vehicle_id,"on_foot":game.cargo.on_foot,"prompt":prompt,"primary":button_point(primary),"cancel":button_point(cancel),"viewport":[screen.x,screen.y],"panel":[panel.position.x,panel.position.y,panel.size.x,panel.size.y],"inventory":inventory,"inventory_panel":[game.career.panel.position.x,game.career.panel.position.y,game.career.panel.size.x,game.career.panel.size.y],"inventory_prompt":game.career.prompt,"objective":objective(),"energy":game.cargo.actor.energy}))

@@ -26,7 +26,7 @@ const LINES=[
 	["DRIVER","What kind of issue?"],
 	["DISPATCH","One parcel wasn't meant to be delivered. It contains an unregistered power orb. Its energy signature is very unstable."],
 	["DRIVER","You sent me out with WHAT?!"],
-	["DISPATCH","We're reviewing who authorized it. Meanwhile, go back to Public Lane and bring that parcel in."],
+	["DISPATCH","The carton is stamped H-17, with no supplier name. We're reviewing who authorized it. Go back to Public Lane and bring that parcel in."],
 	["DRIVER","And if someone has already activated it?"],
 	["DISPATCH","Keep your distance. Someone else may be looking for it. RECALL ORDER: Public Lane / Cross Town."]]
 

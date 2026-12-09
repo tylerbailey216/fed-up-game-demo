@@ -2,6 +2,12 @@ extends RefCounted
 ## Describes an available manual action. Walking over loose parcels stays automatic.
 static func current(game:Node) -> Dictionary:
 	if not game.driving or game.paused or game.options.visible or game.garage.visible:return {}
+	if game.seasonal:
+		if game.seasonal.panel.visible or game.career.panel.visible:return {}
+		if game.seasonal.nearby():return {"button":"exit","key":"X","text":"FARM CONTRACT" if not game.seasonal.borrowed() else ("RETURN TURKEY" if game.seasonal.completed() else "HAND OVER PARCEL"),"target":game.seasonal.FARM if not game.seasonal.borrowed() or game.seasonal.completed() else game.seasonal.STALL}
+		if game.seasonal.borrowed():
+			if game.cargo.can_enter_truck():return {"button":"exit","key":"X","text":"ENTER TURKEY","target":game.van.position}
+			return {}
 	if game.career and game.career.active():
 		if game.career.panel.visible:return {}
 		var kind:String=game.career.nearby_interaction()

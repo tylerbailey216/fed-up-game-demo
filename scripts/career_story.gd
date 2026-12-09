@@ -13,6 +13,7 @@ var message:Label
 var primary:Button
 var secondary:Button
 var dismiss:Button
+var next_orb:Button
 var prompt:=""
 var activated:=false
 var shop_target:=Vector3(23,0,43)
@@ -33,6 +34,7 @@ func _ready() -> void:
 	if not game.dispatch_review:ledger.path="user://fedup_career.cfg"
 	ledger.persistent=not game.automated_run and not "--career-qa" in OS.get_cmdline_user_args()
 	ledger.load_progress()
+	if get_tree().has_meta("seasonal_snapshot"):ledger.restore(get_tree().get_meta("seasonal_snapshot"));get_tree().remove_meta("seasonal_snapshot")
 	for vehicle in game.fleet.catalog:
 		if game.fleet.unlocked(vehicle.id) and not ledger.qualifications.has(vehicle.id):ledger.qualifications.append(vehicle.id)
 	ledger.save_progress();build_props();build_panel();build_civilian_job()
@@ -109,11 +111,13 @@ func build_panel() -> void:
 	preload("res://scripts/action_marquee.gd").decorate(primary)
 	primary.pressed.connect(choose_primary);secondary.pressed.connect(choose_secondary);panel.hide()
 	dismiss=Button.new();dismiss.text="CLOSE / BACK TO PLAY";dismiss.theme=game.menu.theme;dismiss.add_theme_font_override("font",preload("res://assets/fonts/Bangers-Regular.ttf"));column.add_child(dismiss);dismiss.pressed.connect(close_panel);dismiss.hide()
+	next_orb=Button.new();next_orb.text="SELECT NEXT ORB";next_orb.theme=game.menu.theme;next_orb.add_theme_font_override("font",preload("res://assets/fonts/Bangers-Regular.ttf"));column.add_child(next_orb);column.move_child(next_orb,dismiss.get_index());next_orb.hide();next_orb.pressed.connect(func():ledger.cycle_orb();refresh_panel())
 
 func terminate() -> void:
 	ledger.terminate();begin_on_foot()
 
 func begin_on_foot() -> void:
+	if ledger.vehicle_loans.has("turkey"):activated=true;return
 	game.van.speed=0;game.van.planar_velocity=Vector3.ZERO;game.van.velocity=Vector3.ZERO
 	game.van.parking_brake=true;game.van.engine_on=false;game.van.active=true
 	if not game.cargo.on_foot:game.cargo.toggle_foot()
@@ -132,21 +136,24 @@ func near_target() -> bool:
 	return game.cargo.on_foot and game.cargo.actor.position.distance_to(target)<4.3
 
 func guidance_target() -> Vector3:
+	if game.seasonal and ledger.egg=="source":return game.seasonal.target()
 	if ledger.uniform=="worn":return target
 	if ledger.egg=="source":return source_target
-	if ledger.contracts.get("market_recovery","")=="completed" and ledger.egg=="inventory" and ledger.orb_equipped:return source_target
+	if ledger.contracts.get("market_recovery","")=="completed" and ledger.original_equipped():return source_target
 	if ledger.contracts.get("market_recovery","")=="completed" and ledger.egg=="dumpster":return target
 	if ledger.contracts.get("market_recovery","")=="completed":return target
 	return parcel_target if ledger.contracts.get("market_recovery","")=="accepted" else shop_target
 
 func guidance_label() -> String:
+	if game.seasonal and ledger.egg=="source":return "TURKEY TRAIL FARM / HARVEST WORK"
 	if ledger.uniform=="worn":return "DUMPSTER / RETURN UNIFORM"
 	if ledger.egg=="source":return "POWER RETURNED / DEMO COMPLETE"
-	if ledger.orb_equipped:return "UNKNOWN SIGNAL / INSPECT"
+	if ledger.original_equipped():return "UNKNOWN SIGNAL / INSPECT"
 	if ledger.contracts.get("market_recovery","")=="completed":return "DUMPSTER / INVESTIGATE GLOW" if ledger.egg=="dumpster" else "ORB INVENTORY / PAUSE MENU"
 	return "MARKET PARCEL / WALK OVER" if ledger.contracts.get("market_recovery","")=="accepted" else "MARKET / INSPECT DESK"
 
 func objective() -> String:
+	if game.seasonal and ledger.egg=="source":return game.seasonal.objective()
 	if not active():return ""
 	var inspect:String="TAP INSPECT" if game.touch_controls.enabled else "PRESS X"
 	if ledger.uniform=="worn":return "RETURN UNIFORM AT DUMPSTER / "+inspect
@@ -154,13 +161,13 @@ func objective() -> String:
 	if state=="accepted":return "WALK OVER GOLD-MARKED MARKET PARCEL"
 	if state=="carrying":return "RETURN TO MARKET DESK / "+inspect
 	if ledger.egg=="source":return "POWER SOURCE RETURNED / DEMO STORY COMPLETE / EXPLORE OR START OVER"
-	if state=="completed" and ledger.orb_equipped:return "ORB REACTING / FOLLOW VIOLET SIGNAL / "+inspect
+	if state=="completed" and ledger.original_equipped():return "ORB REACTING / FOLLOW VIOLET SIGNAL / "+inspect
 	if state=="completed":return "PAID $%d / INVESTIGATE THE GLOW AT THE DUMPSTER" % ledger.money if ledger.egg=="dumpster" else "ORB SECURED / PAUSE MENU > ORB INVENTORY / TEST ITS EFFECT"
 	return "MARKET DESK / "+inspect+" TO ASK FOR WORK"
 
 func nearby_interaction() -> String:
 	if not active() or not game.cargo.on_foot:return ""
-	if ledger.orb_equipped and ledger.contracts.get("market_recovery","")=="completed" and game.cargo.player_position().distance_to(source_target)<3:return "source"
+	if ledger.original_equipped() and ledger.contracts.get("market_recovery","")=="completed" and game.cargo.player_position().distance_to(source_target)<3:return "source"
 	if ledger.uniform=="dumpster" and game.cargo.player_position().distance_to(shop_target)<4.3:
 		var state:String=ledger.contracts.get("market_recovery","")
 		return "handover" if state=="carrying" else ("job" if state.is_empty() else "job_details")
@@ -176,6 +183,7 @@ func interact() -> void:
 
 func refresh_panel() -> void:
 	dismiss.visible=prompt=="orb_inventory"
+	next_orb.visible=prompt=="orb_inventory" and ledger.orb_count()>1
 	if prompt=="source":
 		heading.text="A SIGNAL ANSWERS"
 		message.text="The orb pulls toward a concealed transmitter. A voice replies: 'Our missing power source! Please return it.' Returning it removes its effects."
@@ -184,8 +192,9 @@ func refresh_panel() -> void:
 		heading.text="POWER ORB / INVENTORY"
 		message.text="VIOLET ORB / Equipped: +20%% walking speed and engine cooling.\nStored or returned: no effect.\nUnknown origin. Someone is searching for it.\nDriver energy: %d%%." % roundi(game.cargo.actor.energy)
 		primary.text="UNEQUIP / STORE ORB" if ledger.orb_equipped else "EQUIP VIOLET ORB"
-		primary.disabled=ledger.egg!="inventory"
-		secondary.text="FORFEIT / RETURN TO DUMPSTER";secondary.visible=ledger.egg=="inventory";return
+		copy_orb_inventory()
+		primary.disabled=ledger.orb_count()==0
+		secondary.text="FORFEIT SELECTED ORB";secondary.visible=ledger.orb_count()>0;return
 	primary.disabled=false
 	if prompt=="civilian_job":
 		var state:String=ledger.contracts.get("market_recovery","")
@@ -224,16 +233,21 @@ func open_inventory() -> void:
 	prompt="orb_inventory";refresh_panel();panel.show()
 	if game.cargo.on_foot:game.cargo.actor.set_physics_process(false)
 
+func copy_orb_inventory() -> void:
+	var selected:=ledger.available_orb_id();var name:="NONE" if selected.is_empty() else ("FIRST DISCOVERY" if selected==ledger.EGG_ID else "HARVEST BONUS")
+	message.text="VIOLET / +20%% walking speed; cools warm engines.\nEquipped only. Stored or forfeited: no effect.\nOrbs: %d / Selected: %s\nUnknown origin. Driver energy: %d%%." % [ledger.orb_count(),name,roundi(game.cargo.actor.energy)]
+
 func close_panel() -> void:
 	if prompt=="orb_inventory":game.van.active=inventory_was_active
 	panel.hide();prompt="";game.touch_controls.release_inputs();game.cargo.actor.set_physics_process(true)
 
 func _process(_delta:float) -> void:
 	if OS.has_feature("web") and "--career-qa" in OS.get_cmdline_user_args():publish_qa()
-	if ledger.orb_equipped and ledger.egg=="inventory" and game.driving and not game.paused and game.van.engine_on:
+	if ledger.orb_equipped and not ledger.available_orb_id().is_empty() and game.driving and not game.paused and game.van.engine_on and game.van.temperature_f>100:
 		game.van.temperature_f=move_toward(game.van.temperature_f,100,_delta*4)
+	if game.seasonal and game.seasonal.borrowed() and prompt!="orb_inventory":return
 	if not active() and prompt!="orb_inventory":return
-	source_marker.visible=ledger.orb_equipped and ledger.contracts.get("market_recovery","")=="completed"
+	source_marker.visible=ledger.original_equipped() and ledger.contracts.get("market_recovery","")=="completed"
 	returned_orb.visible=ledger.egg=="source"
 	update_civilian_job()
 	marker.visible=active() and not near_target() and not ledger.orb_equipped and ledger.egg!="source"
@@ -248,7 +262,7 @@ func _process(_delta:float) -> void:
 	if OS.has_feature("web"):ratio=size.y/maxf(1,float(JavaScriptBridge.eval("document.getElementById('canvas').getBoundingClientRect().height")))
 	var width:=minf(740,size.x-32);panel.size.x=width;message.custom_minimum_size.x=width-32
 	heading.add_theme_font_size_override("font_size",roundi(23*ratio));message.add_theme_font_size_override("font_size",roundi(18*ratio))
-	for button in [primary,secondary,dismiss]:button.custom_minimum_size.y=maxf(44,44*ratio);button.add_theme_font_size_override("font_size",roundi(18*ratio))
+	for button in [primary,secondary,dismiss,next_orb]:button.custom_minimum_size.y=maxf(44,44*ratio);button.add_theme_font_size_override("font_size",roundi(18*ratio))
 	panel.size.y=0;panel.position=Vector2((size.x-width)*.5,size.y-panel.get_combined_minimum_size().y-20)
 
 func publish_qa() -> void:

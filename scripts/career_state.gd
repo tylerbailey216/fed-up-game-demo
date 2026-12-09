@@ -17,17 +17,94 @@ var qualifications:Array=[]
 var personal_vehicles:Array=[]
 var vehicle_loans:Dictionary={}
 var orb_equipped:=false
+var orbs:Dictionary={}
+var selected_orb:=""
+var seasonal_receipts:Dictionary={}
+var save_error:Error=OK
+const FARM_JOB:="turkey-trail-harvest-001"
+
+func sync_orbs() -> void:
+	if egg in ["inventory","source"] and not orbs.has(EGG_ID):
+		orbs[EGG_ID]={"type":"violet","state":"stored" if egg=="inventory" else "returned","job":"original-incident","supplier":"H-17"}
+	if selected_orb.is_empty() and egg=="inventory":selected_orb=EGG_ID
+	if orb_equipped and not available_orb_id().is_empty():orbs[available_orb_id()].state="equipped"
+
+func available_orb_id() -> String:
+	if orbs.has(selected_orb) and orbs[selected_orb].state in ["stored","equipped"]:return selected_orb
+	for id in orbs:
+		if orbs[id].state in ["stored","equipped"]:return id
+	return ""
+
+func orb_count() -> int:
+	var count:=0
+	for item in orbs.values():
+		if item.state in ["stored","equipped"]:count+=1
+	return count
+
+func original_equipped() -> bool:
+	return orb_equipped and available_orb_id()==EGG_ID
+
+func cycle_orb() -> void:
+	var ids:Array=[]
+	for id in orbs:
+		if orbs[id].state in ["stored","equipped"]:
+			orbs[id].state="stored";ids.append(id)
+	if ids.is_empty():return
+	selected_orb=ids[(ids.find(available_orb_id())+1)%ids.size()];orb_equipped=false;save_progress()
+
+func snapshot() -> Dictionary:
+	var result:Dictionary={}
+	for field in ["employment","uniform","egg","orb_equipped","encounter_seen","occupation","money","contacts","contracts","reward_receipts","qualifications","personal_vehicles","vehicle_loans","orbs","selected_orb","seasonal_receipts"]:result[field]=get(field)
+	return result.duplicate(true)
+
+func restore(value:Dictionary) -> void:
+	for field in value:
+		if field in snapshot():set(field,value[field])
+	sync_orbs()
+
+func commit_seasonal(before:Dictionary) -> bool:
+	save_progress()
+	if not persistent or save_error==OK:return true
+	restore(before);return false
+
+func accept_farm_job() -> bool:
+	if employment!="terminated" or contracts.get("market_recovery","")!="completed" or contracts.has(FARM_JOB):return false
+	var before:=snapshot()
+	contracts[FARM_JOB]="accepted";vehicle_loans["turkey"]={"employer":"turkey_trail","job":FARM_JOB};occupation="farm_courier"
+	return commit_seasonal(before)
+
+func complete_farm_job(receipt:Dictionary) -> bool:
+	if str(receipt.get("job_id",""))!=FARM_JOB or int(receipt.get("packages",0))!=1 or contracts.get(FARM_JOB,"")!="accepted" or seasonal_receipts.has(FARM_JOB) or not vehicle_loans.has("turkey"):return false
+	var before:=snapshot();var id:=FARM_JOB+"-orb-001"
+	contracts[FARM_JOB]="completed";seasonal_receipts[FARM_JOB]=receipt.duplicate(true)
+	for item in orbs.values():
+		if item.state=="equipped":item.state="stored"
+	orbs[id]={"type":"violet","state":"stored","job":FARM_JOB,"supplier":"H-17"};selected_orb=id;orb_equipped=false
+	return commit_seasonal(before)
+
+func return_farm_vehicle() -> bool:
+	if not vehicle_loans.has("turkey"):return false
+	var before:=snapshot();vehicle_loans.erase("turkey");occupation="independent"
+	if contracts.get(FARM_JOB,"")=="accepted":contracts.erase(FARM_JOB)
+	return commit_seasonal(before)
 
 func set_orb_equipped(value:bool) -> bool:
-	if egg!="inventory":return false
-	orb_equipped=value;save_progress();return true
+	sync_orbs();var id:=available_orb_id()
+	if id.is_empty():return false
+	for item in orbs.values():
+		if item.state=="equipped":item.state="stored"
+	selected_orb=id;orbs[id].state="equipped" if value else "stored";orb_equipped=value;save_progress();return true
 
 func forfeit_orb() -> bool:
-	if egg!="inventory":return false
-	egg="dumpster";orb_equipped=false;save_progress();return true
+	sync_orbs();var id:=available_orb_id()
+	if id.is_empty():return false
+	orbs[id].state="forfeited"
+	if id==EGG_ID:egg="dumpster"
+	selected_orb="";orb_equipped=false;save_progress();return true
 
 func return_orb() -> bool:
 	if egg!="inventory" or contracts.get("market_recovery","")!="completed":return false
+	sync_orbs();orbs[EGG_ID].state="returned";selected_orb=""
 	egg="source";orb_equipped=false;contracts["orb_return"]="completed";save_progress();return true
 
 func vehicle_access(id:String,qualified:bool) -> bool:
@@ -66,14 +143,18 @@ func load_progress() -> void:
 	reward_receipts=file.get_value("profile","reward_receipts",[])
 	qualifications=file.get_value("access","qualifications",[]);personal_vehicles=file.get_value("access","personal_vehicles",[])
 	vehicle_loans=file.get_value("access","vehicle_loans",{})
+	orbs=file.get_value("orbs","items",{});selected_orb=str(file.get_value("orbs","selected",""));seasonal_receipts=file.get_value("orbs","seasonal_receipts",{})
+	sync_orbs()
 
 func save_progress() -> void:
 	if not persistent:return
 	var file:=ConfigFile.new()
-	file.set_value("career","schema",2);file.set_value("career","employment",employment)
+	sync_orbs()
+	file.set_value("career","schema",3);file.set_value("career","employment",employment)
 	file.set_value("career","encounter_seen",encounter_seen)
 	file.set_value("objects",UNIFORM_ID,uniform);file.set_value("objects",EGG_ID,egg)
 	file.set_value("objects","orb_equipped",orb_equipped)
+	file.set_value("orbs","items",orbs);file.set_value("orbs","selected",selected_orb);file.set_value("orbs","seasonal_receipts",seasonal_receipts)
 	file.set_value("profile","occupation",occupation);file.set_value("profile","money",money)
 	file.set_value("profile","contacts",contacts);file.set_value("profile","contracts",contracts)
 	file.set_value("profile","reward_receipts",reward_receipts)
@@ -82,6 +163,7 @@ func save_progress() -> void:
 	var error:=file.save(path+".tmp")
 	if error==OK:error=DirAccess.rename_absolute(ProjectSettings.globalize_path(path+".tmp"),ProjectSettings.globalize_path(path))
 	if error!=OK:push_error("Career preview save failed: "+str(error))
+	save_error=error
 
 func terminate() -> bool:
 	if employment=="terminated":return false
@@ -93,4 +175,4 @@ func deposit_uniform() -> bool:
 
 func take_egg() -> bool:
 	if uniform!="dumpster" or egg!="dumpster":return false
-	egg="inventory";encounter_seen=true;save_progress();return true
+	orbs.erase(EGG_ID);egg="inventory";encounter_seen=true;save_progress();return true

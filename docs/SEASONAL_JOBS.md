@@ -1,0 +1,39 @@
+# Employer-issued vehicles: Turkey Trail first contract
+
+## Locked direction
+
+New Delivery Mayhem players start with their assigned FedUp van. Vehicle opportunities come from employers and contracts encountered in the world. The old garage, fleet illustrations and earned unlock records remain intact; Zen retains its sandbox garage. Mayhem no longer offers the opening vehicle-selection step or general vehicle selection from the pause menu. No new gameplay mode is added.
+
+Seasonal employers unknowingly receive contained extraterrestrial power sources as promotional employee bonuses. The black shells and glowing elemental hexagons remain intact; nothing hatches. The recurring **H-17 / TRANSIT** paperwork stamp links the original incident carton and the farm's bonus stock. It is a clue, not the supplier's identity or a conspiracy explanation. No new boss, research career or supplier resolution is implemented.
+
+## Playable prototype
+
+After the independent Market Shop parcel assignment pays $25, Turkey Trail Farm offers one harvest delivery. Returning the original power source now guides the player toward the farm; exploring there earlier also works after that market assignment. Visitors without the qualification can inspect the desk for the requirement.
+
+The farm sits beyond the southwest neighborhood. Its connected paved lane runs south from the existing west intersection and then west to the farm. It deliberately uses the farm setback exception; urban storefronts retain their connected sidewalk rule. The red barn, cream trim, purple doors, pumpkin produce counters, fence and shipping crate use existing approved geometry/material conventions. No character drawings or raster artwork are replaced.
+
+1. Walk to the gold-marked farm desk; X / INSPECT opens the job offer.
+2. Accept the contract. A confirmed loading transition issues the existing Gobble Express as a **temporary farm loan** and positions it in the farm staging lane.
+3. Follow the farm route into town. Existing WASD + Space/Shift, touch steering + GAS/BRAKE and controller equivalents are unchanged.
+4. Brake beside the Market Harvest Desk, dismount, walk to the receiving point and HAND OVER the produce parcel. The turkey must remain within 10 m. Driving through the point does not complete delivery.
+5. One valid handoff earns one violet power orb. Follow the return route and inspect the farm desk to return the borrowed turkey. The reward remains in inventory; permanent ownership is not granted.
+
+The turkey uses the approved existing model, rig, colors and seated rider. Its future vehicle-specific rear launcher is not part of this handoff prototype. The farm work parcel uses its own `delivery_ledger.gd` consignment and correct receiving address; it does not credit a FedUp fleet delivery or duplicate the $25 market payment.
+
+If stuck or the borrowed vehicle becomes disabled, pause and choose **Return to farm / retry borrowed vehicle**. An unfinished assignment is abandoned without a reward and can be retried under the same ID. A finished assignment remains credited. This first loan uses a secured employer consignment, not the original FedUp fixed-quota cargo-spill stage.
+
+## Inventory and receipts
+
+Career schema 3 adds uniquely identified orb records, a selected orb and separate seasonal delivery receipts. Existing original-orb saves migrate using the preserved legacy key, with no deletion of fleet qualifications, money or prior receipts. Inventory can cycle between owned orbs, equip one, store it or forfeit it. This milestone implements violet effects only: faster walking and cooling above 100 F while the vehicle runs. Stored, forfeited or returned objects have no equipped effect.
+
+`turkey-trail-harvest-001` is one unique qualifying assignment, with one allocated promotional reward. Completion atomically persists its receipt and `turkey-trail-harvest-001-orb-001`. Replaying, reopening or submitting the same receipt cannot mint another orb. A genuinely new future assignment needs a distinct job ID. Money, personal ownership, loans, fleet receipts, prestige and orb rewards remain separate. Forfeiting a seasonal orb does not renew its reward entitlement.
+
+## Deliberate limits
+
+The demo farm contract is open year-round and its offer says so. Annual calendar openings, archive/replay access, Winter Wonderland, Platinum Beach, jet skis and additional contracts remain future work. No calendar or water-physics implementation is implied. The current playable loop ends after this single farm assignment and return, with clear inventory/exploration guidance.
+
+## Validation
+
+`--seasonal-test --winding` walks to the actual farm, accepts through its interaction, reloads the loan, drives all outbound and return legs with direction/gas/brake input, dismounts for the handoff, remounts, returns the loan and verifies save/load plus duplicate/wrong-job rejection. The test does not teleport through the delivery route.
+
+`tools/browser_seasonal.cjs` checks the assigned-van opening, actual single-click/tap offer/accept/handoff/inventory/return buttons, two-orb selection, responsive panel bounds and scene transitions at 390x680, 844x390, 768x1024 and 1280x720. Its explicit `?qa=seasonal` fixture positions actors for layout checks only; the native regression provides the physical route evidence. Headless checks are not physical-phone/controller performance measurements.

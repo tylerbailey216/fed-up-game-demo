@@ -18,6 +18,7 @@ func _ready() -> void:
 		m.ball(Vector3(side*.56,.52,0),Vector3(.02,.35,.31),Color("161127"))
 		for z in [-.08,.08]:m.ball(Vector3(side*.58,.56,z),Vector3(.015,.09,.07),Color("ffd044"))
 	m.brand(Vector3(0,.58,-.49),PI,.57);m.batch()
+	var stamp:=Label3D.new();stamp.text="H-17 / TRANSIT";stamp.font=preload("res://assets/fonts/BarlowCondensed-Bold.ttf");stamp.font_size=24;stamp.pixel_size=.003;stamp.modulate=Color("23152f");stamp.position=Vector3(0,.19,-.51);stamp.rotation.y=PI;carton.add_child(stamp)
 	open_carton=Node3D.new();add_child(open_carton);m.root=open_carton
 	m.box(Vector3(0,.04,.6),Vector3(1.1,.07,1.0),Color("d9a25b"))
 	for side in [-1,1]:

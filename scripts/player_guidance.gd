@@ -10,6 +10,8 @@ static func raw_step(cargo:Node) -> Dictionary:
 	var game:Node=cargo.game
 	var touch:bool=game.touch_controls.enabled
 	var walk:String="WALK" if touch else "X: WALK"
+	if game.seasonal and game.seasonal.borrowed():return {"text":game.seasonal.objective(),"target":game.seasonal.target(),"label":"TURKEY TRAIL / RETURN" if game.seasonal.completed() else "HARVEST DELIVERY"}
+	if game.seasonal and game.seasonal.nearby():return {"text":"TURKEY TRAIL JOB DESK / X OR INSPECT","target":game.seasonal.FARM,"label":"FARM / INSPECT"}
 	if game.career and game.career.active():
 		var story:Node=game.career
 		return {"text":story.objective(),"target":story.guidance_target(),"label":story.guidance_label()}

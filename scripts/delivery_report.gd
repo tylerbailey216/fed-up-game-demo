@@ -26,7 +26,10 @@ func _ready() -> void:
 	add_child(replay);hide()
 	garage=Button.new();garage.text="VEHICLE GARAGE";garage.theme=game.menu.theme
 	garage.add_theme_font_override("font",LOGO);garage.add_theme_font_size_override("font_size",20)
-	garage.pressed.connect(func():game.return_to_menu();game.open_garage());add_child(garage)
+	garage.pressed.connect(func():
+		game.return_to_menu()
+		if not game.seasonal_enabled:game.open_garage());add_child(garage)
+	if game.seasonal_enabled:garage.text="MAIN MENU"
 
 func _process(delta:float) -> void:
 	if not game.cargo.complete:

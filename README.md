@@ -1,10 +1,10 @@
 # FedUp Driver — Cleveland browser demo
 
-The Alien Egg Incident now continues **Delivery Mayhem automatically**: finish the delivery, answer dispatch, return to the recalled parcel and witness the hatching. It is part of the same arcade run, with no extra mode or special launch link. An optional neutral containment prototype now follows the reveal: three gemstone hits award one-time prestige. Moving attacks and elemental boss battles remain future work. [Implemented sequence and artwork](docs/ALIEN_INCIDENT_PHASE1.md).
+Delivery Mayhem begins with your assigned FedUp van. The unauthorized parcel incident reveals an intact black, glowing power source; it does not hatch. Discover, equip, store or return orbs as the story continues. [Power orb implementation](docs/POWER_ORB_UPDATE.md).
 
-After loading, choose a vehicle in the illustrated garage. The original truck and Thanksgiving **Gobble Express** turkey mount start unlocked; completed Delivery Mayhem deliveries unlock the semi at **1**, tank at **3**, and Santa sleigh at **5**. Locked rides show silhouettes and padlocks. The completion report includes **Vehicle Garage** alongside replay. Career progress saves on this device/browser; it does not sync between devices.
+Work vehicles come from jobs. After the independent Market Shop assignment, discover **Turkey Trail Farm**, borrow Gobble Express, hand over one harvest parcel at market and earn one uniquely receipted power orb. Return the turkey to the farm; the reward stays with you. This first demo contract is open year-round. [Play flow and limits](docs/SEASONAL_JOBS.md).
 
-The sleigh drives on the ground or flies at low altitude: **V** on desktop or **FLY / LAND** on touchscreens. Land before exiting or delivering. Both modes use the same fleet. See [fleet and delivery foundations](docs/FLEET_AND_DELIVERIES.md) for current behavior, artwork provenance and planned extensions.
+The illustrated garage and existing unlock records are preserved for Zen sandbox driving and historical test fixtures. Normal Mayhem does not begin with vehicle selection. Winter Wonderland, Platinum Beach, annual calendar events and other career vehicle qualifications remain future work. Progress saves on this device/browser, not a cross-device account.
 
 One Godot 4.5.1 project for desktop, phone and tablet browsers. The world renders at the screen's aspect ratio and the HUD reflows; portrait play does not stretch the original cockpit artwork.
 
@@ -14,7 +14,7 @@ The repository contains source; the Pages link runs the exported game. A WebGL 2
 
 ## Play
 
-Choose **Start Route** after selecting a vehicle. In the current winding Delivery Mayhem district, **WASD / arrows** choose a screen-relative direction, **Space** accelerates, and **Shift** brakes. Touch uses the direction stick plus **GAS / BRAKE**; brake overrides held gas. Releasing gas coasts down. Speed is capped at about 22 mph. Walking remains screen-relative; Shift / RUN sprints. Historical rectangular test fixtures retain automatic acceleration.
+Choose **START ASSIGNED VAN ROUTE** in Mayhem, or **Start Zen Drive** for exploration. In the current winding Delivery Mayhem district, **WASD / arrows** choose a screen-relative direction, **Space** accelerates, and **Shift** brakes. Touch uses the direction stick plus **GAS / BRAKE**; brake overrides held gas. Releasing gas coasts down. Speed is capped at about 22 mph. Walking remains screen-relative; Shift / RUN sprints. Historical rectangular test fixtures retain automatic acceleration.
 
 [Phase 1 demo polish](docs/DEMO_POLISH_PHASE_1.md) adds brief comic impact sparks, pickup/route/completion sounds, a pulsing recovery counter, and a readable animated dispatch report. The current curb-return fix keeps the raised sidewalks and bumps while removing a hidden grass lip and false collision seam. Original artwork, driving controls and damage rules are preserved.
 

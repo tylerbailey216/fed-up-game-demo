@@ -12,6 +12,8 @@ func check_boot() -> void:
 	valid=valid and game.career_prototype and game.career and game.career.ledger.path=="user://fedup_career.cfg"
 	valid=valid and game.alien_encounter!=null
 	valid=valid and game.highway.get("manual_arcade")==true and game.package_launch and game.package_launch.targets.size()==2
+	valid=valid and game.seasonal_enabled and game.seasonal!=null and not game.garage.visible
+	valid=valid and game.vehicle_id==("turkey" if game.career.ledger.vehicle_loans.has("turkey") else "truck")
 	if valid:print("RELEASE BOOT PASS / ordinary Mayhem enables dispatch and preserves stable fleet saves")
 	else:push_error("RELEASE BOOT TEST FAIL / default flow or save paths differ")
 	quit(0 if valid else 1)

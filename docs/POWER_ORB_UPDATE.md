@@ -1,5 +1,7 @@
 # Power orb continuation and player readability
 
+The subsequent [Turkey Trail milestone](SEASONAL_JOBS.md) extends the original single-orb save into a collection and continues the normal post-return story into an employer-issued vehicle job. Its demo-ending guidance replaces the earlier endpoint described below in ordinary play; historical orb/career fixtures retain their isolated endpoint.
+
 December 9, 2026. The former creature-origin hook is replaced in normal play by an intact black, glowing hex-patterned power orb. Existing art, driver identity, steering and camera bearing are preserved. Old code identifiers and save keys remain for compatibility; they do not describe the player-facing fiction. The old boss encounter remains an isolated regression/development fixture and is no longer offered by the incident panel.
 
 ## Playable continuation

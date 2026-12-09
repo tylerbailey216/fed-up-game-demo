@@ -175,10 +175,12 @@ func next_stage() -> void:
 	else:game.van.notify_driver("STAGE %d / %s / %d PACKAGES" % [stage_index+1,stages[stage_index].name,quota])
 
 func can_enter_truck() -> bool:
+	if game.seasonal and game.seasonal.borrowed():return on_foot and not game.van.wrecked and actor.position.distance_to(game.van.position)<=5
 	if game.career and game.career.active():return false
 	return on_foot and (not complete or (game.incident and game.incident.recalling())) and not game.van.wrecked and actor.position.distance_to(game.van.position)<=5
 
 func entry_instruction(touch:=false) -> String:
+	if game.seasonal and game.seasonal.borrowed():return game.seasonal.objective()
 	if game.career and game.career.active():return game.career.objective()
 	if not on_foot:return ""
 	if game.van.wrecked:return "COLLECT %d PACKAGES TO REPAIR TRUCK" % remaining_packages()
@@ -187,7 +189,7 @@ func entry_instruction(touch:=false) -> String:
 	return "TRUCK %d m / TAP ENTER WHEN BESIDE IT" % meters if touch else "TRUCK %d m / PRESS X WHEN BESIDE IT" % meters
 
 func toggle_foot() -> void:
-	if on_foot and game.career and game.career.active():game.van.notify_driver("COMPANY VEHICLE RECLAIMED / CONTINUE ON FOOT");return
+	if on_foot and game.career and game.career.active() and not (game.seasonal and game.seasonal.borrowed()):game.van.notify_driver("COMPANY VEHICLE RECLAIMED / CONTINUE ON FOOT");return
 	if not on_foot and (game.flight.enabled or game.flight.landing) and not game.van.wrecked:
 		game.van.notify_driver("LAND THE SLEIGH BEFORE STEPPING OUT");return
 	if game.van.stunts.active:
@@ -227,6 +229,9 @@ func toggle_foot() -> void:
 	game.van.notify_driver("ON FOOT - WASD move / Shift run / X enter truck")
 
 func interact() -> void:
+	if game.seasonal:
+		if game.seasonal.nearby():game.seasonal.interact();return
+		if game.seasonal.borrowed():toggle_foot();return
 	if game.career and game.career.active():game.career.interact();return
 	if not complete or (game.incident and game.incident.recalling()):toggle_foot()
 
@@ -294,7 +299,7 @@ func update_checkpoint(delta:float) -> void:
 				var accurate:bool=game.package_launch!=null and ledger.manifest.get(0)=="delivered"
 				if game.fleet.finish_contract(ledger.job_id,game.vehicle_id,peak_damage,game.package_launch.misses if game.package_launch else 999,accurate):unlocked_names.append(str(game.fleet.spec("semi").name))
 			for vehicle in game.fleet.catalog:
-				if int(vehicle.deliveries)==game.fleet.deliveries and game.fleet.unlocked(vehicle.id):unlocked_names.append(str(vehicle.name))
+				if not game.seasonal_enabled and int(vehicle.deliveries)==game.fleet.deliveries and game.fleet.unlocked(vehicle.id):unlocked_names.append(str(vehicle.name))
 		game.van.speed=0;game.van.planar_velocity=Vector3.ZERO;game.van.velocity=Vector3.ZERO
 		if is_instance_valid(game.get("gameplay_feedback")):game.gameplay_feedback.completed()
 		show_popup("DEMO COMPLETE!\nALL %d PACKAGES DELIVERED" % quota)

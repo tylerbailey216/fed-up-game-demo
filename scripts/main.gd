@@ -63,6 +63,9 @@ var progression_prototype:=false
 var dispatch_prototype:=false
 var dispatch_review:=false
 var career_prototype:=false
+var seasonal:Node3D
+var seasonal_enabled:=false
+var farm_return_button:Button
 var action_prompt:Control
 var career:Node3D
 var alien_encounter:Node3D
@@ -83,6 +86,7 @@ func _ready() -> void:
 	dispatch_prototype="--dispatch-prototype" in args or "--dispatch-test" in args
 	dispatch_review=dispatch_prototype
 	career_prototype="--career-prototype" in args or "--career-test" in args
+	if "--seasonal-test" in args or "--seasonal-qa" in args:career_prototype=true
 	if career_prototype:dispatch_prototype=true;dispatch_review=true
 	for flag in ["--driving-test","--crash-test","--traffic-test","--traffic-capture","--offroad-test","--offroad-capture","--handling-test","--handling-capture","--smoke-test"]:
 		if flag in args: legacy_test = true
@@ -124,6 +128,13 @@ func _ready() -> void:
 	if "--progression-test" in args:location="arcade"
 	if dispatch_prototype and validation_run:location="arcade"
 	outerbelt=location=="motorway";arcade=location=="arcade" and not legacy_test
+	seasonal_enabled=arcade and career_prototype and ((not automated_run and not qa_run) or "--seasonal-test" in args or "--seasonal-qa" in args)
+	if seasonal_enabled:
+		var assignment:=preload("res://scripts/career_state.gd").new();assignment.path="user://fedup_career.cfg" if not dispatch_review else "user://fedup_career_preview.cfg"
+		assignment.persistent=not automated_run and not qa_run
+		if get_tree().has_meta("seasonal_snapshot"):assignment.restore(get_tree().get_meta("seasonal_snapshot"))
+		else:assignment.load_progress()
+		vehicle_id="turkey" if assignment.vehicle_loans.has("turkey") else "truck"
 	if progression_prototype and arcade and not fleet.active_contract.is_empty():package_prototype=true;fleet.selected="truck";vehicle_id="truck"
 	zen=not arcade and not legacy_test and (str(get_tree().get_meta("game_mode",""))=="zen" or not validation_run or "--zen" in args or "--zen-test" in args or "--zen-switch-test" in args or "--location-switch-test" in args)
 	if "--city-curb-return-test" in args or "--city-curb-return-capture" in args:zen=true
@@ -205,7 +216,7 @@ func _ready() -> void:
 	garage=preload("res://scripts/fleet_garage.gd").new();garage.game=self;garage.theme=menu.theme
 	var foot_meter:=preload("res://scripts/foot_energy.gd").new();foot_meter.game=self;hud.add_child(foot_meter)
 	menu.get_parent().add_child(garage);garage.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	garage.visible=not automated_run and not bool(get_tree().get_meta("start_selected_location",false))
+	garage.visible=qa_run and not automated_run and not seasonal_enabled and not bool(get_tree().get_meta("start_selected_location",false))
 	if "--fleet-qa" in args and OS.has_feature("web"):
 		var fixture:=preload("res://scripts/fleet_browser_qa.gd").new();fixture.game=self;add_child(fixture)
 	responsive_layout()
@@ -229,9 +240,13 @@ func _ready() -> void:
 		package_launch=preload("res://scripts/package_launch_prototype.gd").new();package_launch.game=self;add_child(package_launch)
 	if arcade and career_prototype:
 		career=preload("res://scripts/career_story.gd").new();career.game=self;add_child(career)
+	if seasonal_enabled:
+		seasonal=preload("res://scripts/turkey_trail.gd").new();seasonal.game=self;add_child(seasonal)
 	if arcade and incident and ((not automated_run and not qa_run) or "--boss-test" in args or "--boss-qa" in args):
 		alien_encounter=preload("res://scripts/alien_encounter.gd").new();alien_encounter.game=self;add_child(alien_encounter)
 	action_prompt=preload("res://scripts/action_prompt.gd").new();action_prompt.game=self;hud.add_child(action_prompt)
+	if "--seasonal-test" in args:
+		var tests:=preload("res://scripts/seasonal_tests.gd").new();add_child(tests);await tests.run(self);return
 	if "--boss-test" in args:
 		var tests:=preload("res://scripts/alien_encounter_tests.gd").new();add_child(tests);await tests.run(self);return
 	if "--winding-test" in args:
@@ -682,6 +697,7 @@ func build_ui() -> void:
 	choices.add_child(menu_title)
 	choices.add_child(text_label("ZEN DRIVE\nCITY STREETS / OPEN ROAD" if zen else "DELIVERY MAYHEM\nONE BLOCK / EVERY PACKAGE COUNTS",24))
 	start_button = button("Start Zen Drive" if zen else "Start Route",request_start,choices)
+	if seasonal_enabled:start_button.text="START ASSIGNED VAN ROUTE"
 	garage_button=button("Vehicle garage",open_garage,choices)
 	var primary:=StyleBoxFlat.new();primary.bg_color=Color("ffcb47");primary.border_color=Color("130d1b");primary.set_border_width_all(3);primary.set_corner_radius_all(3);primary.shadow_color=Color("130d1b");primary.shadow_size=3
 	for state in ["normal","hover","pressed","focus"]:start_button.add_theme_stylebox_override(state,primary)
@@ -690,6 +706,9 @@ func build_ui() -> void:
 	if zen:arcade_button=map_button
 	button("Dashboard / Audio [Tab]",toggle_options,choices)
 	button("Fullscreen / windowed",toggle_fullscreen,choices)
+	if seasonal_enabled:
+		farm_return_button=button("Return to farm / retry borrowed vehicle",func():
+			if seasonal:seasonal.return_early(),choices)
 	if arcade:
 		button("Orb inventory / effects",func():
 			if career:career.open_inventory(),choices)
@@ -1027,7 +1046,7 @@ func confirm_new_game() -> void:
 		if incident and incident.dispatch:paths.append(incident.dispatch.path)
 		if erase_progress_paths(paths)!=OK:
 			menu_title.text="COULD NOT CLEAR SAVED PROGRESS";return
-		for key in ["fleet_fixture","progression_snapshot","freight_trial","zen_transfer","start_selected_location"]:
+		for key in ["fleet_fixture","progression_snapshot","freight_trial","zen_transfer","start_selected_location","seasonal_snapshot","farm_return","farm_test_phase"]:
 			if get_tree().has_meta(key):get_tree().remove_meta(key)
 		get_tree().paused=false
 		get_tree().reload_current_scene.call_deferred())
@@ -1043,6 +1062,7 @@ func erase_progress_paths(paths:Array) -> Error:
 	return OK
 
 func open_garage() -> void:
+	if seasonal_enabled:van.notify_driver("WORK VEHICLES ARE ISSUED BY EMPLOYERS / DISCOVER JOBS IN TOWN");return
 	if career and career.active():van.notify_driver("COMPANY VEHICLES RECLAIMED / CONTINUE ON FOOT");return
 	if incident and (incident.state in ["call","recall","hatching","revealed","containment","disciplinary","assignment_failed"] or (incident.state=="delivery" and cargo.complete)):
 		van.notify_driver("FINISH THIS DISPATCH ASSIGNMENT OR REVIEW BEFORE CHANGING VEHICLES");return
@@ -1059,6 +1079,8 @@ func _process(_delta:float) -> void:
 		if career and career.active():garage_button.disabled=true;garage_button.text="Company vehicles reclaimed / on foot"
 		garage_button.text="Vehicle garage / finish dispatch first" if recall_busy and dispatch_prototype else ("Vehicle garage / finish recall first" if recall_busy else ("Vehicle garage / finish route first" if route_busy else "Vehicle garage"))
 		if career and career.active():garage_button.text="Company vehicles reclaimed / on foot"
+		if seasonal_enabled:garage_button.disabled=true;garage_button.text="Work vehicles / issued by employers"
+	if farm_return_button:farm_return_button.visible=seasonal!=null and seasonal.borrowed()
 	if not flight_button and hud:
 		flight_button=Button.new();flight_button.theme=menu.theme;flight_button.custom_minimum_size=Vector2(150,52)
 		flight_button.pressed.connect(flight.toggle);hud.add_child(flight_button)

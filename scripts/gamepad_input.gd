@@ -63,6 +63,8 @@ func _process(_delta:float) -> void:
 	if using_pad:focus_menu()
 
 func arcade_driving() -> bool:
+	if game.seasonal and game.seasonal.panel.visible:return false
+	if game.career and game.career.panel.visible:return false
 	return game.arcade and game.driving and not game.paused and not (game.cargo and game.cargo.on_foot) and not (game.options and game.options.visible) and not (game.garage and game.garage.visible)
 
 func clear_drive() -> void:
@@ -99,6 +101,7 @@ func focus_menu() -> void:
 	if game.garage and game.garage.is_visible_in_tree():root=game.garage
 	if game.incident and game.incident.panel.is_visible_in_tree():root=game.incident.panel
 	if game.career and game.career.panel.is_visible_in_tree():root=game.career.panel
+	if game.seasonal and game.seasonal.panel.is_visible_in_tree():root=game.seasonal.panel
 	if game.alien_encounter and game.alien_encounter.panel.is_visible_in_tree():root=game.alien_encounter.panel
 	if game.package_launch and game.package_launch.aiming:root=game.package_launch.panel
 	if game.options and game.options.is_visible_in_tree():root=game.options
@@ -116,6 +119,8 @@ func _input(event:InputEvent) -> void:
 	using_pad=true
 	focus_menu()
 	if event.button_index==JOY_BUTTON_B:
+		if game.seasonal and game.seasonal.panel.visible:
+			game.seasonal.close();get_viewport().set_input_as_handled();return
 		if game.garage and game.garage.visible:
 			game.garage.back_to_menu();get_viewport().set_input_as_handled();return
 		if game.options and game.options.visible:
@@ -125,7 +130,7 @@ func _input(event:InputEvent) -> void:
 	if event.button_index==JOY_BUTTON_START:key=KEY_ESCAPE
 	elif event.button_index==JOY_BUTTON_BACK:key=KEY_TAB
 	elif game.driving and not game.paused and not game.options.visible and not game.garage.visible:
-		if (game.career and game.career.panel.is_visible_in_tree()) or (game.incident and game.incident.panel.is_visible_in_tree()) or (game.alien_encounter and game.alien_encounter.active):return
+		if (game.seasonal and game.seasonal.panel.is_visible_in_tree()) or (game.career and game.career.panel.is_visible_in_tree()) or (game.incident and game.incident.panel.is_visible_in_tree()) or (game.alien_encounter and game.alien_encounter.active):return
 		match event.button_index:
 			JOY_BUTTON_X:key=KEY_X
 			JOY_BUTTON_Y:key=KEY_F
