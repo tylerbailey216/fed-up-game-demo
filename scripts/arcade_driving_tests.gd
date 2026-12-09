@@ -57,13 +57,19 @@ func run(game:Node,captures:=false) -> Array[String]:
 
 func check_directions(game:Node) -> void:
 	for wish in [Vector2.UP,Vector2.RIGHT,Vector2.DOWN,Vector2.LEFT,Vector2(1,-1).normalized(),Vector2(1,1).normalized(),Vector2(-1,1).normalized(),Vector2(-1,-1).normalized()]:
-		await prepare(game)
+		# Diagonal heading/acceleration is an input check, not a collision test.
+		# The renovated junction now has nearby shop aprons and curb end caps.
+		# Use clear shipping ground; real street laps and curb tests stay below.
+		var diagonal:bool=absf(wish.x)>.01 and absf(wish.y)>.01
+		await prepare(game,Vector3(0,.15,150) if diagonal else Vector3(0,.15,0))
 		var start:Vector3=game.van.position
+		var crashes:int=game.van.crash_serial
 		point_stick(wish);await frames(120)
 		var travel:Vector3=game.van.position-start
 		var ground:=Vector2(travel.x,travel.z)
 		var forward:Vector3=-game.van.global_basis.z
-		check(ground.length()>3 and ground.normalized().dot(wish)>.8,"Directional input autoaccelerates toward screen %s / actual=%s" % [wish,ground])
+		check(ground.length()>3 and ground.normalized().dot(wish)>.8,"Directional input autoaccelerates toward screen %s / actual=%s / vehicle=%s / origin=%s" % [wish,ground,game.vehicle_id,start])
+		if diagonal:check(game.van.crash_serial==crashes,"Clear-ground directional probe must remain free of collisions")
 		check(Vector2(forward.x,forward.z).dot(wish)>.85 and game.van.speed>=0,"Truck faces the requested direction without signed reverse: "+str(wish))
 		check(game.van.speed<=10.5,"Arcade speed remains bounded")
 		var stop_at:Vector3=game.van.position;var brake_speed:float=game.van.speed;release()

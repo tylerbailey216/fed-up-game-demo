@@ -55,6 +55,13 @@ screen axes, oblique approaches, stopped returns, tire spray, suspension,
 zero-damage checks and a real solid-wall stop; their grass sites moved because
 the former sites are now legitimate shop footprints. No assertions were removed.
 
+The isolated eight-direction input test keeps cardinal probes on the street
+and uses clear shipping grass for its diagonal probes. A Linux CI failure in
+the turkey's diagonal probe prompted this separation from junction geometry;
+distance, direction, heading, speed and braking assertions remain, with a new
+zero-collision assertion. Actual fleet laps still drive all street intersections,
+and the separate curb suite checks contact behavior without fixture-only gaps.
+
 The seven facade batches and one scenery batch are retained. Parcel Avenue's
 stored vertices fall from 28,424 to 19,968 as broad pavement and surplus detail
 are removed. Existing toon materials, lettering, storefront identities and
