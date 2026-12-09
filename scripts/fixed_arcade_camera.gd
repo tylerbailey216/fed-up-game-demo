@@ -76,5 +76,5 @@ func update_camera(delta:=0.0) -> void:
 		var half:Vector3=game.van.vehicle_bounds*.5+Vector3(.25,0,.5)
 		if game.highway.segment_covers(from,to,game.van.vehicle_center+Vector3(-half.x,-.1,-half.z),game.van.vehicle_center+Vector3(half.x,game.van.vehicle_bounds.y+.8,half.z)):
 			truck_covers_worker=true
-	game.van.body.visible=not truck_covers_worker
-	truck_outline.visible=truck_covers_worker and not reveal
+	game.van.body.visible=true
+	truck_outline.visible=false

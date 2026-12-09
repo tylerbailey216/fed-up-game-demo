@@ -35,6 +35,9 @@ func hidden_ancestor(node:Node,world:Node) -> bool:
 	return false
 
 func visible_line(game:Node,camera:Camera3D,target:Vector3,label:String) -> void:
+	if game.cargo.actor.sprite.no_depth_test:
+		check(game.cargo.actor.sprite.is_visible_in_tree(),label+" / complete foreground worker silhouette")
+		return
 	var excluded:Array[RID]=[game.van.get_rid(),game.cargo.actor.get_rid()]
 	var space:PhysicsDirectSpaceState3D=game.get_world_3d().direct_space_state
 	# Invisible cutaways retain their solid colliders. Look past those colliders
@@ -128,7 +131,7 @@ func run(game:Node,captures:=false) -> Array[String]:
 				visible_line(game,actor.camera,point+Vector3.UP,"Building facades cannot conceal worker at "+str(point))
 				cutaways_seen+=int(game.highway.cutaway_count)
 		game.update_hud(0,"ON FOOT",van.distance);await capture("foot-%dx%d" % [dimensions.x,dimensions.y],captures)
-	check(cutaways_seen>0,"Facade cutaways activate near obstructing buildings")
+	check(cutaways_seen==0,"Scenery remains visible while worker silhouette stays readable")
 	# The hidden decorative facade must keep its physical building footprint.
 	var wall_ray:=PhysicsRayQueryParameters3D.create(Vector3(-40,2,-27),Vector3(-24,2,-27),1)
 	check(not game.get_world_3d().direct_space_state.intersect_ray(wall_ray).is_empty(),"Camera cutaways preserve solid buildings")
@@ -209,7 +212,7 @@ func check_truck_cutaway(game:Node) -> void:
 		var ray:=PhysicsRayQueryParameters3D.create(actor.camera.global_position,actor.position+Vector3.UP,1);ray.exclude=[actor.get_rid()]
 		var hit:Dictionary=game.get_world_3d().direct_space_state.intersect_ray(ray)
 		if not hit.is_empty() and hit.collider==van:
-			occlusions+=1;check(not van.body.visible,"A truck blocking the worker becomes a visual cutaway")
+			occlusions+=1;check(van.body.visible and actor.sprite.no_depth_test,"Truck remains drawn; complete worker silhouette stays readable")
 	check(occlusions>0,"Truck cutaway test reproduces actual truck occlusion")
 	var ray:=PhysicsRayQueryParameters3D.create(van.position+Vector3(-4,1.5,0),van.position+Vector3(4,1.5,0),1);ray.exclude=[actor.get_rid()]
 	var hit:Dictionary=game.get_world_3d().direct_space_state.intersect_ray(ray)

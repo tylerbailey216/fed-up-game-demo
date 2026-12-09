@@ -203,7 +203,7 @@ func update_cutaways(camera:Camera3D,focus:Vector3,walking:bool,delta:=.016) -> 
 				if sample.x>cover.low.x and sample.x<cover.high.x and sample.z>cover.low.z and sample.z<cover.high.z:continue
 				if bounds.intersects_segment(from,sample)!=null:blocks=true;break
 		cover.hold=.3 if blocks else maxf(0,float(cover.hold)-elapsed)
-		cover.root.visible=float(cover.hold)<=0
+		cover.root.visible=true # Keep the complete neighborhood stable; player uses a readable foreground sprite.
 		if not cover.root.visible:cutaway_count+=1
 	cutaway_audit_us=Time.get_ticks_usec()-started
 

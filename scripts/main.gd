@@ -203,6 +203,7 @@ func _ready() -> void:
 		zen_connections=preload("res://scripts/zen_connections.gd").new();zen_connections.game=self;add_child(zen_connections)
 	build_ui()
 	garage=preload("res://scripts/fleet_garage.gd").new();garage.game=self;garage.theme=menu.theme
+	var foot_meter:=preload("res://scripts/foot_energy.gd").new();foot_meter.game=self;hud.add_child(foot_meter)
 	menu.get_parent().add_child(garage);garage.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	garage.visible=not automated_run and not bool(get_tree().get_meta("start_selected_location",false))
 	if "--fleet-qa" in args and OS.has_feature("web"):
@@ -689,6 +690,10 @@ func build_ui() -> void:
 	if zen:arcade_button=map_button
 	button("Dashboard / Audio [Tab]",toggle_options,choices)
 	button("Fullscreen / windowed",toggle_fullscreen,choices)
+	if arcade:
+		button("Orb inventory / effects",func():
+			if career:career.open_inventory(),choices)
+	button("Start over / delete saved progress",confirm_new_game,choices)
 	if not legacy_test and not arcade:
 		var credit := LinkButton.new()
 		credit.text = "Map data: © OpenStreetMap contributors / ODbL"
@@ -922,6 +927,7 @@ func switch_location(start_on_load := false,destination:="") -> void:
 	if switching_location:
 		return
 	switching_location = true
+	await show_loading("CONFIRMED / LOADING YOUR ROUTE...")
 	start_button.disabled = true
 	map_button.disabled = true
 	var selected:String=destination if not destination.is_empty() else (str(get_tree().get_meta("zen_location","city")) if arcade else "arcade")
@@ -993,8 +999,48 @@ func start_drive() -> void:
 		if cargo.on_foot: cargo.actor.camera.make_current()
 	hud.show()
 
+var start_pending:=false
 func request_start() -> void:
+	if start_pending:return
+	start_pending=true
+	await show_loading("CONFIRMED / GETTING READY...")
 	start_drive()
+	if is_instance_valid(loading_layer):loading_layer.queue_free()
+	start_pending=false
+
+var loading_layer:CanvasLayer
+func show_loading(message:String) -> void:
+	if is_instance_valid(loading_layer):return
+	loading_layer=CanvasLayer.new();loading_layer.layer=120;add_child(loading_layer)
+	loading_layer.process_mode=Node.PROCESS_MODE_ALWAYS
+	var panel:=PanelContainer.new();loading_layer.add_child(panel);panel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var skin:=StyleBoxFlat.new();skin.bg_color=Color("201b30");skin.border_color=Color("ffd044");skin.set_border_width_all(5);panel.add_theme_stylebox_override("panel",skin)
+	var label:=text_label("FEDUP\n"+message,32);label.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER;label.vertical_alignment=VERTICAL_ALIGNMENT_CENTER;label.add_theme_font_override("font",preload("res://assets/fonts/Bangers-Regular.ttf"));label.modulate=Color("ffd044");panel.add_child(label)
+	await get_tree().process_frame
+	await get_tree().process_frame
+
+func confirm_new_game() -> void:
+	var dialog:=ConfirmationDialog.new();dialog.title="START FROM THE BEGINNING?";dialog.dialog_text="Delete saved career, deliveries, vehicle unlocks and orb progress on THIS device? Audio and display settings stay saved. This cannot be undone.";dialog.ok_button_text="DELETE PROGRESS / NEW GAME";dialog.cancel_button_text="KEEP MY PROGRESS";dialog.theme=menu.theme;add_child(dialog)
+	dialog.confirmed.connect(func():
+		var paths:Array=[fleet.path,"user://fedup_fleet.cfg","user://fedup_dispatch.cfg","user://fedup_career.cfg","user://fedup_prestige.cfg","user://fedup_dispatch_preview.cfg","user://fedup_progression_preview.cfg","user://fedup_dispatch_fleet_preview.cfg","user://fedup_career_fleet_preview.cfg","user://fedup_career_dispatch_preview.cfg","user://fedup_career_preview.cfg"]
+		if career:paths.append(career.ledger.path)
+		if incident and incident.dispatch:paths.append(incident.dispatch.path)
+		if erase_progress_paths(paths)!=OK:
+			menu_title.text="COULD NOT CLEAR SAVED PROGRESS";return
+		for key in ["fleet_fixture","progression_snapshot","freight_trial","zen_transfer","start_selected_location"]:
+			if get_tree().has_meta(key):get_tree().remove_meta(key)
+		get_tree().paused=false
+		get_tree().reload_current_scene.call_deferred())
+	dialog.canceled.connect(dialog.queue_free);dialog.popup_centered(Vector2i( min(540,get_window().size.x-24),240))
+	dialog.get_cancel_button().grab_focus()
+
+func erase_progress_paths(paths:Array) -> Error:
+	for path in paths:
+		if not str(path).begins_with("user://"):return ERR_INVALID_PARAMETER
+		if not FileAccess.file_exists(path):continue
+		var error:=DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+		if error!=OK:return error
+	return OK
 
 func open_garage() -> void:
 	if career and career.active():van.notify_driver("COMPANY VEHICLES RECLAIMED / CONTINUE ON FOOT");return

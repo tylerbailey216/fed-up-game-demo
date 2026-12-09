@@ -48,7 +48,7 @@ func _ready() -> void:
 func set_stage(value:int) -> void:
 	stage=clampi(value,0,3)
 	if not carton:return
-	carton.visible=stage==0;shell.visible=stage in [1,2];crack_lines.visible=stage==2;hatchling.visible=stage==3;fragments.visible=stage==3
+	carton.visible=stage==0;shell.visible=stage>0;crack_lines.visible=false;hatchling.visible=false;fragments.visible=false
 	open_carton.visible=stage>0
 
 func hex_plate(m:RefCounted,at:Vector3,normal:Vector3,radius:float,tone:Color) -> void:
@@ -57,4 +57,5 @@ func hex_plate(m:RefCounted,at:Vector3,normal:Vector3,radius:float,tone:Color) -
 
 func animate_reveal(seconds:float) -> void:
 	shell.position.y=sin(minf(1,maxf(0,seconds-1.3))*PI*.5)*.3 if stage==1 else 0.0
+	if stage==3:shell.position.y=.25+sin(seconds*2)*.04
 	shell.rotation.z=sin(seconds*23)*.07 if stage==2 else 0.0

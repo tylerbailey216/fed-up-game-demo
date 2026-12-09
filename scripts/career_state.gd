@@ -16,6 +16,19 @@ var reward_receipts:Array=[]
 var qualifications:Array=[]
 var personal_vehicles:Array=[]
 var vehicle_loans:Dictionary={}
+var orb_equipped:=false
+
+func set_orb_equipped(value:bool) -> bool:
+	if egg!="inventory":return false
+	orb_equipped=value;save_progress();return true
+
+func forfeit_orb() -> bool:
+	if egg!="inventory":return false
+	egg="dumpster";orb_equipped=false;save_progress();return true
+
+func return_orb() -> bool:
+	if egg!="inventory" or contracts.get("market_recovery","")!="completed":return false
+	egg="source";orb_equipped=false;contracts["orb_return"]="completed";save_progress();return true
 
 func vehicle_access(id:String,qualified:bool) -> bool:
 	return personal_vehicles.has(id) or vehicle_loans.has(id) or (employment=="fedup" and qualified)
@@ -42,10 +55,11 @@ func load_progress() -> void:
 	employment=str(file.get_value("career","employment","fedup"))
 	uniform=str(file.get_value("objects",UNIFORM_ID,"worn"))
 	egg=str(file.get_value("objects",EGG_ID,"dumpster"))
+	orb_equipped=bool(file.get_value("objects","orb_equipped",false)) and egg=="inventory"
 	encounter_seen=bool(file.get_value("career","encounter_seen",false))
 	if employment not in ["fedup","terminated"]:employment="fedup"
 	if uniform not in ["worn","dumpster"]:uniform="worn"
-	if egg not in ["dumpster","inventory"]:egg="dumpster"
+	if egg not in ["dumpster","inventory","source"]:egg="dumpster"
 	occupation=str(file.get_value("profile","occupation","independent" if employment=="terminated" else "delivery_driver"))
 	money=maxi(0,int(file.get_value("profile","money",0)))
 	contacts=file.get_value("profile","contacts",[]);contracts=file.get_value("profile","contracts",{})
@@ -59,6 +73,7 @@ func save_progress() -> void:
 	file.set_value("career","schema",2);file.set_value("career","employment",employment)
 	file.set_value("career","encounter_seen",encounter_seen)
 	file.set_value("objects",UNIFORM_ID,uniform);file.set_value("objects",EGG_ID,egg)
+	file.set_value("objects","orb_equipped",orb_equipped)
 	file.set_value("profile","occupation",occupation);file.set_value("profile","money",money)
 	file.set_value("profile","contacts",contacts);file.set_value("profile","contracts",contracts)
 	file.set_value("profile","reward_receipts",reward_receipts)

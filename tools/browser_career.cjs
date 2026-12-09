@@ -41,6 +41,14 @@ const fs=require('fs');
    await page.waitForFunction(()=>window.fedupCareer.prompt==='civilian_job');await page.waitForTimeout(600);await tap((await state()).primary);
    await page.waitForFunction(()=>window.fedupCareer.contract==='completed'&&window.fedupCareer.money===25);
    if((await state()).deliveries!==deliveries)throw Error('Independent work credited company delivery');
+   await cmd('inventory');await page.waitForFunction(()=>window.fedupCareer.prompt==='orb_inventory');await page.waitForTimeout(600);
+   s=await state();if(s.panel[1]<0||s.panel[1]+s.panel[3]>s.viewport[1]+2)throw Error('Orb inventory panel cropped');
+   await page.screenshot({path:`docs/orb-inventory-${width}x${height}.png`});await tap(s.primary);
+   await page.waitForFunction(()=>window.fedupCareer.orb_equipped&&window.fedupCareer.prompt==='');
+   await cmd('source');if(touch)await tap((await state()).inspect);else await page.keyboard.press('x');
+   await page.waitForFunction(()=>window.fedupCareer.prompt==='source');await page.waitForTimeout(600);
+   await page.screenshot({path:`docs/orb-return-${width}x${height}.png`});await tap((await state()).primary);
+   await page.waitForFunction(()=>window.fedupCareer.egg==='source'&&!window.fedupCareer.orb_equipped);
    if(errors.length)throw Error(errors.join('\n'));results.push({width,height,touch,passed:true});console.log(`PASS CAREER ${width}x${height}`);
   }catch(e){for(const p of browser.contexts().flatMap(c=>c.pages())){console.log(await p.evaluate(()=>window.fedupCareer));await p.screenshot({path:`docs/career-error-${width}x${height}.png`});}throw e;}finally{await browser.close();}
  }

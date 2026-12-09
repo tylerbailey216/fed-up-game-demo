@@ -24,11 +24,11 @@ const DISCIPLINARY_LINES=[
 const LINES=[
 	["DISPATCH","Outstanding work! Every package accounted for. Just one minor issue."],
 	["DRIVER","What kind of issue?"],
-	["DISPATCH","One parcel wasn't meant to be delivered. It contains an alien egg. Rapid growth. Very unstable."],
+	["DISPATCH","One parcel wasn't meant to be delivered. It contains an unregistered power orb. Its energy signature is very unstable."],
 	["DRIVER","You sent me out with WHAT?!"],
 	["DISPATCH","We're reviewing who authorized it. Meanwhile, go back to Public Lane and bring that parcel in."],
-	["DRIVER","And if it's already hatched?"],
-	["DISPATCH","Then we're going to need a bigger truck. RECALL ORDER: Public Lane / Cross Town."]]
+	["DRIVER","And if someone has already activated it?"],
+	["DISPATCH","Keep your distance. Someone else may be looking for it. RECALL ORDER: Public Lane / Cross Town."]]
 
 func _ready() -> void:
 	process_mode=Node.PROCESS_MODE_PAUSABLE
@@ -63,7 +63,7 @@ func _process(delta:float) -> void:
 		parcel.set_stage(0 if clock<1.3 else (1 if clock<3.0 else (2 if clock<4.8 else 3)))
 		parcel.animate_reveal(clock)
 		parcel.hatchling.look_up=.45
-		if clock>=REVEAL_SECONDS:state="revealed";marker.text="ALIEN HATCHLING / LOCATION MARKED"
+		if clock>=REVEAL_SECONDS:state="revealed";marker.text="POWER ORB / LOCATION MARKED"
 	panel.visible=state in ["call","hatching","revealed","assignment_failed","disciplinary"]
 	if panel.visible:game.dashboard.queue_redraw()
 	if OS.has_feature("web") and "--incident-qa" in OS.get_cmdline_user_args():publish_qa()
@@ -89,6 +89,8 @@ func advance() -> void:
 		line+=1
 		if line>=LINES.size():begin_recall()
 	elif state=="revealed":
+		if game.career and game.career.ledger.egg=="dumpster":
+			game.career.ledger.egg="inventory";game.career.ledger.save_progress()
 		state="report";report_dismissed=false;parcel.hide();reveal_driver.hide();marker.hide();game.cargo.checkpoint.show();lock_driver(false);game.van.delivery_complete=true
 
 func skip() -> void:
@@ -125,10 +127,10 @@ func begin_hatching() -> void:
 	reveal_driver.global_position=parked_position+side+Vector3.UP*.05;reveal_driver.show()
 
 func reveal_caption() -> String:
-	if clock<1.3:return "You found the delivered carton. Your vehicle is parked beside it. Something inside is moving..."
+	if clock<1.3:return "You found the delivered carton. Your vehicle is parked beside it. A violet glow leaks through the cardboard..."
 	if clock<3.0:return "The carton gives way: a black hexagonal shell, pulsing violet. Step back!"
-	if clock<4.8:return "The glowing hexagons brighten. Cracks spread across the shell..."
-	return "A neutral hatchling emerges! Yellow eyes, pink markings, and a gold shoulder gemstone."
+	if clock<4.8:return "The glowing hexagons brighten. Energy ripples across the intact shell..."
+	return "The intact orb levitates. A distant extraterrestrial signal answers its pulse."
 
 func reset() -> void:
 	if dispatch:dispatch.restore_world()
@@ -143,9 +145,9 @@ func objective() -> String:
 	if state=="disciplinary":return "MANDATORY DISPATCH REVIEW / NO FURTHER IGNORES"
 	if state=="assignment_failed":return "PERFORMANCE REVIEW / RETRY THIS ASSIGNMENT"
 	if state=="recall":return "RECALL / PUBLIC LANE / %d m / STOP AT GOLD MARKER" % roundi(game.cargo.player_position().distance_to(target))
-	if state=="call":return "URGENT DISPATCH CALL / ALIEN EGG INCIDENT"
-	if state=="hatching":return "TOO LATE / ALIEN EGG HATCHING"
-	if state=="revealed":return "ALIEN LOCATION MARKED / REPORT TO DISPATCH"
+	if state=="call":return "URGENT DISPATCH CALL / UNREGISTERED POWER ORB"
+	if state=="hatching":return "POWER ORB / ENERGY SURGE"
+	if state=="revealed":return "ORB LOCATION MARKED / REPORT TO DISPATCH"
 	return ""
 
 func recalling() -> bool:

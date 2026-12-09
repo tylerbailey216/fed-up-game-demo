@@ -133,9 +133,13 @@ func depart() -> void:
 	if departing:return
 	if game.arcade and game.progression_prototype and not game.fleet.active_contract.is_empty() and inspected!="truck":return
 	if not game.fleet.choose(inspected):return
+	departing=true;confirm.disabled=true
+	await game.show_loading("VEHICLE CONFIRMED / LOADING...")
 	if game.progression_prototype:persist_review_session()
 	if not game.fleet.persistent:get_tree().set_meta("fleet_fixture",{"deliveries":game.fleet.deliveries,"selected":inspected})
 	if game.vehicle_id!=inspected or game.has_started:
 		departing=true;confirm.disabled=true
 		get_tree().set_meta("start_selected_location",true);get_tree().reload_current_scene.call_deferred();return
 	hide();game.start_drive()
+	if is_instance_valid(game.loading_layer):game.loading_layer.queue_free()
+	departing=false;confirm.disabled=false

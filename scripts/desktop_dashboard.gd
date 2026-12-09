@@ -62,7 +62,7 @@ static func worker(c:Control) -> void:
 	Ink.icon(c,"exit",Vector2(864,581),.65,CYAN)
 	c.caption(Vector2(887,588),"ON FOOT / EXPLORE" if career else "ON FOOT / PACKAGE RECOVERY",19,GOLD,true)
 	if career:
-		c.caption(Vector2(854,618),"EGG SECURED" if c.cargo.game.career.ledger.egg=="inventory" else "NEW BEGINNING",24,CREAM,true)
+		c.caption(Vector2(854,618),"ORB SECURED" if c.cargo.game.career.ledger.egg=="inventory" else "NEW BEGINNING",24,CREAM,true)
 	else:c.caption(Vector2(854,620),c.package_counter_text() if c.cargo.spilled else "LOAD SECURED",29,c.package_counter_color(),true)
 	if c.cargo.can_enter_truck():
 		Ink.plate(c,Rect2(850,634,390,35),true,true)

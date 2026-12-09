@@ -24,6 +24,25 @@ var animation_speed:=0.0
 var running_animation:=false
 var outfit:="uniform"
 var uniform_frames:Dictionary={}
+var energy:=100.0
+var hit_cooldown:=0.0
+var knockback:=Vector3.ZERO
+var checkpoint_position:=Vector3.ZERO
+var has_checkpoint:=false
+
+func mark_checkpoint() -> void:
+	checkpoint_position=global_position;has_checkpoint=true
+
+func receive_vehicle_hit(at:Vector3,impact_speed:float) -> void:
+	if not enabled or hit_cooldown>0 or impact_speed<1.5:return
+	hit_cooldown=1.8
+	energy=maxf(0,energy-clampf(impact_speed*5,10,45))
+	knockback=(global_position-at).normalized()*minf(impact_speed,6);knockback.y=2
+	game.van.notify_driver("OUCH! / ENERGY %d%% / WATCH FOR TRAFFIC" % roundi(energy))
+	if energy<=0:
+		global_position=checkpoint_position if has_checkpoint else game.cargo.safe_foot_position
+		energy=100;knockback=Vector3.ZERO;velocity=Vector3.ZERO
+		game.van.notify_driver("ENERGY EMPTY / BACK AT LAST FOOT CHECKPOINT / PARCEL PROGRESS KEPT")
 const WALK_STRIDE:=2.8
 const SHEET=preload("res://assets/art/presentation/worker-animations.png")
 const AXIAL_SHEET=preload("res://assets/art/presentation/worker-front-back.png")
@@ -66,6 +85,7 @@ func _ready() -> void:
 			var pivot:Array=pose.pivot
 			frame_registration[atlas.get_instance_id()]={"pixel_size":2.0/float(clip.height),"offset":Vector2(region[2]/2.0-(pivot[0]-region[0]),region[3]/2.0+(pivot[1]-region[1]-region[3]))}
 	sprite=Sprite3D.new();sprite.billboard=BaseMaterial3D.BILLBOARD_ENABLED
+	sprite.no_depth_test=true if game.arcade else false
 	sprite.shaded=false;sprite.alpha_cut=SpriteBase3D.ALPHA_CUT_DISCARD;sprite.alpha_scissor_threshold=.18
 	sprite.texture_filter=BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	sprite.position.y=.025;visual.add_child(sprite)
@@ -107,7 +127,9 @@ func set_outfit(value:String) -> void:
 func set_enabled(value:bool) -> void:
 	enabled=value;visible=value;visual.visible=value;set_physics_process(value)
 	collision_layer=2 if value else 0;collision_mask=(1|8) if value else 0
-	if value:camera.make_current();update_camera(1.0)
+	if value:
+		camera.make_current();update_camera(1.0)
+		mark_checkpoint()
 
 func update_camera(weight:float) -> void:
 	if game.arcade:
@@ -173,6 +195,12 @@ func update_illustration(moving:bool,_running:bool) -> void:
 
 func _physics_process(delta:float) -> void:
 	if not enabled or not game.driving:return
+	hit_cooldown=maxf(0,hit_cooldown-delta)
+	for car in game.get_tree().get_nodes_in_group("traffic_vehicle"):
+		if not is_instance_valid(car) or car.global_position.distance_squared_to(global_position)>64:continue
+		var local:Vector3=car.to_local(global_position)
+		if absf(local.x)<car.body_width*.5+.4 and absf(local.z)<car.body_length*.5+.4 and absf(local.y)<3:
+			receive_vehicle_hit(car.global_position,car.linear_velocity.length())
 	if game.arcade:camera_angle=preload("res://scripts/fixed_arcade_camera.gd").BEARING
 	else:
 		if Input.is_physical_key_pressed(KEY_Q):orbit_camera(delta*1.6)
@@ -181,9 +209,11 @@ func _physics_process(delta:float) -> void:
 	var direction:=Basis(Vector3.UP,camera_angle)*Vector3(input.x,0,input.y)
 	var running:=Input.is_action_pressed("sprint")
 	var speed:=6.5 if running else 4.2
+	if game.career and game.career.ledger.orb_equipped:speed*=1.2
 	if held.visible:speed*=.78
 	velocity.x=move_toward(velocity.x,direction.x*speed,delta*24)
 	velocity.z=move_toward(velocity.z,direction.z*speed,delta*24)
+	velocity+=knockback*delta*8;knockback=knockback.move_toward(Vector3.ZERO,delta*12)
 	velocity.y-=9.81*delta;move_and_slide()
 	if direction.length()>.1:facing=atan2(-direction.x,-direction.z)
 	# Drive cadence from real travel, so feet stop cycling when blocked by a wall.

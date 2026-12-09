@@ -42,7 +42,7 @@ func _process(_delta:float) -> void:
 	card.size.x=width;message.custom_minimum_size.x=width-32
 	heading.add_theme_font_size_override("font_size",roundi(23*ratio));message.add_theme_font_size_override("font_size",roundi(18*ratio))
 	for button in [next,skip_button,ignore_button,growth_button]:button.custom_minimum_size.y=maxf(44,44*ratio);button.add_theme_font_size_override("font_size",roundi(18*ratio))
-	growth_button.visible=story.state=="revealed" and story.game.alien_encounter!=null
+	growth_button.visible=false # Legacy boss fixture is not part of the orb story.
 	if story.state=="call":
 		heading.text="URGENT CALL / "+story.LINES[story.line][0]+" / %d OF %d" % [story.line+1,story.LINES.size()]
 		message.text=story.LINES[story.line][1];next.text="ACCEPT RECALL" if story.line==story.LINES.size()-1 else "NEXT"
@@ -57,8 +57,8 @@ func _process(_delta:float) -> void:
 	elif story.state=="assignment_failed":
 		heading.text="PERFORMANCE REVIEW / RETRY ASSIGNMENT";message.text=story.dispatch.summary()+"\nNo delivery credit awarded. Retry keeps the same ignored call.";next.text="RETRY THIS ASSIGNMENT"
 	else:
-		heading.text="SPECIAL DELIVERY / TOO LATE!" if story.state=="hatching" else "ALIEN EGG INCIDENT / REVEAL COMPLETE"
-		message.text=story.reveal_caption() if story.state=="hatching" else "The hatchling came from your delivered parcel. Dispatch has its location. Your vehicle is still parked beside you: return to Dispatch to finish this incident."
+		heading.text="SPECIAL DELIVERY / TOO LATE!" if story.state=="hatching" else "UNREGISTERED POWER ORB / REVEAL COMPLETE"
+		message.text=story.reveal_caption() if story.state=="hatching" else "An unknown power source was inside the parcel. Someone is searching for it. Your vehicle is parked beside you. Report the signal to Dispatch."
 		next.text="BACK TO DISPATCH"
 	next.visible=story.state!="hatching";skip_button.visible=story.state=="call" or (story.state=="disciplinary" and story.line<story.DISCIPLINARY_LINES.size()-1)
 	skip_button.text="FAST-FORWARD / FINAL REVIEW" if story.state=="disciplinary" else "FAST-FORWARD / ACCEPT RECALL"

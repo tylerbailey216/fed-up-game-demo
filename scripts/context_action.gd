@@ -6,7 +6,8 @@ static func current(game:Node) -> Dictionary:
 		if game.career.panel.visible:return {}
 		var kind:String=game.career.nearby_interaction()
 		if kind.is_empty():return {}
-		var label:String="RETURN UNIFORM" if kind=="uniform" else ("INSPECT EGG" if kind=="egg" else ("HAND OVER PARCEL" if kind=="handover" else ("ASK FOR WORK" if kind=="job" else "INSPECT")))
+		if kind=="source":return {"button":"exit","key":"X","text":"INSPECT SIGNAL","target":game.career.source_target}
+		var label:String="RETURN UNIFORM" if kind=="uniform" else ("INSPECT ORB" if kind=="egg" else ("HAND OVER PARCEL" if kind=="handover" else ("ASK FOR WORK" if kind=="job" else "INSPECT")))
 		return {"button":"exit","key":"X","text":label,"target":game.career.shop_target if kind in ["job","handover","job_details"] else game.career.target}
 	if game.package_launch and game.package_launch.aiming:return {}
 	if game.incident and game.incident.state in ["call","hatching","revealed","containment","disciplinary","assignment_failed"]:return {}

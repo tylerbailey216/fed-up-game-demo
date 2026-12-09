@@ -1,5 +1,7 @@
 # FedUp project guidance
 
+December 9 story/readability update: the black glowing hex-patterned objects are lost extraterrestrial power orbs, not eggs or hatchlings. Preserve their approved appearance. Normal play reveals an intact power source and supports equip/store/return effects; legacy save keys and isolated boss regression fixtures may retain historical identifiers. Keep neighborhood buildings, canopies and the parked truck visually stable while retaining their solid footprints; use the complete worker foreground silhouette rather than popping whole scenery groups off and on.
+
 Ordinary arcade storefronts must face a street and meet a connected paved footway; do not place them behind grass fields or oversized forecourts. Use `urban_frontage.gd` and verify road clearance, actual door-to-sidewalk collision and cutaway bounds after moving a building. Waterfront, farm, military, secured and other deliberately spacious sites may retain a documented setback. Distant scenic buildings must not advertise themselves as accessible shops.
 
 December 6 control update: the user now requests accelerator and brake pedals in the new winding Mayhem district. Keep screen-relative directional steering, a fixed camera bearing and the 10 m/s cap; use Space for gas and Shift for brake on PC, direction stick plus GAS/BRAKE on touch. On-foot and Zen controls remain unchanged. Historical block regression fixtures retain auto-drive; the older pedal-omission instruction below applies to those fixtures, not the new district.
