@@ -1,0 +1,35 @@
+[
+  {
+    "width": 768,
+    "height": 1024,
+    "touch": true,
+    "phase": "optimized",
+    "frames": 360,
+    "average_ms": 36.604166666666664,
+    "p95_ms": 59.299999952316284,
+    "metrics": {
+      "bearing": 0,
+      "camera_position": [
+        158,
+        34.3782272338867,
+        54.0928497314453
+      ],
+      "camera_rotation": [
+        -1.04719758033752,
+        0,
+        0
+      ],
+      "draw_calls": 256,
+      "fov": 64,
+      "memory_bytes": 0,
+      "physics_ms": 2,
+      "primitives": 68201,
+      "process_ms": 39.7,
+      "geometry": {
+        "meshes": 4,
+        "source_vertices": 40896,
+        "stored_vertices": 23224
+      }
+    }
+  }
+]

@@ -18,6 +18,8 @@ __pycache__/
 docs/*.png
 !docs/market-row-before-*.png
 !docs/market-row-after-*.png
+!docs/market-row-reference-768x1024.png
+!docs/market-row-optimized-*.png
 docs/*.png.import
 docs/external-sync-status.json
 docs/external-sync.log

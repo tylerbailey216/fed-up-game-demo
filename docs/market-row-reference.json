@@ -1,0 +1,30 @@
+[
+  {
+    "width": 768,
+    "height": 1024,
+    "touch": true,
+    "phase": "reference",
+    "frames": 360,
+    "average_ms": 37.34722222222222,
+    "p95_ms": 49.5,
+    "metrics": {
+      "bearing": 0,
+      "camera_position": [
+        158,
+        34.3782272338867,
+        54.0928497314453
+      ],
+      "camera_rotation": [
+        -1.04719758033752,
+        0,
+        0
+      ],
+      "draw_calls": 269,
+      "fov": 64,
+      "memory_bytes": 0,
+      "physics_ms": 2.1,
+      "primitives": 68393,
+      "process_ms": 37.6
+    }
+  }
+]

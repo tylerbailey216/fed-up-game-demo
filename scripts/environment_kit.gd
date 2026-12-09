@@ -8,17 +8,19 @@ var pieces:=0
 var triangles:=0
 func begin() -> void:
 	tool=SurfaceTool.new();tool.begin(Mesh.PRIMITIVE_TRIANGLES)
-func append(mesh:Mesh,at:Vector3,tone:Color,rotation:=Vector3.ZERO) -> void:
+func append(mesh:Mesh,at:Vector3,tone:Color,rotation:=Vector3.ZERO,vertex_colors:=false) -> void:
 	var basis:=Basis.from_euler(rotation)
 	for surface in mesh.get_surface_count():
 		var data:=mesh.surface_get_arrays(surface)
 		var vertices:PackedVector3Array=data[Mesh.ARRAY_VERTEX];var normals:PackedVector3Array=data[Mesh.ARRAY_NORMAL]
+		var colors:=PackedColorArray()
+		if vertex_colors and data[Mesh.ARRAY_COLOR]!=null:colors=data[Mesh.ARRAY_COLOR]
 		var indices:=PackedInt32Array()
 		if data[Mesh.ARRAY_INDEX]!=null:indices=data[Mesh.ARRAY_INDEX]
 		var count:int=indices.size() if not indices.is_empty() else vertices.size()
 		for i in count:
 			var index:int=indices[i] if not indices.is_empty() else i
-			tool.set_color(tone);tool.set_normal(basis*normals[index]);tool.add_vertex(at+basis*vertices[index])
+			tool.set_color(colors[index] if not colors.is_empty() else tone);tool.set_normal(basis*normals[index]);tool.add_vertex(at+basis*vertices[index])
 		triangles+=count/3
 	pieces+=1
 func box(at:Vector3,dimensions:Vector3,tone:Color,rotation:=Vector3.ZERO) -> void:
@@ -27,7 +29,11 @@ func cylinder(at:Vector3,radius:float,height:float,tone:Color,top:float=-1,rotat
 	var mesh:=CylinderMesh.new();mesh.bottom_radius=radius;mesh.top_radius=radius if top<0 else top;mesh.height=height;mesh.radial_segments=10;mesh.rings=1
 	append(mesh,at,tone,rotation)
 func finish(parent:Node3D,material:Material) -> MeshInstance3D:
-	var visual:=MeshInstance3D.new();visual.mesh=tool.commit();visual.material_override=material;parent.add_child(visual);return visual
+	# Share identical position/normal/colour vertices without changing triangles.
+	tool.index()
+	var visual:=MeshInstance3D.new();visual.mesh=tool.commit();visual.material_override=material
+	visual.set_meta("source_vertices",triangles*3);visual.set_meta("stored_vertices",visual.mesh.surface_get_array_len(0))
+	parent.add_child(visual);return visual
 func planter(at:Vector3,tone:Color,flowers:=false) -> void:
 	box(at+Vector3.UP*.28,Vector3(1.6,.56,.65),INK)
 	box(at+Vector3.UP*.32,Vector3(1.48,.43,.58),tone)

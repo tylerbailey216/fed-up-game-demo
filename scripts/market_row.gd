@@ -5,6 +5,13 @@ var assets:Dictionary={}
 var visual_triangles:=0
 var shops:Array[Node3D]=[]
 const Kit=preload("res://scripts/environment_kit.gd")
+func render_stats() -> Dictionary:
+	var result:Dictionary={"meshes":0,"source_vertices":0,"stored_vertices":0}
+	for root in [self]+shops:
+		for child in root.get_children():
+			if child is MeshInstance3D and child.has_meta("stored_vertices"):
+				result.meshes+=1;result.source_vertices+=int(child.get_meta("source_vertices"));result.stored_vertices+=int(child.get_meta("stored_vertices"))
+	return result
 func paved_patch(at:Vector3,size:Vector3,tone:Color) -> void:
 	# A 12 mm flush apron, outside the existing road deck. Explicit terrain
 	# metadata keeps tire effects consistent with the visible paved surface.
@@ -14,6 +21,7 @@ func label(parent:Node3D,at:Vector3,value:String,px:=40) -> void:
 	var text:=Label3D.new();text.font=preload("res://assets/fonts/BarlowCondensed-Bold.ttf");text.text=value;text.font_size=px;text.pixel_size=.01;text.position=at;text.modulate=Kit.CREAM;text.outline_modulate=Kit.INK;text.outline_size=8;parent.add_child(text)
 func _ready() -> void:
 	name="MarketRowVisuals"
+	var first_box:int=world.boxes.size()
 	# Replace the surplus lawn within this block, not the rest of the map.
 	# The pullout deck occupies z=28..42 and ends at x=172; keep it intact.
 	paved_patch(Vector3(167.5,0,18),Vector3(39,0,20),Color("b1a38e"))
@@ -26,6 +34,11 @@ func _ready() -> void:
 		world.building(Vector3(x,0,18),Vector3(10,info.height,12),info.body,info)
 		var root:Node3D=world.cutaway_buildings.back().root;shops.append(root)
 		var kit:=Kit.new();kit.begin()
+		# Keep one render mesh per shop, still under its own cutaway root.
+		for child in root.get_children():
+			if child is MeshInstance3D and child.material_override==world.facade_material:
+				kit.append(child.mesh,child.position,Color.WHITE,child.rotation,true)
+				child.queue_free()
 		# Window merchandise stays with the facade cutaway; no new collider.
 		for j in 5:
 			kit.box(Vector3(-3.7+j*.65,1.2,6.28),Vector3(.46,.5+float(j%2)*.25,.3),Kit.GOLD if i==0 else (Kit.CREAM if i==1 else Color("6a39a0")))
@@ -50,6 +63,15 @@ func _ready() -> void:
 	# existing shallow bevel/collision geometry, entirely outside the road.
 	world.streets.raised(Vector3(148,0,47.4),Vector3(180,0,47.4),5.4,Color("bba88c"));world.streets.finish()
 	var kit:=Kit.new();kit.begin()
+	# Batch only this block's static base trim and apron colours. Preserve every
+	# collider and its terrain/cutaway metadata independently of the visuals.
+	for index in range(first_box,world.boxes.size()):
+		var box:MeshInstance3D=world.boxes[index]
+		kit.append(box.mesh,box.position,box.material_override.get_shader_parameter("base_color"),box.rotation)
+		for child in box.get_children():
+			if child is StaticBody3D:child.reparent(world,true)
+		box.queue_free()
+	world.boxes.resize(first_box)
 	for x in [148.8,158.7,169.6,180.5]:kit.planter(Vector3(x,.17,25),Color("b66b54"),true)
 	kit.mailbox(Vector3(150,.17,25))
 	kit.vending(Vector3(177,.17,24.8),Color("6a39a0"))
