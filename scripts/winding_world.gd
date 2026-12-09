@@ -6,6 +6,7 @@ var ramps:Array[Node3D]=[]
 var game:Node
 var curb_builder:SurfaceTool
 var market_row:Node3D
+var parcel_avenue:Node3D
 func _ready() -> void:
 	super._ready()
 	streets.queue_free();streets=preload("res://scripts/street_surfaces.gd").new();streets.world=self;add_child(streets)
@@ -42,8 +43,6 @@ func _ready() -> void:
 	# Pullouts are staging guidance; orange receiving targets require a real toss.
 	for at in [Vector3(100,0,88),Vector3(145,0,35)]:
 		for sign_value in [-1,1]:block(self,at+Vector3(sign_value*3,.025,0),Vector3(.22,.025,6),Color("ffd044"))
-	for i in 4:
-		building(Vector3(110+i*16,0,109),Vector3(11,8+i*2,13),Color("bba88c") if i%2 else Color("ab7863"))
 	for at in [Vector3(113,0,65),Vector3(157,0,60),Vector3(158,0,10),Vector3(109,0,-23),Vector3(64,0,96)]:tree(at)
 	# The construction stack occupies a shoulder, leaving a full truck-width bypass.
 	block(self,Vector3(143,.6,12),Vector3(3,1.2,5),Color("d5a359"),true)
@@ -54,6 +53,10 @@ func _ready() -> void:
 	route_points=[Vector3(100,0,83),Vector3(140,0,35),Vector3(92,0,-8),Vector3(-46,0,40)]
 	if not "--market-baseline" in OS.get_cmdline_user_args() and not get_tree().get_meta("market_baseline",false):
 		market_row=preload("res://scripts/market_row.gd").new();market_row.world=self;add_child(market_row)
+	if "--market-baseline" in OS.get_cmdline_user_args() or get_tree().get_meta("market_baseline",false):
+		for i in 4:building(Vector3(110+i*16,0,109),Vector3(11,8+i*2,13),Color("bba88c") if i%2 else Color("ab7863"))
+	else:
+		parcel_avenue=preload("res://scripts/parcel_avenue.gd").new();parcel_avenue.world=self;add_child(parcel_avenue)
 	consolidate_boxes()
 	call_deferred("populate")
 func populate() -> void:

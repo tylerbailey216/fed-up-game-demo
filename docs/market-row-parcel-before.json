@@ -1,0 +1,170 @@
+[
+  {
+    "width": 1280,
+    "height": 720,
+    "touch": false,
+    "phase": "parcel-before",
+    "frames": 120,
+    "average_ms": 17.759166666663564,
+    "p95_ms": 22,
+    "metrics": {
+      "bearing": 0,
+      "camera_position": [
+        112.000022888184,
+        29.3128528594971,
+        103.346336364746
+      ],
+      "camera_rotation": [
+        -1.04719746112823,
+        4.76837158203125e-7,
+        0
+      ],
+      "draw_calls": 242,
+      "fov": 64,
+      "memory_bytes": 0,
+      "physics_ms": 1.5,
+      "primitives": 73625,
+      "process_ms": 21,
+      "geometry": {
+        "meshes": 4,
+        "source_vertices": 40896,
+        "stored_vertices": 23224
+      },
+      "map_expanded": false,
+      "on_foot": false,
+      "delivery_ui": {
+        "aiming": false,
+        "gps": [
+          550,
+          18,
+          130,
+          34
+        ],
+        "view": [
+          1100,
+          20,
+          153,
+          34
+        ]
+      },
+      "view_preset": 0
+    }
+  },
+  {
+    "width": 390,
+    "height": 680,
+    "touch": true,
+    "phase": "parcel-before",
+    "frames": 120,
+    "average_ms": 17.292500000000775,
+    "p95_ms": 22.200000000186265,
+    "metrics": {
+      "bearing": 0,
+      "camera_position": [
+        112.000022888184,
+        34.407112121582,
+        106.042816162109
+      ],
+      "camera_rotation": [
+        -1.04719758033752,
+        3.57627868652344e-7,
+        0
+      ],
+      "draw_calls": 239,
+      "fov": 64,
+      "memory_bytes": 0,
+      "physics_ms": 1.4,
+      "primitives": 49351,
+      "process_ms": 23.2,
+      "geometry": {
+        "meshes": 4,
+        "source_vertices": 40896,
+        "stored_vertices": 23224
+      },
+      "map_expanded": false,
+      "on_foot": false,
+      "delivery_ui": {
+        "aiming": false
+      },
+      "view_preset": 0
+    }
+  },
+  {
+    "width": 844,
+    "height": 390,
+    "touch": true,
+    "phase": "parcel-before",
+    "frames": 120,
+    "average_ms": 18.679166666666667,
+    "p95_ms": 27.200000000186265,
+    "metrics": {
+      "bearing": 0,
+      "camera_position": [
+        112.000022888184,
+        28.3109016418457,
+        105.081771850586
+      ],
+      "camera_rotation": [
+        -1.04719746112823,
+        4.76837158203125e-7,
+        0
+      ],
+      "draw_calls": 265,
+      "fov": 64,
+      "memory_bytes": 0,
+      "physics_ms": 1.8,
+      "primitives": 71885,
+      "process_ms": 23.7,
+      "geometry": {
+        "meshes": 4,
+        "source_vertices": 40896,
+        "stored_vertices": 23224
+      },
+      "map_expanded": false,
+      "on_foot": false,
+      "delivery_ui": {
+        "aiming": false
+      },
+      "view_preset": 0
+    }
+  },
+  {
+    "width": 768,
+    "height": 1024,
+    "touch": true,
+    "phase": "parcel-before",
+    "frames": 120,
+    "average_ms": 21.50249999999845,
+    "p95_ms": 27.800000000279397,
+    "metrics": {
+      "bearing": 0,
+      "camera_position": [
+        112.000022888184,
+        34.3782272338867,
+        106.092849731445
+      ],
+      "camera_rotation": [
+        -1.04719758033752,
+        3.57627868652344e-7,
+        0
+      ],
+      "draw_calls": 254,
+      "fov": 64,
+      "memory_bytes": 0,
+      "physics_ms": 2,
+      "primitives": 80495,
+      "process_ms": 24.2,
+      "geometry": {
+        "meshes": 4,
+        "source_vertices": 40896,
+        "stored_vertices": 23224
+      },
+      "map_expanded": false,
+      "on_foot": false,
+      "delivery_ui": {
+        "aiming": false
+      },
+      "view_preset": 0
+    }
+  }
+]

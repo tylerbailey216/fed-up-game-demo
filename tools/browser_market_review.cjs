@@ -1,9 +1,9 @@
 const {chromium}=require('./webqa/node_modules/playwright');
 const fs=require('fs');
 (async()=>{
- const phase=process.argv[2]||'before';if(!['before','after','reference','optimized','desktop'].includes(phase))throw Error('Use before, after, reference, optimized or desktop');
+ const phase=process.argv[2]||'before';if(!['before','after','reference','optimized','desktop','parcel-before','parcel-after','parcel-frontage'].includes(phase))throw Error('Unknown review phase');
  const reports=[];
- const layouts=process.argv.includes('--desktop')?[[1280,720,false],[1920,1080,false],[1920,800,false],[390,680,true]]:process.argv.includes('--tablet')?[[768,1024,true]]:[[1280,720,false],[390,680,true],[844,390,true],[768,1024,true]];
+ const layouts=phase==='parcel-frontage'?[[1280,720,false],[390,680,true]]:process.argv.includes('--desktop')?[[1280,720,false],[1920,1080,false],[1920,800,false],[390,680,true]]:process.argv.includes('--tablet')?[[768,1024,true]]:[[1280,720,false],[390,680,true],[844,390,true],[768,1024,true]];
  for(const [width,height,touch] of layouts){
   const browser=await chromium.launch({executablePath:'C:/Program Files/Google/Chrome/Application/chrome.exe',headless:true,args:['--enable-webgl']});
   try{
@@ -15,7 +15,7 @@ const fs=require('fs');
    const state=await page.evaluate(()=>({fleet:window.fedupFleet,world:window.fedupWinding}));const r=state.fleet.actions[1];
    const p={x:(r[0]+r[2]/2)*width/state.world.viewport[0],y:(r[1]+r[3]/2)*height/state.world.viewport[1]};
    if(touch)await page.touchscreen.tap(p.x,p.y);else await page.mouse.click(p.x,p.y);
-   await page.evaluate(()=>window.fedupWindingCommand='market_review');await page.waitForTimeout(2000);
+   await page.evaluate(command=>window.fedupWindingCommand=command,phase==='parcel-frontage'?'parcel_frontage_review':phase.startsWith('parcel-')?'parcel_review':'market_review');await page.waitForTimeout(2000);
    const sampleCount=['reference','optimized'].includes(phase)?360:120;
    const samples=await page.evaluate(async count=>{const a=[];let last=performance.now();for(let i=0;i<count;i++){await new Promise(requestAnimationFrame);const now=performance.now();a.push(now-last);last=now;}return a;},sampleCount);
    const metrics=await page.evaluate(()=>window.fedupMarket);samples.sort((a,b)=>a-b);

@@ -1,0 +1,190 @@
+[
+  {
+    "width": 1280,
+    "height": 720,
+    "touch": false,
+    "phase": "parcel-after",
+    "frames": 120,
+    "average_ms": 24.848333333335663,
+    "p95_ms": 34,
+    "metrics": {
+      "bearing": 0,
+      "camera_position": [
+        112.000022888184,
+        29.3128528594971,
+        103.346336364746
+      ],
+      "camera_rotation": [
+        -1.04719746112823,
+        4.76837158203125e-7,
+        0
+      ],
+      "draw_calls": 250,
+      "fov": 64,
+      "memory_bytes": 0,
+      "physics_ms": 3.3,
+      "primitives": 84455,
+      "process_ms": 29.5,
+      "geometry": {
+        "meshes": 4,
+        "source_vertices": 40896,
+        "stored_vertices": 23224
+      },
+      "extension_geometry": {
+        "meshes": 8,
+        "source_vertices": 48924,
+        "stored_vertices": 28424
+      },
+      "map_expanded": false,
+      "on_foot": false,
+      "delivery_ui": {
+        "aiming": false,
+        "gps": [
+          550,
+          18,
+          130,
+          34
+        ],
+        "view": [
+          1100,
+          20,
+          153,
+          34
+        ]
+      },
+      "view_preset": 0
+    }
+  },
+  {
+    "width": 390,
+    "height": 680,
+    "touch": true,
+    "phase": "parcel-after",
+    "frames": 120,
+    "average_ms": 31.860833333335663,
+    "p95_ms": 43.299999999813735,
+    "metrics": {
+      "bearing": 0,
+      "camera_position": [
+        112.000022888184,
+        34.407112121582,
+        106.042816162109
+      ],
+      "camera_rotation": [
+        -1.04719758033752,
+        3.57627868652344e-7,
+        0
+      ],
+      "draw_calls": 242,
+      "fov": 64,
+      "memory_bytes": 0,
+      "physics_ms": 2.5,
+      "primitives": 59101,
+      "process_ms": 45.3,
+      "geometry": {
+        "meshes": 4,
+        "source_vertices": 40896,
+        "stored_vertices": 23224
+      },
+      "extension_geometry": {
+        "meshes": 8,
+        "source_vertices": 48924,
+        "stored_vertices": 28424
+      },
+      "map_expanded": false,
+      "on_foot": false,
+      "delivery_ui": {
+        "aiming": false
+      },
+      "view_preset": 0
+    }
+  },
+  {
+    "width": 844,
+    "height": 390,
+    "touch": true,
+    "phase": "parcel-after",
+    "frames": 120,
+    "average_ms": 20.96416666666822,
+    "p95_ms": 35.799999999813735,
+    "metrics": {
+      "bearing": 0,
+      "camera_position": [
+        112.000022888184,
+        28.3109016418457,
+        105.081771850586
+      ],
+      "camera_rotation": [
+        -1.04719746112823,
+        4.76837158203125e-7,
+        0
+      ],
+      "draw_calls": 273,
+      "fov": 64,
+      "memory_bytes": 0,
+      "physics_ms": 0.9,
+      "primitives": 82711,
+      "process_ms": 29.6,
+      "geometry": {
+        "meshes": 4,
+        "source_vertices": 40896,
+        "stored_vertices": 23224
+      },
+      "extension_geometry": {
+        "meshes": 8,
+        "source_vertices": 48924,
+        "stored_vertices": 28424
+      },
+      "map_expanded": false,
+      "on_foot": false,
+      "delivery_ui": {
+        "aiming": false
+      },
+      "view_preset": 0
+    }
+  },
+  {
+    "width": 768,
+    "height": 1024,
+    "touch": true,
+    "phase": "parcel-after",
+    "frames": 120,
+    "average_ms": 22.57250000000155,
+    "p95_ms": 29.799999999813735,
+    "metrics": {
+      "bearing": 0,
+      "camera_position": [
+        112.000022888184,
+        34.3782272338867,
+        106.092849731445
+      ],
+      "camera_rotation": [
+        -1.04719758033752,
+        3.57627868652344e-7,
+        0
+      ],
+      "draw_calls": 257,
+      "fov": 64,
+      "memory_bytes": 0,
+      "physics_ms": 1.8,
+      "primitives": 90249,
+      "process_ms": 25.6,
+      "geometry": {
+        "meshes": 4,
+        "source_vertices": 40896,
+        "stored_vertices": 23224
+      },
+      "extension_geometry": {
+        "meshes": 8,
+        "source_vertices": 48924,
+        "stored_vertices": 28424
+      },
+      "map_expanded": false,
+      "on_foot": false,
+      "delivery_ui": {
+        "aiming": false
+      },
+      "view_preset": 0
+    }
+  }
+]
