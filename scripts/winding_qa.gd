@@ -5,11 +5,11 @@ func _process(_delta:float) -> void:
 	var command:String=str(JavaScriptBridge.eval("window.fedupWindingCommand || ''"));JavaScriptBridge.eval("window.fedupWindingCommand=''")
 	if command=="district":game.van.position=Vector3(108,.2,81);game.van.speed=0;game.van.planar_velocity=Vector3.ZERO
 	if command=="route_after_gate":game.cargo.arcade_run.route_index=1;game.cargo.arcade_run.refresh_marker()
-	if command=="arrival_101":
+	if command in ["arrival_101","arrival_202"]:
 		game.van.set_physics_process(false);game.traffic.set_physics_process(false);game.city_life.set_physics_process(false)
 		for car in game.traffic.cars:car.freeze=true;car.collision_layer=0;car.collision_mask=0;car.set_physics_process(false)
 		for person in game.city_life.citizens:person.collision_layer=0;person.collision_mask=0;person.set_physics_process(false)
-		game.van.position=Vector3(100,.15,87);game.van.rotation.y=0;game.van.speed=0;game.van.velocity=Vector3.ZERO;game.van.planar_velocity=Vector3.ZERO
+		game.van.position=Vector3(100,.15,87) if command=="arrival_101" else Vector3(148,.15,35);game.van.rotation.y=0 if command=="arrival_101" else -PI/2;game.van.speed=0;game.van.velocity=Vector3.ZERO;game.van.planar_velocity=Vector3.ZERO
 		game.fixed_camera.initialized=false;game.fixed_camera.update_camera(0)
 	if command=="dispatch":game.cargo.complete=true;game.incident.state="delivery";game.incident.begin_call()
 	if command=="desktop_recovery":
@@ -42,6 +42,16 @@ func _process(_delta:float) -> void:
 	if game.highway.parcel_avenue:JavaScriptBridge.eval("window.fedupMarket.extension_geometry="+JSON.stringify(game.highway.parcel_avenue.render_stats()))
 	JavaScriptBridge.eval("window.fedupMarket.map_expanded="+JSON.stringify(game.dashboard.expanded_map)+";window.fedupMarket.on_foot="+JSON.stringify(game.cargo.on_foot))
 	var delivery_ui:Dictionary={"aiming":game.package_launch.aiming,"delivered":game.package_launch.targets[0].confirmed,"vehicle_action":preload("res://scripts/vehicle_access.gd").label(game)}
+	delivery_ui.delivered_count=0
+	for target in game.package_launch.targets:
+		if target.confirmed:delivery_ui.delivered_count+=1
+	var compact:bool=game.dashboard.compact_layout()
+	var wide:bool=compact and preload("res://scripts/hud_layout.gd").wide(game.hud.size.y/factor)
+	var body_px:int=(18 if wide else 28) if compact else 24
+	var width:float=(330 if wide else 612) if compact else 546
+	var ribbon=preload("res://scripts/objective_ribbon.gd")
+	delivery_ui.objective_layout=ribbon.text_layout(game.dashboard.objective_presentation().text,width,body_px)
+	delivery_ui.objective_layout.compact=compact
 	for item in [["aim",game.package_launch.aim_button],["throw",game.package_launch.launch_button],["cancel",game.package_launch.cancel_button],["view",game.camera_shortcut],["gps",game.hud_shortcuts.get_child(0)]]:
 		if item[1].is_visible_in_tree():
 			var rect:Rect2=item[1].get_global_rect();delivery_ui[item[0]]=[rect.position.x,rect.position.y,rect.size.x,rect.size.y]

@@ -14,6 +14,7 @@ const fs=require('fs');
    const inspect=async()=>{if(touch)await tap(await page.evaluate(badge=>badge?window.fedupCareer.action_badge:window.fedupCareer.inspect,process.argv.includes('--badge')));else await page.keyboard.press('x');await page.waitForTimeout(600)};
    const fit=q=>{if(q[1]<0||q[1]+q[3]>(stateViewport||height)+2)throw Error('Cropped panel '+q)};let stateViewport=(await state()).viewport[1];
    const fleet=await page.evaluate(()=>window.fedupFleet);if(fleet.garage)throw Error('Career opening still shows garage');
+   await page.screenshot({path:`.cache/first-minutes-menu-${width}x${height}.png`});
    const start=fleet.buttons.find(b=>b.text==='START ASSIGNED VAN ROUTE');if(!start)throw Error('Missing assigned van start');const r=start.rect;await tap([r[0]+r[2]/2,r[1]+r[3]/2]);
    await cmd('offer');await inspect();await page.waitForFunction(()=>window.fedupSeasonal.prompt==='offer');fit((await state()).panel);
    await page.screenshot({path:`docs/turkey-trail-offer-${width}x${height}.png`});await tap((await state()).primary);
@@ -24,7 +25,20 @@ const fs=require('fs');
    await cmd('market');await inspect();await page.waitForFunction(()=>window.fedupSeasonal.prompt==='delivery');fit((await state()).panel);await tap((await state()).primary);
    await page.waitForFunction(()=>window.fedupSeasonal.completed&&window.fedupSeasonal.orbs===2&&window.fedupSeasonal.receipts===1);
    await page.waitForFunction(()=>window.fedupGuidance.feedback==='DELIVERED / +1 POWER ORB');
-   if((await page.evaluate(()=>window.fedupGuidance.objective.text))!=='ENTER YOUR TURKEY')throw Error('Reward replaced the remount objective');
+
+   const remount=await page.evaluate(()=>window.fedupGuidance.objective.text);
+   if(!['RETURN TO YOUR TURKEY','ENTER YOUR TURKEY'].includes(remount))throw Error('Reward replaced the return/remount objective');
+   if(remount==='RETURN TO YOUR TURKEY'){
+    let cdp;
+    if(touch){const q=await state();const x=q.stick[0]*width/q.viewport[0],y=q.stick[1]*height/q.viewport[1];cdp=await page.context().newCDPSession(page);await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y,id:0}]});await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x,y:y-60*width/720,id:0}]});}
+    else await page.keyboard.down('w');
+    await page.waitForFunction(()=>window.fedupGuidance.objective.text==='ENTER YOUR TURKEY',null,{timeout:10000});
+    if(touch)await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});else await page.keyboard.up('w');
+   }
+   await page.waitForFunction(()=>window.fedupSeasonal.vehicle_action==='ENTER TURKEY');
+   await page.screenshot({path:`.cache/first-minutes-farm-remount-${width}x${height}.png`});
+   await inspect();await page.waitForFunction(()=>!window.fedupSeasonal.on_foot);
+
    await page.waitForTimeout(3300);if((await page.evaluate(()=>window.fedupGuidance.feedback))!=='')throw Error('Feedback failed to expire');
    await cmd('duplicate');if((await state()).orbs!==2)throw Error('Duplicate reward');
    await cmd('inventory');await page.waitForFunction(()=>window.fedupSeasonal.inventory_prompt==='orb_inventory');fit((await state()).inventory_panel);

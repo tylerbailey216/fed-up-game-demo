@@ -456,7 +456,7 @@ func draw_brand() -> void:
 	draw_string(LOGO_FACE,Vector2(37,46),"FedUp",HORIZONTAL_ALIGNMENT_LEFT,-1,30,CREAM)
 	var mayhem:bool=cargo and cargo.arcade_run!=null
 	caption(Vector2(130,45),"ZEN DRIVE" if zen_mode() else ("DELIVERY MAYHEM" if mayhem else "DRIVING SIMULATOR"),19,GOLD,true)
-	caption(Vector2(36,85),location_name() if zen_mode() else ("ONE BLOCK / EVERY BOX" if mayhem else "DOWNTOWN / CLEVELAND" if vehicle.location_world and vehicle.location_world.get("is_downtown") else ("I-480 / I-77 / OHIO" if vehicle.location_world else "TRAINING / CITY EXIT AHEAD")),15,GOLD,true)
+	caption(Vector2(36,85),location_name() if zen_mode() else ("DRIVE / TOSS / DELIVER" if mayhem else "DOWNTOWN / CLEVELAND" if vehicle.location_world and vehicle.location_world.get("is_downtown") else ("I-480 / I-77 / OHIO" if vehicle.location_world else "TRAINING / CITY EXIT AHEAD")),15,GOLD,true)
 	panel(Rect2(1100,20,153,34),PANEL,GOLD,2)
 	var view_label:="C  SWITCH VIEW"
 	if cargo and cargo.arcade_run and is_instance_valid(cargo.game.fixed_camera):view_label="C  CLOSER VIEW" if cargo.game.fixed_camera.preset==1 else "C  OVERVIEW"

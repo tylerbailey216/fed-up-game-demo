@@ -38,7 +38,7 @@ func refresh_marker() -> void:
 	zone_trigger.reset()
 	marker.visible=not route_finished()
 	if not marker.visible:return
-	marker.position=target();route_label.text="ROUTE CHECKPOINT %d / %d\nDRIVE THROUGH TO CONTINUE" % [route_index+1,cargo.game.highway.route_points.size()]
+	marker.position=target();route_label.text="CHECKPOINT %d/%d" % [route_index+1,cargo.game.highway.route_points.size()]
 	var previous:Vector3=cargo.game.highway.spawn_position if route_index==0 else cargo.game.highway.route_points[route_index-1]
 	var direction:Vector3=target()-previous
 	# Use the actual street containing this marker, not the diagonal chord from

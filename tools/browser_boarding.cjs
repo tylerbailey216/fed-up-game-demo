@@ -32,6 +32,34 @@ const {chromium}=require('./webqa/node_modules/playwright');
    if(touch)await tap((await state()).regions.exit);else await page.keyboard.press('x');
    await page.waitForFunction(()=>!window.fedupWinding.on_foot);
    s=await state();if(s.route_index!==0||s.notice.text!=='DRIVE THROUGH PURPLE CHECKPOINT'||!s.route_hint)throw Error('Route guidance did not resume after re-entry');
+
+   const readable=async()=>{
+    const q=await page.evaluate(()=>window.fedupMarket.delivery_ui.objective_layout);
+    const scale=q.compact?width/720:Math.min(width/1280,height/720);
+    if(q.lines.length>2||q.px*scale<13)throw Error('Objective is too small or overflows: '+JSON.stringify(q));
+   };
+   await readable();
+   await page.evaluate(()=>window.fedupWindingCommand='arrival_202');await page.waitForTimeout(1200);
+   if((await state()).notice.text!=='EXIT YOUR VAN')throw Error('Second address lacks exit instruction');await readable();
+   if(touch)await tap((await state()).regions.exit);else await page.keyboard.press('x');
+   await page.waitForFunction(()=>window.fedupWinding.notice.text==='TAKE THE PARCEL & AIM');await readable();
+   if(touch)await button('aim');else await page.keyboard.press('f');
+   await page.waitForFunction(()=>window.fedupMarket.delivery_ui.aiming);await readable();
+   if(touch)await button('throw');else await page.keyboard.press('Enter');
+   await page.waitForFunction(()=>window.fedupMarket.delivery_ui.delivered_count===2,null,{timeout:10000});
+   await page.waitForFunction(()=>window.fedupWinding.notice.text==='ENTER YOUR VAN');await readable();
+   await page.screenshot({path:`.cache/first-minutes-two-deliveries-${width}x${height}.png`});
+   if(touch)await tap((await state()).regions.exit);else await page.keyboard.press('x');
+   await page.waitForFunction(()=>!window.fedupWinding.on_foot);
+   const before=await page.evaluate(()=>window.fedupMarket.camera_rotation);
+   if(touch){const cdp=await page.context().newCDPSession(page);await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:width*.55,y:height*.48,id:0}]});await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:width*.78,y:height*.48,id:0}]});await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});}
+   else{await page.mouse.move(width*.55,height*.48);await page.mouse.down({button:'right'});await page.mouse.move(width*.78,height*.48,{steps:12});await page.mouse.up({button:'right'});}
+   await page.waitForTimeout(400);const after=await page.evaluate(()=>window.fedupMarket.camera_rotation);
+   if(Math.abs(after[1]-before[1])<.15)throw Error('Scene drag did not rotate camera');
+   if(touch){const q=await state();const c=q.regions.camera;const x=c[0]*width/q.viewport[0],y=c[1]*height/q.viewport[1];const cdp=await page.context().newCDPSession(page);await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y,id:0}]});await page.waitForTimeout(800);await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});}else await page.keyboard.press('g');
+   await page.waitForTimeout(300);const reset=await page.evaluate(()=>window.fedupMarket.camera_rotation);
+   if(Math.abs(reset[1]-before[1])>.05)throw Error('Camera reset did not restore bearing');
+
    if(errors.length)throw Error(errors.join('\n'));console.log(`PASS BOARDING ${width}x${height}`);
   }catch(e){for(const p of browser.contexts().flatMap(c=>c.pages())){console.log(await p.evaluate(()=>window.fedupWinding));await p.screenshot({path:'.cache/boarding-error.png'})}throw e}finally{await browser.close()}
  }

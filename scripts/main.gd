@@ -695,9 +695,10 @@ func build_ui() -> void:
 	menu_title = text_label("TAKE THE LONG WAY." if zen else "LET'S DELIVER.",40)
 	menu_title.add_theme_font_override("font",preload("res://assets/fonts/Bangers-Regular.ttf"))
 	choices.add_child(menu_title)
-	choices.add_child(text_label("ZEN DRIVE\nCITY STREETS / OPEN ROAD" if zen else "DELIVERY MAYHEM\nONE BLOCK / EVERY PACKAGE COUNTS",24))
+	choices.add_child(text_label("ZEN DRIVE\nCITY STREETS / OPEN ROAD" if zen else "DELIVERY MAYHEM\nDRIVE. TOSS. DELIVER.",24))
 	start_button = button("Start Zen Drive" if zen else "Start Route",request_start,choices)
 	if seasonal_enabled:start_button.text="START ASSIGNED VAN ROUTE"
+	if arcade:choices.add_child(text_label("Stop at addresses. Exit, take & aim, then throw.\nLand both in orange targets. Finish at gold depot."+("\nDrag scene to look around. G / hold VIEW: reset." if highway.get("manual_arcade")==true else ""),24))
 	garage_button=button("Vehicle garage",open_garage,choices)
 	var primary:=StyleBoxFlat.new();primary.bg_color=Color("ffcb47");primary.border_color=Color("130d1b");primary.set_border_width_all(3);primary.set_corner_radius_all(3);primary.shadow_color=Color("130d1b");primary.shadow_size=3
 	for state in ["normal","hover","pressed","focus"]:start_button.add_theme_stylebox_override(state,primary)
@@ -718,7 +719,7 @@ func build_ui() -> void:
 		credit.text = "Map data: © OpenStreetMap contributors / ODbL"
 		credit.uri = "https://www.openstreetmap.org/copyright"
 		choices.add_child(credit)
-	choices.add_child(text_label("Follow purple route markers. Stop at the gold bay.\nEmpty energy? Walk over every lost box to repair." if arcade else "No timer. No delivery quota. Just drive.\nFollow signed connections between city and open road.",20))
+	if not arcade:choices.add_child(text_label("No timer. No delivery quota. Just drive.\nFollow signed connections between city and open road.",20))
 	choices.add_child(text_label(("WASD / arrows: direction / SPACE: accelerator / SHIFT: brake\nTouch: direction stick + GAS / BRAKE / X enter or exit" if highway.get("manual_arcade")==true else "WASD / arrows or thumbstick: point to drive\nRelease to stop / X enter or exit / C or VIEW distance") if arcade else "WASD drive / X exit or re-enter truck / C camera\nTouch: landscape recommended / portrait supported",18))
 	if FileAccess.file_exists("res://data/build_version.json"):
 		var version:Dictionary=JSON.parse_string(FileAccess.get_file_as_string("res://data/build_version.json"))

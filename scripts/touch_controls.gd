@@ -71,7 +71,7 @@ func _process(delta:float) -> void:
 		if resized:layout()
 		var view:int=game.cargo.actor.camera_view if walking else -1
 		var cue:Dictionary=preload("res://scripts/context_action.gd").current(game)
-		var current:Array=[stick,reverse_selected,walking,view,game.van.overturned,game.van.roll_settled,game.van.steering,fingers.values(),cue.get("button",""),int(Time.get_ticks_msec()/50) if not cue.is_empty() else 0]
+		var current:Array=[stick,reverse_selected,walking,view,game.van.overturned,game.van.roll_settled,game.van.steering,fingers.values(),exit_label(),cue.get("text",""),cue.get("button",""),int(Time.get_ticks_msec()/50) if not cue.is_empty() else 0]
 		if resized or current!=drawing_state:
 			drawing_state=current;queue_redraw()
 
@@ -135,6 +135,12 @@ func update_actions() -> void:
 		if actions[action]>.06:Input.action_press(action,actions[action])
 		else:Input.action_release(action)
 
+func exit_label() -> String:
+	var result:String=preload("res://scripts/vehicle_access.gd").label(game)
+	if game.career and game.career.active():result="INSPECT"
+	if game.seasonal and game.seasonal.borrowed():result="INSPECT" if game.seasonal.nearby() else preload("res://scripts/vehicle_access.gd").label(game)
+	return result
+
 func _draw() -> void:
 	if not enabled:return
 	draw_set_transform(Vector2.ZERO,0,Vector2.ONE*size.x/720)
@@ -142,8 +148,7 @@ func _draw() -> void:
 	var wide:=Layout.wide(size.y*720/size.x)
 	var contextual:Dictionary=preload("res://scripts/context_action.gd").current(game)
 	var labels:Dictionary={"gas":"MOVE" if walking else ("REV" if reverse_selected else "GAS"),"brake":"BACK" if walking else "BRAKE","hand":"RUN" if walking else "DRIFT","camera":"VIEW","map":"GPS","options":"SETUP","exit":preload("res://scripts/vehicle_access.gd").label(game),"upright":"RECOVER" if game.van.roll_settled else "WAIT"}
-	if game.career and game.career.active():labels["exit"]="INSPECT"
-	if game.seasonal and game.seasonal.borrowed():labels["exit"]="INSPECT" if game.seasonal.nearby() else preload("res://scripts/vehicle_access.gd").label(game)
+	labels["exit"]=exit_label()
 	labels["gear"]="R / D" if reverse_selected else "D / R"
 	for key in regions:
 		var rect:Rect2=regions[key]
