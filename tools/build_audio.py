@@ -48,7 +48,8 @@ write('indicator', .08, lambda t,n: (.4*math.sin(TAU*1300*t)+.5*n)*math.exp(-t*7
 write('impact', .35, lambda t,n: (.38*math.sin(TAU*60*t)+n*.8)*math.exp(-t*17))
 write('brake_air', .6, lambda t,n: .65*n*math.exp(-t*6))
 write('starter', 1.0, lambda t,n: (.20*math.sin(TAU*(40*t+55*t*t))+.35*n)*(.6+.4*math.sin(TAU*11*t)))
-write('tire_squeal', 3, lambda t,n: (.19*math.sin(TAU*730*t+2.1*math.sin(TAU*13*t))+.10*math.sin(TAU*1460*t+1.3*math.sin(TAU*19*t))+.22*n)*(.8+.2*math.sin(TAU*7*t)), True)
+# tire_squeal.wav is a supplied recording. Preserve it; rebuild only through
+# tools/import_tire_screech.py, never the procedural synthesizer.
 write('bump', .24, lambda t,n: (.35*math.sin(TAU*85*t)+.45*n)*math.exp(-t*22))
 write('scrape', .8, lambda t,n: (.8*n+.08*math.sin(TAU*910*t+.9*math.sin(TAU*37*t)))*(.65+.35*math.sin(TAU*23*t))*math.exp(-t*2))
 write('crash', 1.1, lambda t,n: (.45*math.sin(TAU*(42*t+12*t*t))+.65*n+.09*math.sin(TAU*1800*t)*math.exp(-t*9))*math.exp(-t*5))
