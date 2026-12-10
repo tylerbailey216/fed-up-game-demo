@@ -11,6 +11,11 @@ func run(game:Node) -> void:
 	var guidance=preload("res://scripts/player_guidance.gd")
 	var opening:Dictionary=guidance.step(game.cargo)
 	check(opening.text.contains("PURPLE") and absf(opening.target.z-51.5)<1,"Opening guidance follows the road instead of pointing across the block")
+	var presentation:Dictionary=game.dashboard.objective_presentation()
+	check(presentation.text=="FOLLOW THE PURPLE ROUTE" and presentation.detail.ends_with(" m"),"Opening task is concise and retains route distance")
+	var copy=preload("res://scripts/guidance_copy.gd")
+	check(copy.action("HAND OVER PARCEL","X",true)=="HAND OVER PARCEL","Touch action says what happens without an unrelated inspect instruction")
+	check(copy.feedback("PACKAGE 02 / CORRECT ADDRESS!")=="PACKAGE DELIVERED" and copy.feedback("HARVEST DELIVERED / ONE VIOLET ORB STORED")=="DELIVERED / +1 POWER ORB","Delivery confirmations stay distinct from route objectives")
 	game.traffic.set_physics_process(false);game.city_life.set_physics_process(false)
 	for car in game.traffic.cars:car.freeze=true;car.collision_layer=0;car.collision_mask=0;car.set_physics_process(false)
 	for citizen in game.city_life.citizens:citizen.set_physics_process(false);citizen.collision_layer=0;citizen.collision_mask=0

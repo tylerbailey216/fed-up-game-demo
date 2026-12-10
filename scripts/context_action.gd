@@ -17,6 +17,7 @@ static func current(game:Node) -> Dictionary:
 		return {"button":"exit","key":"X","text":label,"target":game.career.shop_target if kind in ["job","handover","job_details"] else game.career.target}
 	if game.package_launch and game.package_launch.aiming:return {}
 	if game.incident and game.incident.state in ["call","hatching","revealed","containment","disciplinary","assignment_failed"]:return {}
+	if game.van.wrecked and not game.cargo.on_foot and not game.van.stunts.active and (not game.van.overturned or game.van.roll_settled):return {"button":"exit","key":"X","text":"EXIT VEHICLE","target":game.van.global_position}
 	if game.package_launch and game.package_launch.can_aim():return {"button":"aim","key":"F","text":"TAKE & AIM","target":game.package_launch.target.global_position}
 	if game.cargo and game.cargo.can_enter_truck():return {"button":"exit","key":"X","text":"ENTER TRUCK","target":game.van.global_position}
 	if game.van.overturned and game.van.roll_settled and not game.van.wrecked and (not game.cargo or not game.cargo.on_foot):return {"button":"upright","key":"U","text":"RIGHT TRUCK","target":game.van.global_position}

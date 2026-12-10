@@ -175,4 +175,4 @@ func deposit_uniform() -> bool:
 
 func take_egg() -> bool:
 	if uniform!="dumpster" or egg!="dumpster":return false
-	orbs.erase(EGG_ID);egg="inventory";encounter_seen=true;save_progress();return true
+	orbs.erase(EGG_ID);egg="inventory";encounter_seen=true;sync_orbs();save_progress();return true

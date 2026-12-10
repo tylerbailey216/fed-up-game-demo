@@ -27,6 +27,9 @@ var compact_art:=preload("res://scripts/compact_dashboard.gd").new()
 var touch_preview:=false # Native layout review only; normal play uses the device.
 var objective_attention:=0.0
 var previous_objective:=""
+var feedback_text:=""
+var feedback_time:=0.0
+var feedback_seen:=""
 const INK := Color("10121e")
 const PANEL := Color("202332")
 const CREAM := Color("f3ebd8")
@@ -46,7 +49,17 @@ func _ready() -> void:
 
 func _process(delta:float) -> void:
 	if not cargo:return
+	var feedback_key:=str(cargo.popup_last_at)+":"+str(vehicle.notice_last_at)
+	if feedback_key!=feedback_seen:
+		feedback_seen=feedback_key
+		var latest:String=cargo.popup if mission_message_active() else vehicle.notice
+		var brief:=preload("res://scripts/guidance_copy.gd").feedback(latest)
+		if not brief.is_empty():feedback_text=brief;feedback_time=3.0
+	if feedback_time>0 and cargo.game.driving and not cargo.game.paused:
+		feedback_time=maxf(0,feedback_time-delta);queue_redraw()
 	var current:Dictionary=objective_presentation()
+	if OS.has_feature("web") and ("--seasonal-qa" in OS.get_cmdline_user_args() or "--career-qa" in OS.get_cmdline_user_args()):
+		JavaScriptBridge.eval("window.fedupGuidance="+JSON.stringify({"objective":current,"feedback":feedback_text if feedback_time>0 else "","action":preload("res://scripts/context_action.gd").current(cargo.game)}))
 	var key:String=str(current.title)+str(current.text)
 	if key!=previous_objective:
 		previous_objective=key;objective_attention=3.0;queue_redraw()
@@ -133,6 +146,7 @@ func dial(center: Vector2, radius: float, value: float, maximum: float, label: S
 	caption(center+Vector2(-label_width/2,radius*0.78),label,10)
 
 func _draw() -> void:
+	draw_feedback()
 	if compact_layout():
 		draw_compact()
 		draw_package_guide()
@@ -187,6 +201,20 @@ func _draw() -> void:
 		var rules:RefCounted=cargo.game.incident.dispatch
 		caption(Vector2(278,680),"PLAN %d / ENERGY %d%% MIN / PEOPLE %d/5 / CARS %d/5" % [rules.ignores,rules.minimum_energy(),rules.pedestrians,rules.vehicles],14,GOLD)
 
+func draw_feedback() -> void:
+	if feedback_time<=0 or not cargo or not cargo.arcade_run or not cargo.game.driving or cargo.game.paused:return
+	if cargo.game.career and cargo.game.career.panel.visible:return
+	if cargo.game.seasonal and cargo.game.seasonal.panel.visible:return
+	draw_set_transform(Vector2.ZERO,0,Vector2.ONE)
+	var ratio:=size.x/720.0 if compact_layout() else minf(size.x/1280.0,size.y/720.0)
+	var h:=size.y/ratio
+	var px:=roundi(22*ratio)
+	var width:=minf(size.x-24*ratio,BOLD_FACE.get_string_size(feedback_text,HORIZONTAL_ALIGNMENT_LEFT,-1,px).x+32*ratio)
+	var y:=size.y-(preload("res://scripts/hud_layout.gd").deck_height(h)+50)*ratio if compact_layout() else size.y-190*size.y/720.0
+	var rect:=Rect2(Vector2((size.x-width)*.5,y),Vector2(width,36*ratio))
+	panel(rect,PANEL,GOLD,2)
+	draw_string(BOLD_FACE,rect.position+Vector2(16,25)*ratio,feedback_text,HORIZONTAL_ALIGNMENT_LEFT,-1,px,CREAM)
+
 func draw_package_guide() -> void:
 	if not cargo:return
 	if desktop_arcade() and expanded_map:return
@@ -200,6 +228,7 @@ func draw_package_guide() -> void:
 	var tone:=GOLD
 	if cargo.game.highway.get("manual_arcade")==true:
 		var step:Dictionary=preload("res://scripts/player_guidance.gd").step(cargo)
+		if not step.get("navigate",true):return
 		target=step.target+Vector3.UP;label=step.label
 		if label.begins_with("PURPLE"):tone=Color("c995ff")
 	elif career:
@@ -302,16 +331,28 @@ func message_time() -> float:
 func objective_presentation() -> Dictionary:
 	var info:Dictionary={"title":"NEXT ACTION","text":status_message() if cargo and vehicle else "","urgent":false}
 	if not cargo:return info
+	if cargo.arcade_run:
+		var step:Dictionary=preload("res://scripts/player_guidance.gd").step(cargo)
+		info.text=preload("res://scripts/guidance_copy.gd").objective(str(step.text))
+		info.title="YOUR TASK"
+		info.detail=preload("res://scripts/guidance_copy.gd").destination(str(step.label))+" / %d m" % roundi(cargo.player_position().distance_to(step.target))
+		var farm:Node=cargo.game.seasonal
+		if farm and farm.borrowed() and not farm.completed() and farm.route>=farm.points().size() and not cargo.on_foot:info.text="PARK AT THE HARVEST DESK"
+		if info.text=="TRY YOUR POWER ORB":info.detail="PAUSE > ORB INVENTORY > EQUIP"
+		if info.text=="RETURN TO FARM TO RETRY":info.detail="PAUSE > RETURN TO FARM"
+		if vehicle.wrecked and not cargo.on_foot and not vehicle.stunts.active and (not vehicle.overturned or vehicle.roll_settled) and not (farm and farm.borrowed()):info.text="EXIT & COLLECT BOXES"
 	var story:Node=cargo.game.incident
 	if story and story.state in ["call","disciplinary","assignment_failed"]:
 		info.title="URGENT / FEDUP DISPATCH";info.urgent=true
 		if story.state=="call":
-			info.text="CHOOSE ANSWER DISPATCH OR IGNORE CALL BELOW"
-			if story.answered:info.text="READ DISPATCH / ACCEPT RECALL BELOW" if story.line==story.LINES.size()-1 else "READ DISPATCH / CHOOSE NEXT BELOW"
-		elif story.state=="disciplinary":info.text="READ YOUR EMPLOYMENT REVIEW BELOW"
-		else:info.text="REVIEW THE RESULT / CHOOSE RETRY BELOW"
+			info.text="ANSWER DISPATCH"
+			if story.answered:info.text="ACCEPT THE RECALL" if story.line==story.LINES.size()-1 else "CONTINUE THE CALL"
+		elif story.state=="disciplinary":info.text="REVIEW YOUR EMPLOYMENT"
+		else:info.text="RETRY THE ASSIGNMENT"
+		info.detail="CHOOSE BELOW"
 	elif story and story.state=="recall":
 		info.title="DISPATCH / RECALL";info.urgent=true
+		info.text="RETURN TO THE RECALL POINT"
 	elif zen_mode():info.title="ZEN DRIVE / AT YOUR PACE"
 	return info
 
@@ -347,6 +388,7 @@ func draw_packages(rect:Rect2) -> void:
 		return
 	if cargo.game.highway.get("manual_arcade")==true:
 		var step:Dictionary=preload("res://scripts/player_guidance.gd").step(cargo)
+		if not step.get("navigate",true):return
 		var next:Vector2=vehicle.location_world.map_point(step.target,rect)
 		draw_circle(next,7,Color("c995ff") if str(step.label).begins_with("PURPLE") else GOLD);draw_circle(next,3,INK)
 		if route_hint_active():

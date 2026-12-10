@@ -2,15 +2,20 @@ extends RefCounted
 ## One next action shared by HUD, GPS and the edge marker in ordinary Mayhem.
 static func step(cargo:Node) -> Dictionary:
 	var result:=raw_step(cargo)
+	# Menu actions have no world destination. Do not send players back to the
+	# dumpster just to open an orb that is already in their inventory.
+	result.navigate=not str(result.text).begins_with("ORB SECURED /") and not str(result.text).begins_with("FARM CONTRACT COMPLETE /")
 	if not cargo.on_foot and cargo.game.highway.get("manual_arcade")==true and not cargo.complete and not cargo.game.van.overturned:
-		result.target=preload("res://scripts/road_guidance.gd").next_point(cargo.game.highway,cargo.player_position(),result.target)
+		var goal:Vector3=result.target
+		result.target=preload("res://scripts/road_guidance.gd").next_point(cargo.game.highway,cargo.player_position(),goal)
+		if result.target.distance_to(goal)>1:result.label="PURPLE TURN" if str(result.label).begins_with("PURPLE") else "NEXT TURN"
 	return result
 
 static func raw_step(cargo:Node) -> Dictionary:
 	var game:Node=cargo.game
 	var touch:bool=game.touch_controls.enabled
 	var walk:String="WALK" if touch else "X: WALK"
-	if game.seasonal and game.seasonal.borrowed():return {"text":game.seasonal.objective(),"target":game.seasonal.target(),"label":"TURKEY TRAIL / RETURN" if game.seasonal.completed() else "HARVEST DELIVERY"}
+	if game.seasonal and game.seasonal.borrowed():return {"text":game.seasonal.objective(),"target":game.seasonal.target(),"label":("YOUR TURKEY" if cargo.on_foot else "NEXT TURN") if game.seasonal.route<game.seasonal.points().size() else ("FARM DESK" if game.seasonal.completed() else "HARVEST DESK")}
 	if game.seasonal and game.seasonal.nearby():return {"text":"TURKEY TRAIL JOB DESK / X OR INSPECT","target":game.seasonal.FARM,"label":"FARM / INSPECT"}
 	if game.career and game.career.active():
 		var story:Node=game.career

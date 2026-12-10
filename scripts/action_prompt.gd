@@ -28,9 +28,7 @@ func _draw() -> void:
 	if OS.has_feature("web"):css_width=float(JavaScriptBridge.eval("document.getElementById('canvas').getBoundingClientRect().width"))
 	var scale_factor:float=size.x/maxf(320,css_width)
 	var touch:bool=game.touch_controls.enabled
-	var line:String=("TAP INSPECT: " if action.button=="exit" and game.career and game.career.active() else ("TAP "+str(action.text) if touch else "["+str(action.key)+"] "+str(action.text)))
-	if not touch:line="["+str(action.key)+"] "+str(action.text)
-	elif action.button=="exit" and game.career and game.career.active():line+=str(action.text)
+	var line:String=preload("res://scripts/guidance_copy.gd").action(str(action.text),str(action.key),touch)
 	var font:Font=preload("res://assets/fonts/Bangers-Regular.ttf")
 	var px:=roundi(16*scale_factor);var width:=minf(size.x-24*scale_factor,font.get_string_size(line,HORIZONTAL_ALIGNMENT_LEFT,-1,px).x+26*scale_factor)
 	var camera:Camera3D=game.cargo.actor.camera if game.cargo and game.cargo.on_foot else game.van.camera

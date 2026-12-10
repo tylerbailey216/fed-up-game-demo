@@ -165,7 +165,7 @@ func _physics_process(dt:float) -> void:
 		var hit:=collision(parcel.global_position,next)
 		if not hit.is_empty():
 			if hit.normal.y>.85 and target.accepts(game.cargo.ledger,package_id,hit.collider,velocity.y-launcher.GRAVITY*elapsed):
-				target.confirm(game.highway);parcel.hide();game.cargo.popup="PACKAGE %02d / CORRECT ADDRESS!" % (package_id+1);game.cargo.popup_time=3
+				target.confirm(game.highway);parcel.hide();game.cargo.show_popup("PACKAGE %02d / CORRECT ADDRESS!" % (package_id+1))
 				game.gameplay_feedback.delivery_zone()
 			else:
 				misses+=1
@@ -183,7 +183,7 @@ func _physics_process(dt:float) -> void:
 		var start:Vector3=last_pickup if last_pickup.distance_to(pos)<2 else pos
 		var near:=Geometry2D.get_closest_point_to_segment(Vector2(parcel.position.x,parcel.position.z),Vector2(start.x,start.z),Vector2(pos.x,pos.z))
 		if recovery_armed and near.distance_to(Vector2(parcel.position.x,parcel.position.z))<1.15 and absf(pos.y-parcel.position.y)<1.8:
-			game.cargo.ledger.recover(package_id);parcel.hide();game.cargo.popup="PACKAGE RECOVERED / RETURN TO TRUCK TO AIM";game.cargo.popup_time=3
+			game.cargo.ledger.recover(package_id);parcel.hide();game.cargo.show_popup("PACKAGE RECOVERED / RETURN TO TRUCK TO AIM")
 			game.gameplay_feedback.cue("package_pickup",.55)
 			game.gameplay_feedback.burst(pos+Vector3.UP*.5,Vector3.UP,8,1.5,Color("ffcf48"))
 		last_pickup=pos

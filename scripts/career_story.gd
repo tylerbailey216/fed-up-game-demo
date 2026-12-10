@@ -215,7 +215,10 @@ func choose_primary() -> void:
 		ledger.set_orb_equipped(not ledger.orb_equipped);close_panel();return
 	if prompt=="civilian_job":
 		if ledger.contracts.get("market_recovery","").is_empty():ledger.accept_civilian_job()
-		elif ledger.contracts.get("market_recovery","")=="carrying":ledger.finish_civilian_job()
+		elif ledger.contracts.get("market_recovery","")=="carrying":
+			var before:=ledger.money
+			ledger.finish_civilian_job()
+			if ledger.money>before:game.van.notify_driver("PAYMENT RECEIVED / +$%d" % (ledger.money-before))
 		game.cargo.actor.mark_checkpoint();update_civilian_job();close_panel();return
 	if prompt=="uniform":
 		ledger.deposit_uniform();game.cargo.actor.set_outfit("civilian");refresh_props();prompt="egg" if ledger.egg=="dumpster" else "stored";refresh_panel();return
@@ -250,7 +253,7 @@ func _process(_delta:float) -> void:
 	source_marker.visible=ledger.original_equipped() and ledger.contracts.get("market_recovery","")=="completed"
 	returned_orb.visible=ledger.egg=="source"
 	update_civilian_job()
-	marker.visible=active() and not near_target() and not ledger.orb_equipped and ledger.egg!="source"
+	marker.visible=active() and not near_target() and not ledger.orb_equipped and ledger.egg=="dumpster"
 	if game.driving and not game.paused and not game.options.visible and not panel.visible and ledger.contracts.get("market_recovery","")=="accepted" and game.cargo.player_position().distance_to(parcel_target+Vector3.UP*.3)<1.4:
 		if ledger.collect_civilian_parcel():game.van.notify_driver("MARKET PARCEL COLLECTED / RETURN TO MARKET SHOP / GOLD MARKER")
 	if not game.driving:game.start_button.text="CONTINUE ON FOOT"

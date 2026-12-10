@@ -66,9 +66,9 @@ static func worker(c:Control) -> void:
 	else:c.caption(Vector2(854,620),c.package_counter_text() if c.cargo.spilled else "LOAD SECURED",29,c.package_counter_color(),true)
 	if c.cargo.can_enter_truck():
 		Ink.plate(c,Rect2(850,634,390,35),true,true)
-		c.caption(Vector2(865,659),"X  ENTER TRUCK / CONTINUE DRIVING",19,GOLD,true)
+		c.caption(Vector2(865,659),"X  ENTER TURKEY" if c.cargo.game.seasonal and c.cargo.game.seasonal.borrowed() else "X  ENTER TRUCK",19,GOLD,true)
 	else:
-		c.caption(Vector2(854,648),"FOLLOW GOLD / X INSPECT NEARBY" if career else ("WALK OVER BOXES / AUTO RETURN" if c.vehicle.wrecked else "BESIDE TRUCK / PRESS X TO ENTER"),16,CYAN,true)
+		c.caption(Vector2(854,648),"FOLLOW THE MARKER" if career else ("WALK OVER LOOSE BOXES" if c.vehicle.wrecked else "RETURN TO YOUR VEHICLE"),16,CYAN,true)
 
 static func controls(c:Control) -> void:
 	var pad:bool=not Input.get_connected_joypads().is_empty()
@@ -79,7 +79,10 @@ static func controls(c:Control) -> void:
 	var walking:bool=c.cargo.on_foot
 	var pedals:bool=c.cargo.game.highway.get("manual_arcade")==true
 	c.caption(at+Vector2(0,27),"WASD / ARROWS  WALK      SHIFT  RUN" if walking else ("WASD / ARROWS  DIRECTION    SPACE  GAS    SHIFT  BRAKE" if pedals else "WASD / ARROWS  POINT TO DRIVE / RELEASE TO STOP"),18,CREAM,true)
-	c.caption(at+Vector2(0,52),"X  INSPECT / ENTER TRUCK    F  TAKE & AIM" if walking else "X  EXIT TRUCK / WALK TO TAKE & AIM",17,CREAM,true)
-	c.caption(at+Vector2(0,77),"C  VIEW    G  PLAY VIEW    M  GPS    TAB  OPTIONS    ESC  PAUSE",15,CYAN,true)
+	var action:Dictionary=preload("res://scripts/context_action.gd").current(c.cargo.game)
+	var hint:="APPROACH A MARKED OBJECT" if walking else "X  DISMOUNT" if c.cargo.game.seasonal and c.cargo.game.seasonal.borrowed() else "X  EXIT VEHICLE"
+	if not action.is_empty():hint=str(action.key)+"  "+str(action.text)
+	c.caption(at+Vector2(0,52),hint,17,GOLD,true)
+	c.caption(at+Vector2(0,77),"C  VIEW    M  GPS    ESC  PAUSE / CONTROLS",15,CYAN,true)
 	if pad:
 		c.caption(at+Vector2(0,103),"PAD: STICK DIRECTION / RT GAS / LT BRAKE / WEST EXIT / START PAUSE" if not walking else "PAD: STICK WALK / STICK CLICK RUN / WEST INTERACT / NORTH AIM",13,GOLD,true)

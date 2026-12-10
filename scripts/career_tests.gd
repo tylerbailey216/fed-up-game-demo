@@ -34,6 +34,7 @@ func run(game:Node) -> void:
 		check(game.cargo.actor.frames["walk_"+direction].size()==12,"Civilian has twelve drawn frames: "+direction)
 	story.choose_secondary();check(story.ledger.egg=="dumpster" and not story.panel.visible,"Leaving egg keeps it in the world and resumes exploration")
 	story.interact();story.choose_primary();check(story.ledger.egg=="inventory" and story.ledger.uniform=="dumpster" and not story.egg_prop.visible,"Taking egg preserves stored uniform and unhatched identity")
+	check(story.ledger.orb_count()==1,"First orb enters the inventory immediately even in a session without saving")
 	check(not story.ledger.take_egg() and game.fleet.deliveries==deliveries,"Repeated pickup gives no duplicate egg or delivery credit")
 	# Traverse the civilian job on foot using the same screen-relative input as gameplay.
 	for destination in [story.shop_target+Vector3(0,0,1.5),story.parcel_target,story.shop_target+Vector3(0,0,1.5)]:
@@ -52,6 +53,7 @@ func run(game:Node) -> void:
 		if story.ledger.contracts.get("market_recovery","")=="accepted":check(guide.target==story.parcel_target,"Accepted job guides to parcel rather than dumpster")
 	check(story.ledger.money==25 and story.ledger.contracts.get("market_recovery","")=="completed","Civilian job pays exactly once")
 	check(not story.ledger.finish_civilian_job() and game.fleet.deliveries==deliveries,"Civilian reward cannot duplicate or credit FedUp deliveries")
+	check(not preload("res://scripts/player_guidance.gd").step(game.cargo).navigate,"Inventory guidance does not point at a misleading world destination")
 	check(story.ledger.set_orb_equipped(true),"Owned orb can be equipped")
 	check(story.guidance_target()==story.source_target,"Equipped orb leads to an unknown signal after paid job")
 	story.ledger.set_orb_equipped(false)
