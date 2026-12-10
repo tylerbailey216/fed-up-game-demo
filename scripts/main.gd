@@ -751,7 +751,7 @@ func build_ui() -> void:
 	camera_shortcut.position = Vector2(1100,20)
 	camera_shortcut.size = Vector2(153,34)
 	camera_shortcut.tooltip_text = "Cycle cockpit / chase / raised view [C]. Right-drag to orbit; wheel to zoom."
-	if arcade:camera_shortcut.tooltip_text="Fixed map angle. C / VIEW switches Play and Overview distance; G resets Play view."
+	if arcade:camera_shortcut.tooltip_text="Drag the clear scene to rotate. C / VIEW: distance. G / hold VIEW: reset. Controller: right stick."
 	camera_shortcut.focus_mode = Control.FOCUS_NONE
 	for state in ["normal","pressed","focus","hover"]:
 		camera_shortcut.add_theme_stylebox_override(state,StyleBoxEmpty.new())
@@ -1170,13 +1170,14 @@ func _input(event: InputEvent) -> void:
 	if garage and garage.visible:return
 	if event is InputEventMouseButton and not event.pressed and camera_drag_button==event.button_index:camera_drag_button=0
 	if not driving or paused or (options and options.visible):camera_drag_button=0
-	if driving and not paused and not options.visible and not arcade:
+	if driving and not paused and not options.visible:
 		var walking:bool=cargo and cargo.on_foot
 		if event is InputEventMouseButton and event.device!=-1 and event.button_index in [MOUSE_BUTTON_LEFT,MOUSE_BUTTON_RIGHT]:
 			if event.pressed and can_drag_camera(event.position):camera_drag_button=event.button_index
 			elif not event.pressed and camera_drag_button==event.button_index:camera_drag_button=0
 		if event is InputEventMouseMotion and event.device!=-1 and camera_drag_button!=0:
-			if walking:cargo.actor.orbit_camera(-event.relative.x*.008,event.relative.y*.005)
+			if arcade:fixed_camera.orbit(-event.relative.x*.008)
+			elif walking:cargo.actor.orbit_camera(-event.relative.x*.008,event.relative.y*.005)
 			else:van.orbit_camera(-event.relative.x*.008,event.relative.y*.005)
 			get_viewport().set_input_as_handled()
 		if event is InputEventMouseButton and event.pressed and event.button_index in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN]:
@@ -1190,7 +1191,7 @@ func _input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 
 func can_drag_camera(at:Vector2) -> bool:
-	if arcade:return false
+	if arcade and highway.get("manual_arcade")!=true:return false
 	if dashboard.compact_layout():return touch_controls.world_point(at/(touch_controls.size.x/720))
 	var factor:=minf(hud.size.x/1280,hud.size.y/720)
 	var point:Vector2=(at-(hud.size-Vector2(1280,720)*factor)*.5)/factor

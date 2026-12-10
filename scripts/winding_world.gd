@@ -55,7 +55,7 @@ func _ready() -> void:
 	sign_at(Vector3(101,4,98),"101 PARCEL AVE / DELIVERY 01",0)
 	make_ramp(Vector3(76,0,77),PI/2)
 	make_ramp(Vector3(82,0,-14),-PI/2)
-	route_points=[Vector3(100,0,83),Vector3(140,0,35),Vector3(92,0,-8),Vector3(-46,0,40)]
+	randomize_route()
 	if not "--market-baseline" in OS.get_cmdline_user_args() and not get_tree().get_meta("market_baseline",false):
 		market_row=preload("res://scripts/market_row.gd").new();market_row.world=self;add_child(market_row)
 	if "--market-baseline" in OS.get_cmdline_user_args() or get_tree().get_meta("market_baseline",false):
@@ -65,6 +65,11 @@ func _ready() -> void:
 	preload("res://scripts/urban_frontage.gd").connect_grid(self)
 	consolidate_boxes()
 	call_deferred("populate")
+func randomize_route() -> void:
+	# Safe ordered road corridors, away from the congested original grid.
+	var rng:=RandomNumberGenerator.new();rng.randomize()
+	route_points=[Vector3(rng.randf_range(88,100),0,83),Vector3(rng.randf_range(149,156),0,35),Vector3(rng.randf_range(75,95),0,-8),Vector3(46,0,rng.randf_range(16,32))]
+
 func populate() -> void:
 	if not game or not game.city_life or not game.traffic:return
 	for i in 4:
@@ -75,7 +80,9 @@ func populate() -> void:
 		game.city_life.add_citizen(path[0],path,20+i)
 	if market_row:market_row.arrange_people(game)
 	var traffic_route:Array[Vector3]=[]
-	for i in range(0,winding_points.size(),3):traffic_route.append(winding_points[i])
+	for i in range(0,winding_points.size(),3):
+		var tangent:Vector3=winding_points[mini(i+1,winding_points.size()-1)]-winding_points[maxi(0,i-1)]
+		traffic_route.append(winding_points[i]+Vector3(-tangent.z,0,tangent.x).normalized()*3.0)
 	traffic_route.append(Vector3(46,0,-8));traffic_route.append(Vector3(46,0,51.5))
 	game.traffic.spawn_reference_car("sedan",traffic_route,4,.4,5)
 	game.traffic.spawn_reference_car("pickup",traffic_route,8,.4,4.7)
@@ -99,7 +106,7 @@ func _physics_process(delta:float) -> void:
 	for ramp in ramps:
 		var at:Vector3=ramp.to_local(van.global_position)
 		if absf(at.x)<1.5 and at.z>-4 and at.z<2 and van.is_on_floor() and not van.stunts.active and van.speed>5.5 and van.planar_velocity.dot(ramp.global_basis.z)>5.5 and Input.is_action_pressed("arcade_gas") and not Input.is_action_pressed("arcade_brake"):
-			van.speed=minf(10,van.speed+delta*5);van.planar_velocity=ramp.global_basis.z*van.speed
+			van.speed+=delta*18;van.planar_velocity=ramp.global_basis.z*van.speed
 		if absf(at.x)<1.5 and at.z>3 and at.z<6 and at.y>.45 and van.planar_velocity.dot(ramp.global_basis.z)>7 and van.stunts.cooldown<=0:
 			van.stunts.launch(1.2,van.speed,0,true)
 func map_point(at:Vector3,rect:Rect2) -> Vector2:

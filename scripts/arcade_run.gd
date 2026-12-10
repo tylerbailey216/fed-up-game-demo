@@ -15,10 +15,14 @@ func _ready() -> void:
 	route_label=Label3D.new();route_label.font=preload("res://assets/fonts/BarlowCondensed-Bold.ttf")
 	route_label.font_size=52;route_label.pixel_size=.018;route_label.billboard=BaseMaterial3D.BILLBOARD_ENABLED
 	route_label.outline_size=10;route_label.modulate=Color("c995ff");route_label.position.y=4.3;marker.add_child(route_label)
+	route_label.no_depth_test=true
 	refresh_marker()
 
 func reset() -> void:
-	route_index=0;elapsed=0;energy_used=0;refresh_marker()
+	route_index=0;elapsed=0;energy_used=0
+	if cargo.game.highway.get("manual_arcade")==true:
+		cargo.game.highway.randomize_route()
+	refresh_marker()
 	var van:Node=cargo.game.van
 	van.camera_high=true;van.camera_orbit=0;van.camera_pitch=0;van.camera_zoom=1;van.set_view(false)
 	if is_instance_valid(cargo.game.fixed_camera):cargo.game.fixed_camera.recenter()

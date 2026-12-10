@@ -1,5 +1,11 @@
 # FedUp project guidance
 
+December 10 handling trial supersedes the older winding cap and fixed-bearing rules:
+the user requests unrestricted Mayhem acceleration, stronger comic ramp launches,
+optional horizontal camera rotation, and varied safe checkpoint locations. Keep
+screen-relative movement aligned with the current camera bearing. Preserve Zen
+and historical regression fixtures. See docs/MAYHEM_HANDLING_TRIAL.md for rollback.
+
 December 9 employer-vehicle direction: normal Mayhem starts with the assigned van, without an opening garage. Work vehicles are temporary employer/contract loans; preserve earned legacy fleet records and Zen sandbox access. Turkey Trail's first unique harvest assignment awards exactly one identified power orb through a persistent receipt, separate from money, fleet deliveries and prestige. Shared H-17 promotional paperwork is an unidentified supplier clue. See docs/SEASONAL_JOBS.md for implemented scope and future seasonal/calendar work.
 
 December 9 story/readability update: the black glowing hex-patterned objects are lost extraterrestrial power orbs, not eggs or hatchlings. Preserve their approved appearance. Normal play reveals an intact power source and supports equip/store/return effects; legacy save keys and isolated boss regression fixtures may retain historical identifiers. Keep neighborhood buildings, canopies and the parked truck visually stable while retaining their solid footprints; use the complete worker foreground silhouette rather than popping whole scenery groups off and on.

@@ -83,6 +83,6 @@ static func controls(c:Control) -> void:
 	var hint:="APPROACH A MARKED OBJECT" if walking else "X  DISMOUNT" if c.cargo.game.seasonal and c.cargo.game.seasonal.borrowed() else "X  EXIT VEHICLE"
 	if not action.is_empty():hint=str(action.key)+"  "+str(action.text)
 	c.caption(at+Vector2(0,52),hint,17,GOLD,true)
-	c.caption(at+Vector2(0,77),"C  VIEW    M  GPS    ESC  PAUSE / CONTROLS",15,CYAN,true)
+	c.caption(at+Vector2(0,77),"DRAG: CAMERA   G: RESET   C: VIEW   M: GPS",15,CYAN,true)
 	if pad:
 		c.caption(at+Vector2(0,103),"PAD: STICK DIRECTION / RT GAS / LT BRAKE / WEST EXIT / START PAUSE" if not walking else "PAD: STICK WALK / STICK CLICK RUN / WEST INTERACT / NORTH AIM",13,GOLD,true)

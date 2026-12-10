@@ -5,6 +5,11 @@ const ELEVATION:=PI/3
 const Layout=preload("res://scripts/hud_layout.gd")
 var game:Node
 var preset:=0
+var bearing:=BEARING
+
+func orbit(amount:float) -> void:
+	if game.highway.get("manual_arcade")!=true:return
+	bearing=wrapf(bearing+amount,-PI,PI);update_camera(0)
 var focus_position:=Vector3.ZERO
 var initialized:=false
 var followed:Node3D
@@ -19,11 +24,11 @@ func _ready() -> void:
 
 func cycle_view() -> void:
 	preset=(preset+1)%2;update_camera(0)
-	game.van.notify_driver("FIXED OVERVIEW / VIEW FOR CLOSER" if preset==1 else "FIXED PLAY VIEW / VIEW FOR WIDER")
+	game.van.notify_driver(("OVERVIEW" if preset==1 else "PLAY VIEW")+" / DRAG SCENE TO ROTATE")
 
 func recenter() -> void:
-	preset=0;update_camera(0)
-	game.van.notify_driver("FIXED PLAY VIEW / SAME ANGLE FOR DRIVING AND WALKING")
+	preset=0;bearing=BEARING;update_camera(0)
+	game.van.notify_driver("CAMERA RESET / DRAG SCENE TO LOOK AROUND")
 
 func _process(delta:float) -> void:
 	if game.driving:update_camera(delta)
@@ -37,7 +42,7 @@ func update_camera(delta:=0.0) -> void:
 	var camera:Camera3D=game.cargo.actor.camera if walking else game.van.camera
 	game.van.cockpit=false;game.van.camera_high=true
 	game.van.camera_orbit=0;game.van.camera_pitch=0;game.van.camera_zoom=1
-	game.cargo.actor.camera_angle=BEARING;game.cargo.actor.camera_pitch=0;game.cargo.actor.camera_zoom=1
+	game.cargo.actor.camera_angle=bearing;game.cargo.actor.camera_pitch=0;game.cargo.actor.camera_zoom=1
 	var focus:Vector3=subject.global_position+Vector3.UP*(1.0 if walking else 1.6)
 	if reveal:focus=(game.incident.parcel.global_position+game.van.global_position)*.5+Vector3.UP*1.2
 	if game.alien_encounter and game.alien_encounter.active:focus.y+=1.6
@@ -54,7 +59,7 @@ func update_camera(delta:=0.0) -> void:
 	if game.alien_encounter and game.alien_encounter.active:distance=maxf(distance,26)
 	# Preserve useful horizontal room on narrow phones without stretching art.
 	if aspect<.8:distance*=1.18
-	var offset:=Basis(Vector3.UP,BEARING)*Vector3(0,sin(ELEVATION),cos(ELEVATION))*distance
+	var offset:=Basis(Vector3.UP,bearing)*Vector3(0,sin(ELEVATION),cos(ELEVATION))*distance
 	camera.global_position=focus_position+offset;camera.look_at(focus_position)
 	# Keep the subject in the clear gameplay region, above the illustrated deck.
 	# A camera-local vertical shift changes framing without tilting or orbiting.

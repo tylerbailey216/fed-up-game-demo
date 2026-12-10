@@ -25,6 +25,7 @@ func update(van:CharacterBody3D,delta:float) -> float:
 	if strength>.01 and powered:
 		# BEARING=0: screen right is world +X, screen up is world -Z.
 		var wanted:=Vector3(input.x,0,input.y).normalized()
+		if manual:wanted=Basis(Vector3.UP,van.get_parent().fixed_camera.bearing)*wanted
 		var heading:=atan2(-wanted.x,-wanted.z)
 		turn_error=wrapf(heading-van.rotation.y,-PI,PI)
 		# Brake into sharp turns, including a deliberate forward U-turn.
@@ -33,6 +34,9 @@ func update(van:CharacterBody3D,delta:float) -> float:
 		van.rotation.y+=clampf(turn_error,-TURN_RATE*delta,TURN_RATE*delta)
 	if manual:
 		if strength<=.01:target_speed=MAX_SPEED
+		# Experimental unrestricted acceleration; retain sharp-turn braking.
+		var turn_factor:=lerpf(.22,1.0,pow(maxf(0,cos(turn_error)),.65))
+		target_speed=maxf(MAX_SPEED,van.speed+ACCELERATION*delta)*turn_factor
 		target_speed=target_speed*pedal if powered and not brake else 0.0
 	var slowing:bool=target_speed<van.speed
 	var deceleration:float=2.8 if manual and not brake and pedal<=.01 else BRAKING

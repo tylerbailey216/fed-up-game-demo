@@ -133,7 +133,7 @@ func set_enabled(value:bool) -> void:
 
 func update_camera(weight:float) -> void:
 	if game.arcade:
-		camera_angle=preload("res://scripts/fixed_arcade_camera.gd").BEARING;camera_pitch=0;camera_zoom=1;look_ahead=Vector3.ZERO
+		camera_angle=game.fixed_camera.bearing;camera_pitch=0;camera_zoom=1;look_ahead=Vector3.ZERO
 		if weight>=1 and is_instance_valid(game.fixed_camera):game.fixed_camera.update_camera(0)
 		return
 	var offsets:Array[Vector3]=[Vector3(0,5.2,10),Vector3(0,8,15),Vector3(0,22,9)]
@@ -201,7 +201,7 @@ func _physics_process(delta:float) -> void:
 		var local:Vector3=car.to_local(global_position)
 		if absf(local.x)<car.body_width*.5+.4 and absf(local.z)<car.body_length*.5+.4 and absf(local.y)<3:
 			receive_vehicle_hit(car.global_position,car.linear_velocity.length())
-	if game.arcade:camera_angle=preload("res://scripts/fixed_arcade_camera.gd").BEARING
+	if game.arcade:camera_angle=game.fixed_camera.bearing
 	else:
 		if Input.is_physical_key_pressed(KEY_Q):orbit_camera(delta*1.6)
 		if Input.is_physical_key_pressed(KEY_E):orbit_camera(-delta*1.6)

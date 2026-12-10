@@ -6,7 +6,7 @@ static func current(game:Node) -> Dictionary:
 		if game.seasonal.panel.visible or game.career.panel.visible:return {}
 		if game.seasonal.nearby():return {"button":"exit","key":"X","text":"FARM CONTRACT" if not game.seasonal.borrowed() else ("RETURN TURKEY" if game.seasonal.completed() else "HAND OVER PARCEL"),"target":game.seasonal.FARM if not game.seasonal.borrowed() or game.seasonal.completed() else game.seasonal.STALL}
 		if game.seasonal.borrowed():
-			if game.cargo.can_enter_truck() or preload("res://scripts/vehicle_access.gd").can_exit(game):return {"button":"exit","key":"X","text":preload("res://scripts/vehicle_access.gd").label(game),"target":game.van.position}
+			if game.cargo.can_enter_truck() or (preload("res://scripts/vehicle_access.gd").can_exit(game) and preload("res://scripts/delivery_instructions.gd").arrival(game.cargo).get("text","").begins_with("EXIT YOUR")):return {"button":"exit","key":"X","text":preload("res://scripts/vehicle_access.gd").label(game),"target":game.van.position}
 			return {}
 	if game.career and game.career.active():
 		if game.career.panel.visible:return {}
@@ -19,6 +19,6 @@ static func current(game:Node) -> Dictionary:
 	if game.incident and game.incident.state in ["call","hatching","revealed","containment","disciplinary","assignment_failed"]:return {}
 	if game.van.wrecked and not game.cargo.on_foot and not game.van.stunts.active and (not game.van.overturned or game.van.roll_settled):return {"button":"exit","key":"X","text":"EXIT VEHICLE","target":game.van.global_position}
 	if game.package_launch and game.package_launch.can_aim():return {"button":"aim","key":"F","text":"TAKE & AIM","target":game.package_launch.target.global_position}
-	if game.cargo and (game.cargo.can_enter_truck() or preload("res://scripts/vehicle_access.gd").can_exit(game)):return {"button":"exit","key":"X","text":preload("res://scripts/vehicle_access.gd").label(game),"target":game.van.global_position}
+	if game.cargo and (game.cargo.can_enter_truck() or (preload("res://scripts/vehicle_access.gd").can_exit(game) and preload("res://scripts/delivery_instructions.gd").arrival(game.cargo).get("text","").begins_with("EXIT YOUR"))):return {"button":"exit","key":"X","text":preload("res://scripts/vehicle_access.gd").label(game),"target":game.van.global_position}
 	if game.van.overturned and game.van.roll_settled and not game.van.wrecked and (not game.cargo or not game.cargo.on_foot):return {"button":"upright","key":"U","text":"RIGHT TRUCK","target":game.van.global_position}
 	return {}

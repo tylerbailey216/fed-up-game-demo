@@ -54,12 +54,12 @@ func launch(rise:float,crossing:float,side:float,ramp:=false) -> bool:
 	if active or van.overturned or van.wrecked or van.driver_on_foot or van.speed<(7.0 if ramp else MIN_SPEED) or crossing<(7.0 if ramp else MIN_CROSSING_SPEED):return false
 	var incoming:Vector3=van.planar_velocity
 	arcade_ramp=ramp and van.location_world and van.location_world.get("manual_arcade")==true
-	if arcade_ramp:incoming=incoming.normalized()*minf(10.0,maxf(incoming.length(),9.5))
+	if arcade_ramp:incoming=incoming.normalized()*maxf(incoming.length()+6.0,16.0)
 	launch_speed=incoming.length()
 	# The suspension/tire spreads a 16 cm bevel over an effective .95 m rise.
 	# Redirect existing momentum upward; never add translational kinetic energy.
 	launch_vertical=minf(5.8,crossing*sin(atan2(rise,12.0 if ramp else .95)))
-	if arcade_ramp:launch_vertical=lerpf(3.8,4.5,clampf((crossing-7)/3,0,1))
+	if arcade_ramp:launch_vertical=clampf(7.0+crossing*.12,8.0,11.0)
 	if launch_vertical<(.6 if ramp else 2):return false
 	var lift:=0.0 if ramp else rise*.5
 	var horizontal:=sqrt(maxf(0,incoming.length_squared()-launch_vertical*launch_vertical-19.62*lift))

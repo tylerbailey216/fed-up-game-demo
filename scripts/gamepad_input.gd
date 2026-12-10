@@ -58,6 +58,11 @@ func refresh() -> void:
 	button("sprint",JOY_BUTTON_LEFT_STICK)
 
 func _process(_delta:float) -> void:
+	if game.driving and game.arcade and not game.paused and not game.options.visible and game.fixed_camera and not (game.package_launch and game.package_launch.aiming):
+		var devices:=Input.get_connected_joypads()
+		if not devices.is_empty():
+			var turn:=Input.get_joy_axis(devices[0],JOY_AXIS_RIGHT_X)
+			if absf(turn)>.2:game.fixed_camera.orbit(-turn*_delta*1.8)
 	refresh()
 	if not arcade_driving():clear_drive()
 	if using_pad:focus_menu()

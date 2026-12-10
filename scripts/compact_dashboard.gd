@@ -55,7 +55,7 @@ func draw(c:Control) -> void:
 		preload("res://scripts/objective_ribbon.gd").paint(c,Rect2(22,40,676,64),28,0)
 	if not wide:
 		var hint:="POINT TO WALK / WALK OVER BOXES" if walking else "POINT TO DRIVE / RELEASE TO STOP"
-		if mayhem:hint="FOLLOW NEXT ACTION ABOVE / VIEW: DISTANCE"
+		if mayhem:hint="DRAG SCENE: ROTATE / HOLD VIEW: RESET"
 		if career:hint="FOLLOW GOLD MARKER / INSPECT NEARBY"
 		if mayhem and c.cargo.game.incident and c.cargo.game.incident.state=="assignment":
 			var dispatch:RefCounted=c.cargo.game.incident.dispatch

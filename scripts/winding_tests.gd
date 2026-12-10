@@ -13,6 +13,13 @@ func run(game:Node) -> void:
 	check(opening.text.contains("PURPLE") and absf(opening.target.z-51.5)<1,"Opening guidance follows the road instead of pointing across the block")
 	var presentation:Dictionary=game.dashboard.objective_presentation()
 	check(presentation.text=="DRIVE THROUGH PURPLE CHECKPOINT" and presentation.detail.ends_with(" m"),"Opening task explains the route action and retains distance")
+	check(preload("res://scripts/context_action.gd").current(game).is_empty(),"New game does not recommend exiting the van")
+	var first_layout:Array=game.highway.route_points.duplicate();game.cargo.arcade_run.reset()
+	check(first_layout!=game.highway.route_points,"New run varies checkpoint positions within safe corridors")
+	game.fixed_camera.orbit(PI/2)
+	check(is_equal_approx(game.fixed_camera.bearing,PI/2),"Manual camera bearing rotates")
+	check(is_equal_approx(game.cargo.actor.camera_angle,PI/2),"Walking basis follows the rotated camera")
+	game.fixed_camera.recenter()
 	var copy=preload("res://scripts/guidance_copy.gd")
 	check(copy.action("HAND OVER PARCEL","X",true)=="HAND OVER PARCEL","Touch action says what happens without an unrelated inspect instruction")
 	check(copy.feedback("PACKAGE 02 / CORRECT ADDRESS!")=="PACKAGE DELIVERED" and copy.feedback("HARVEST DELIVERED / ONE VIOLET ORB STORED")=="DELIVERED / +1 POWER ORB","Delivery confirmations stay distinct from route objectives")
@@ -27,8 +34,8 @@ func run(game:Node) -> void:
 	drive.point_stick(Vector2.RIGHT);await frames(50)
 	check(game.van.speed<.1,"Steering alone does not accelerate")
 	Input.action_press("arcade_gas");await frames(90)
-	check(game.van.speed>8 and game.van.speed<=10.1,"Accelerator produces bounded forward travel")
-	Input.action_press("arcade_brake");await frames(60)
+	check(game.van.speed>10.1,"Accelerator exceeds the former Mayhem limiter")
+	Input.action_press("arcade_brake");await frames(120)
 	check(game.van.speed<.1,"Brake takes precedence over a held accelerator")
 	Input.action_release("arcade_brake");Input.action_release("arcade_gas");drive.release()
 	await drive.prepare(game,Vector3(46,.15,51.5),PI)
@@ -39,6 +46,7 @@ func run(game:Node) -> void:
 		for frame in 250:
 			var offset:Vector3=target-game.van.position
 			if Vector2(offset.x,offset.z).length()<3.4:arrived=true;break
+			Input.action_press("arcade_gas",1.0 if game.van.speed<8 else 0.0)
 			drive.point_stick(Vector2(offset.x,offset.z).normalized());await frames(1)
 		check(arrived,"Winding bend is driveable by "+game.vehicle_id+" at "+str(target))
 		if not arrived:break
@@ -73,9 +81,9 @@ func run(game:Node) -> void:
 		var ramp:Node3D=game.highway.ramps[0]
 		await drive.prepare(game,ramp.to_global(Vector3(0,.15,-16)),-PI/2)
 		var before:int=game.van.stunts.launch_serial
-		Input.action_press("arcade_gas");drive.point_stick(Vector2.RIGHT);await frames(220)
+		Input.action_press("arcade_gas");drive.point_stick(Vector2.RIGHT);await frames(450)
 		Input.action_release("arcade_gas");drive.release()
-		check(game.van.stunts.launch_serial>before and game.van.stunts.peak_air_time>.6,"Driving the optional ramp creates physical airtime / pos="+str(game.van.position)+" foot="+str(game.van.driver_on_foot)+" serial="+str(game.van.stunts.launch_serial)+" air="+str(game.van.stunts.peak_air_time))
+		check(game.van.stunts.launch_serial>before and game.van.stunts.peak_air_time>1.0,"Driving the optional ramp creates physical airtime / pos="+str(game.van.position)+" foot="+str(game.van.driver_on_foot)+" serial="+str(game.van.stunts.launch_serial)+" air="+str(game.van.stunts.peak_air_time))
 		check(game.van.stunts.launch_serial==before+1,"One ramp pass triggers exactly one boosted takeoff")
 		check(game.gameplay_feedback.audio_counts.ramp_boing==1 and game.gameplay_feedback.audio_counts.ramp_land>=1,"Ramp takeoff and landing request the dedicated comic cues")
 	if not failures.is_empty():await game.quit_demo(1);return
