@@ -141,9 +141,9 @@ func _draw() -> void:
 	var walking:bool=game.cargo and game.cargo.on_foot
 	var wide:=Layout.wide(size.y*720/size.x)
 	var contextual:Dictionary=preload("res://scripts/context_action.gd").current(game)
-	var labels:Dictionary={"gas":"MOVE" if walking else ("REV" if reverse_selected else "GAS"),"brake":"BACK" if walking else "BRAKE","hand":"RUN" if walking else "DRIFT","camera":"VIEW","map":"GPS","options":"SETUP","exit":"ENTER" if walking else "WALK","upright":"RECOVER" if game.van.roll_settled else "WAIT"}
+	var labels:Dictionary={"gas":"MOVE" if walking else ("REV" if reverse_selected else "GAS"),"brake":"BACK" if walking else "BRAKE","hand":"RUN" if walking else "DRIFT","camera":"VIEW","map":"GPS","options":"SETUP","exit":preload("res://scripts/vehicle_access.gd").label(game),"upright":"RECOVER" if game.van.roll_settled else "WAIT"}
 	if game.career and game.career.active():labels["exit"]="INSPECT"
-	if game.seasonal and game.seasonal.borrowed():labels["exit"]="INSPECT" if game.seasonal.nearby() else ("ENTER" if walking else "DISMOUNT")
+	if game.seasonal and game.seasonal.borrowed():labels["exit"]="INSPECT" if game.seasonal.nearby() else preload("res://scripts/vehicle_access.gd").label(game)
 	labels["gear"]="R / D" if reverse_selected else "D / R"
 	for key in regions:
 		var rect:Rect2=regions[key]
@@ -166,7 +166,19 @@ func _draw() -> void:
 		Ink.plate(self,rect,key in fingers.values(),key in ["camera","map","options","exit"])
 		if contextual.get("button","")==key:preload("res://scripts/action_marquee.gd").paint(self,rect,Time.get_ticks_msec()/1000.0)
 		var label:String=labels[key];var text_size:=11 if wide else 18
+		while text_size>9 and FACE.get_string_size(label,HORIZONTAL_ALIGNMENT_LEFT,-1,text_size).x>rect.size.x-(30 if wide else 8):text_size-=1
 		if key in ["camera","map","options","exit"]:
+			if key=="exit" and (label.begins_with("ENTER ") or label.begins_with("EXIT ")):
+				if wide:
+					var px:=12
+					while px>9 and FACE.get_string_size(label,HORIZONTAL_ALIGNMENT_LEFT,-1,px).x>rect.size.x-6:px-=1
+					draw_string(FACE,rect.get_center()+Vector2(-FACE.get_string_size(label,HORIZONTAL_ALIGNMENT_LEFT,-1,px).x/2,4),label,HORIZONTAL_ALIGNMENT_LEFT,-1,px,Color("f3ebd8"))
+				else:
+					Ink.icon(self,"exit",rect.get_center()-Vector2(0,23),.8)
+					for i in 2:
+						var word:=label.get_slice(" ",i)
+						draw_string(FACE,rect.get_center()+Vector2(-FACE.get_string_size(word,HORIZONTAL_ALIGNMENT_LEFT,-1,21).x/2,10+i*23),word,HORIZONTAL_ALIGNMENT_LEFT,-1,21,Color("f3ebd8"))
+				continue
 			Ink.icon(self,"inspect" if key=="exit" and labels["exit"]=="INSPECT" else key,rect.get_center()+Vector2(-12,0) if wide else rect.get_center()-Vector2(0,12),.64 if wide else 1.1)
 			var at:Vector2=rect.get_center()+Vector2(4,4) if wide else rect.get_center()+Vector2(-FACE.get_string_size(label,HORIZONTAL_ALIGNMENT_LEFT,-1,text_size).x/2,28)
 			draw_string(FACE,at,label,HORIZONTAL_ALIGNMENT_LEFT,-1,text_size,Color("f3ebd8"))

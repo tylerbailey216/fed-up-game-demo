@@ -24,7 +24,7 @@ const fs=require('fs');
    await cmd('market');await inspect();await page.waitForFunction(()=>window.fedupSeasonal.prompt==='delivery');fit((await state()).panel);await tap((await state()).primary);
    await page.waitForFunction(()=>window.fedupSeasonal.completed&&window.fedupSeasonal.orbs===2&&window.fedupSeasonal.receipts===1);
    await page.waitForFunction(()=>window.fedupGuidance.feedback==='DELIVERED / +1 POWER ORB');
-   if((await page.evaluate(()=>window.fedupGuidance.objective.text))!=='RETURN TO YOUR TURKEY')throw Error('Reward replaced the remount objective');
+   if((await page.evaluate(()=>window.fedupGuidance.objective.text))!=='ENTER YOUR TURKEY')throw Error('Reward replaced the remount objective');
    await page.waitForTimeout(3300);if((await page.evaluate(()=>window.fedupGuidance.feedback))!=='')throw Error('Feedback failed to expire');
    await cmd('duplicate');if((await state()).orbs!==2)throw Error('Duplicate reward');
    await cmd('inventory');await page.waitForFunction(()=>window.fedupSeasonal.inventory_prompt==='orb_inventory');fit((await state()).inventory_panel);

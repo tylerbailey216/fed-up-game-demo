@@ -3,8 +3,8 @@ extends RefCounted
 static func objective(message:String) -> String:
 	var text:=message.to_upper()
 	for rule in [
-		["WASD + SPACE", "FOLLOW THE PURPLE ROUTE"], ["STEER + GAS", "FOLLOW THE PURPLE ROUTE"],
-		["DRIVE THROUGH PURPLE ROUTE", "FOLLOW THE PURPLE ROUTE"],
+		["WASD + SPACE", "DRIVE THROUGH PURPLE CHECKPOINT"], ["STEER + GAS", "DRIVE THROUGH PURPLE CHECKPOINT"],
+		["DRIVE THROUGH PURPLE ROUTE", "DRIVE THROUGH PURPLE CHECKPOINT"],
 		["RETURN BESIDE BORROWED", "RETURN TO YOUR TURKEY"],
 		["BORROWED TURKEY DISABLED", "RETURN TO FARM TO RETRY"],
 		["ORB EARNED / RETURN", "RETURN THE TURKEY"],
@@ -51,6 +51,11 @@ static func action(text:String,key:String,touch:bool) -> String:
 
 static func feedback(message:String) -> String:
 	var text:=message.to_upper()
+	if text.begins_with("ROUTE CLEAR"):return "ROUTE COMPLETE"
+	if text.begins_with("ROUTE ") and text.contains("CLEARED"):return "CHECKPOINT CLEARED"
+	if text.begins_with("FOLLOW THE PURPLE ROUTE"):return "CHECKPOINTS REMAIN / FOLLOW PURPLE"
+	if text.begins_with("COMPLETE ASSIGNED ORANGE"):return "DELIVER BOTH PARCELS FIRST"
+	if text.begins_with("COLLECTION POINT"):return "STOP HERE TO FINISH YOUR RUN"
 	if text.begins_with("PACKAGE ") and text.contains("CORRECT ADDRESS"):return "PACKAGE DELIVERED"
 	if text.begins_with("PACKAGE RECOVERED"):return "PACKAGE RECOVERED"
 	if text.begins_with("PAYMENT RECEIVED"):return message

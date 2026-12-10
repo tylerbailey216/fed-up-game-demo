@@ -39,7 +39,7 @@ static func raw_step(cargo:Node) -> Dictionary:
 			if launch.aiming:return {"text":"AIM ARC AT ORANGE ADDRESS / THEN THROW","target":launch.target.global_position,"label":launch.target.address}
 			if cargo.actor.global_position.distance_to(game.van.global_position)>=5:return {"text":"RETURN BESIDE TRUCK TO TAKE YOUR PARCEL","target":game.van.global_position,"label":"TRUCK / TAKE PARCEL"}
 			if not launch.can_aim():return {"text":"MOVE TRUCK CLOSER TO ADDRESS / ENTER TRUCK","target":game.van.global_position,"label":"ENTER TRUCK"}
-			return {"text":"TAKE & AIM"+(" / TAP BUTTON" if touch else " / PRESS F"),"target":launch.target.global_position,"label":launch.target.address}
+			return {"text":"TAKE & AIM"+(" / TAP BUTTON" if touch else " / PRESS F"),"target":game.van.global_position,"label":"YOUR VEHICLE / TAKE PARCEL"}
 		var near:bool=game.van.global_position.distance_to(launch.target.global_position)<20
 		return {"text":("BRAKE BY GOLD BAY / "+walk) if near else "DRIVE TO "+launch.target.address,"target":launch.target.global_position,"label":launch.target.address}
 	if cargo.on_foot:return {"text":cargo.entry_instruction(touch),"target":game.van.global_position,"label":"ENTER TRUCK"}

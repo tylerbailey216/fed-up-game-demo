@@ -73,6 +73,11 @@ func _process(delta:float) -> void:
 		pickup_pulse=maxf(0,pickup_pulse-delta);queue_redraw()
 
 func package_counter_text() -> String:
+	if not cargo.spilled and cargo.game.package_launch:
+		var delivered:=0
+		for target in cargo.game.package_launch.targets:
+			if target.confirmed:delivered+=1
+		return "DELIVERIES %d / %d" % [delivered,cargo.game.package_launch.targets.size()]
 	return "%02d / %02d SECURED" % [cargo.recovered,cargo.quota]
 
 func package_counter_color() -> Color:
@@ -261,6 +266,7 @@ func draw_package_guide() -> void:
 		draw_navigation_marker(checkpoint,"PURPLE ROUTE %d/%d" % [cargo.arcade_run.route_index+1,cargo.game.highway.route_points.size()],Color("c995ff"),badge)
 
 func route_hint_active() -> bool:
+	if cargo and not preload("res://scripts/delivery_instructions.gd").arrival(cargo).is_empty():return false
 	return cargo and cargo.arcade_run and not cargo.complete and not cargo.arcade_run.route_finished() and not (cargo.game.career and cargo.game.career.active()) and (not cargo.game.incident or cargo.game.incident.state in ["delivery","assignment"])
 
 func draw_navigation_marker(target:Vector3,label:String,tone:Color,avoid:=Rect2()) -> Rect2:
@@ -341,6 +347,12 @@ func objective_presentation() -> Dictionary:
 		if info.text=="TRY YOUR POWER ORB":info.detail="PAUSE > ORB INVENTORY > EQUIP"
 		if info.text=="RETURN TO FARM TO RETRY":info.detail="PAUSE > RETURN TO FARM"
 		if vehicle.wrecked and not cargo.on_foot and not vehicle.stunts.active and (not vehicle.overturned or vehicle.roll_settled) and not (farm and farm.borrowed()):info.text="EXIT & COLLECT BOXES"
+		var arrival:Dictionary=preload("res://scripts/delivery_instructions.gd").arrival(cargo)
+		if not arrival.is_empty():info.merge(arrival,true)
+		if str(step.label).begins_with("PURPLE"):info.title="ROUTE CHECKPOINT %d/%d" % [cargo.arcade_run.route_index+1,cargo.game.highway.route_points.size()]
+		if farm and farm.borrowed():
+			if cargo.can_enter_truck() and not farm.nearby():info.text="ENTER YOUR TURKEY";info.detail=preload("res://scripts/vehicle_access.gd").instruction(cargo.game,"ENTER TURKEY")
+			elif not cargo.on_foot and farm.route>=farm.points().size() and preload("res://scripts/vehicle_access.gd").can_exit(cargo.game):info.text="EXIT YOUR TURKEY";info.detail=preload("res://scripts/vehicle_access.gd").instruction(cargo.game,"EXIT TURKEY")
 	var story:Node=cargo.game.incident
 	if story and story.state in ["call","disciplinary","assignment_failed"]:
 		info.title="URGENT / FEDUP DISPATCH";info.urgent=true

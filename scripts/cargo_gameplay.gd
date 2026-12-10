@@ -78,7 +78,7 @@ func build_checkpoint() -> void:
 			art.block(checkpoint,Vector3(side*5.8,2.55,z),Vector3(.36,.2,.36),Color("ffd044"))
 	for z in [-7,7]:
 		art.block(checkpoint,Vector3(0,.06,z),Vector3(11.5,.05,.35),Color("fff1d2"))
-	var sign:=Label3D.new();sign.text="FedUp / COLLECTION\nFULL STOP TO FINISH";sign.font_size=56;sign.font=preload("res://assets/fonts/BarlowCondensed-Bold.ttf")
+	var sign:=Label3D.new();sign.text="DEPOT / FINISH YOUR RUN\nDELIVER PARCELS, THEN STOP HERE";sign.font_size=56;sign.font=preload("res://assets/fonts/BarlowCondensed-Bold.ttf")
 	sign.pixel_size=.009;sign.outline_size=10;sign.modulate=Color("ffd044")
 	sign.billboard=BaseMaterial3D.BILLBOARD_ENABLED;sign.position=Vector3(0,4.8,0);checkpoint.add_child(sign)
 

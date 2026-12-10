@@ -12,7 +12,7 @@ func run(game:Node) -> void:
 	var opening:Dictionary=guidance.step(game.cargo)
 	check(opening.text.contains("PURPLE") and absf(opening.target.z-51.5)<1,"Opening guidance follows the road instead of pointing across the block")
 	var presentation:Dictionary=game.dashboard.objective_presentation()
-	check(presentation.text=="FOLLOW THE PURPLE ROUTE" and presentation.detail.ends_with(" m"),"Opening task is concise and retains route distance")
+	check(presentation.text=="DRIVE THROUGH PURPLE CHECKPOINT" and presentation.detail.ends_with(" m"),"Opening task explains the route action and retains distance")
 	var copy=preload("res://scripts/guidance_copy.gd")
 	check(copy.action("HAND OVER PARCEL","X",true)=="HAND OVER PARCEL","Touch action says what happens without an unrelated inspect instruction")
 	check(copy.feedback("PACKAGE 02 / CORRECT ADDRESS!")=="PACKAGE DELIVERED" and copy.feedback("HARVEST DELIVERED / ONE VIOLET ORB STORED")=="DELIVERED / +1 POWER ORB","Delivery confirmations stay distinct from route objectives")
@@ -48,12 +48,18 @@ func run(game:Node) -> void:
 	if stage==0:
 		var delivery:Node=game.package_launch
 		game.van.position=Vector3(100,.15,87);game.van.rotation.y=0;game.van.speed=0;game.van.planar_velocity=Vector3.ZERO
+		game.cargo.arcade_run.route_index=0
+		check(delivery.guidance_active() and game.dashboard.objective_presentation().text=="EXIT YOUR VAN","Arrival at 101 teaches exiting even before the first checkpoint")
+		check(preload("res://scripts/context_action.gd").current(game).get("text","")=="EXIT VAN","Stopped van advertises the actual exit action")
 		game.cargo.toggle_foot();game.cargo.actor.global_position=Vector3(103.5,.15,87)
+		check(game.dashboard.objective_presentation().text=="TAKE THE PARCEL & AIM","After exiting, the next action is taking the parcel from the van")
+		check(game.dashboard.package_counter_text()=="DELIVERIES 0 / 2","Normal hand-toss deliveries do not show the unrelated spill-recovery quota")
 		game.cargo.arcade_run.route_index=1
-		check(game.dashboard.route_hint_active(),"Purple checkpoint remains available while delivery action is active")
+		check(not game.dashboard.route_hint_active(),"Delivery instructions take priority over a competing checkpoint arrow while parked")
 		check(guidance.raw_step(game.cargo).text.contains("TAKE & AIM"),"On-foot delivery guidance teaches taking the parcel rather than entering truck")
 		delivery.begin_aim();check(delivery.aiming,"First district target can be aimed at from its pullout");delivery.launch();await frames(150)
 		check(game.cargo.ledger.manifest[0]=="delivered" and delivery.package_id==1,"First real parcel landing advances to the second assigned address")
+		check(game.dashboard.objective_presentation().text=="ENTER YOUR VAN","After a successful throw the player is explicitly guided back into the van")
 		game.van.position=Vector3(148,.15,35);game.van.rotation.y=-PI/2;game.cargo.actor.global_position=Vector3(148,.15,38.5)
 		delivery.begin_aim();delivery.power_slider.value=.5;delivery.launch();await frames(150)
 		check(game.cargo.ledger.manifest[1]=="missed" and delivery.guidance_active(),"A missed second parcel remains recoverable and guided")
