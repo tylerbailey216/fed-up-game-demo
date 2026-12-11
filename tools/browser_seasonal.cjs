@@ -42,7 +42,7 @@ const fs=require('fs');
    await page.waitForTimeout(3300);if((await page.evaluate(()=>window.fedupGuidance.feedback))!=='')throw Error('Feedback failed to expire');
    await cmd('duplicate');if((await state()).orbs!==2)throw Error('Duplicate reward');
    await cmd('inventory');await page.waitForFunction(()=>window.fedupSeasonal.inventory_prompt==='orb_inventory');fit((await state()).inventory_panel);
-   await page.screenshot({path:`docs/turkey-trail-inventory-${width}x${height}.png`});await tap((await state()).inventory.next_orb);await tap((await state()).inventory.primary);await tap((await state()).inventory.dismiss);
+   await page.screenshot({path:`docs/turkey-trail-inventory-${width}x${height}.png`});await tap((await state()).inventory.cards[0]);await tap((await state()).inventory.primary);await tap((await state()).inventory.dismiss);
    await cmd('return');await inspect();await page.waitForFunction(()=>window.fedupSeasonal.prompt==='return');await tap((await state()).primary);
    await page.waitForFunction(()=>!window.fedupSeasonal.borrowed&&window.fedupSeasonal.completed&&window.fedupSeasonal.on_foot,null,{timeout:120000});
    if((await state()).orbs!==2||errors.length)throw Error(errors.join('\n')||'Reward lost on return');results.push({width,height,touch,passed:true});console.log(`PASS SEASONAL ${width}x${height}`);

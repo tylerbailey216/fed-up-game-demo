@@ -25,6 +25,7 @@ var source_target:=Vector3(10,0,58)
 var source_marker:Label3D
 var returned_orb:Node3D
 var inventory_was_active:=false
+var inventory_ui:=preload("res://scripts/orb_inventory_ui.gd").new()
 
 func active() -> bool:
 	return ledger.employment=="terminated"
@@ -110,8 +111,10 @@ func build_panel() -> void:
 	for button in [primary,secondary]:button.theme=game.menu.theme;button.focus_mode=Control.FOCUS_NONE;button.add_theme_font_override("font",preload("res://assets/fonts/Bangers-Regular.ttf"));column.add_child(button)
 	preload("res://scripts/action_marquee.gd").decorate(primary)
 	primary.pressed.connect(choose_primary);secondary.pressed.connect(choose_secondary);panel.hide()
-	dismiss=Button.new();dismiss.text="CLOSE / BACK TO PLAY";dismiss.theme=game.menu.theme;dismiss.add_theme_font_override("font",preload("res://assets/fonts/Bangers-Regular.ttf"));column.add_child(dismiss);dismiss.pressed.connect(close_panel);dismiss.hide()
+	dismiss=Button.new();dismiss.text="CLOSE / BACK TO PLAY";dismiss.theme=game.menu.theme;dismiss.add_theme_font_override("font",preload("res://assets/fonts/Bangers-Regular.ttf"));column.add_child(dismiss);dismiss.pressed.connect(func():inventory_ui.back() if prompt=="orb_inventory" else close_panel());dismiss.hide()
 	next_orb=Button.new();next_orb.text="SELECT NEXT ORB";next_orb.theme=game.menu.theme;next_orb.add_theme_font_override("font",preload("res://assets/fonts/Bangers-Regular.ttf"));column.add_child(next_orb);column.move_child(next_orb,dismiss.get_index());next_orb.hide();next_orb.pressed.connect(func():ledger.cycle_orb();refresh_panel())
+
+	inventory_ui.build(self,column)
 
 func terminate() -> void:
 	ledger.terminate();begin_on_foot()
@@ -182,6 +185,7 @@ func interact() -> void:
 	refresh_panel();panel.show()
 
 func refresh_panel() -> void:
+	inventory_ui.backdrop.hide();inventory_ui.restore_actions();inventory_ui.root.hide();message.show()
 	dismiss.visible=prompt=="orb_inventory"
 	next_orb.visible=prompt=="orb_inventory" and ledger.orb_count()>1
 	if prompt=="source":
@@ -189,12 +193,7 @@ func refresh_panel() -> void:
 		message.text="The orb pulls toward a concealed transmitter. A voice replies: 'Our missing power source! Please return it.' Returning it removes its effects."
 		primary.disabled=false;primary.text="RETURN POWER ORB";secondary.text="KEEP IT FOR NOW";secondary.visible=true;return
 	if prompt=="orb_inventory":
-		heading.text="POWER ORB / INVENTORY"
-		message.text="VIOLET ORB / Equipped: +20%% walking speed and engine cooling.\nStored or returned: no effect.\nUnknown origin. Someone is searching for it.\nDriver energy: %d%%." % roundi(game.cargo.actor.energy)
-		primary.text="UNEQUIP / STORE ORB" if ledger.orb_equipped else "EQUIP VIOLET ORB"
-		copy_orb_inventory()
-		primary.disabled=ledger.orb_count()==0
-		secondary.text="FORFEIT SELECTED ORB";secondary.visible=ledger.orb_count()>0;return
+		inventory_ui.refresh();return
 	primary.disabled=false
 	if prompt=="civilian_job":
 		var state:String=ledger.contracts.get("market_recovery","")
@@ -212,7 +211,7 @@ func choose_primary() -> void:
 	if prompt=="source":
 		ledger.return_orb();game.cargo.actor.mark_checkpoint();game.van.notify_driver("POWER SOURCE RETURNED / THANK YOU, COURIER / DEMO STORY COMPLETE");close_panel();return
 	if prompt=="orb_inventory":
-		ledger.set_orb_equipped(not ledger.orb_equipped);close_panel();return
+		inventory_ui.primary_action();return
 	if prompt=="civilian_job":
 		if ledger.contracts.get("market_recovery","").is_empty():ledger.accept_civilian_job()
 		elif ledger.contracts.get("market_recovery","")=="carrying":
@@ -227,22 +226,21 @@ func choose_primary() -> void:
 	close_panel()
 
 func choose_secondary() -> void:
-	if prompt=="orb_inventory":ledger.forfeit_orb();refresh_props()
+	if prompt=="orb_inventory":inventory_ui.secondary_action();return
 	close_panel()
 
 func open_inventory() -> void:
 	game.start_drive()
 	inventory_was_active=game.van.active;game.van.active=false;game.touch_controls.release_inputs()
-	prompt="orb_inventory";refresh_panel();panel.show()
+	game.hud.move_child(inventory_ui.backdrop,-1);game.hud.move_child(panel,-1)
+	inventory_ui.confirming=false;prompt="orb_inventory";refresh_panel();panel.show()
+	if primary.disabled:dismiss.grab_focus()
+	else:primary.grab_focus()
 	if game.cargo.on_foot:game.cargo.actor.set_physics_process(false)
-
-func copy_orb_inventory() -> void:
-	var selected:=ledger.available_orb_id();var name:="NONE" if selected.is_empty() else ("FIRST DISCOVERY" if selected==ledger.EGG_ID else "HARVEST BONUS")
-	message.text="VIOLET / +20%% walking speed; cools warm engines.\nEquipped only. Stored or forfeited: no effect.\nOrbs: %d / Selected: %s\nUnknown origin. Driver energy: %d%%." % [ledger.orb_count(),name,roundi(game.cargo.actor.energy)]
 
 func close_panel() -> void:
 	if prompt=="orb_inventory":game.van.active=inventory_was_active
-	panel.hide();prompt="";game.touch_controls.release_inputs();game.cargo.actor.set_physics_process(true)
+	inventory_ui.backdrop.hide();panel.hide();prompt="";game.touch_controls.release_inputs();game.cargo.actor.set_physics_process(true)
 
 func _process(_delta:float) -> void:
 	if OS.has_feature("web") and "--career-qa" in OS.get_cmdline_user_args():publish_qa()
@@ -263,10 +261,11 @@ func _process(_delta:float) -> void:
 	if not panel.visible:return
 	var size:Vector2=game.hud.size;var ratio:float=size.y/maxf(1,game.get_window().size.y)
 	if OS.has_feature("web"):ratio=size.y/maxf(1,float(JavaScriptBridge.eval("document.getElementById('canvas').getBoundingClientRect().height")))
-	var width:=minf(740,size.x-32);panel.size.x=width;message.custom_minimum_size.x=width-32
+	var width:float=minf(740*ratio,size.x-24*ratio) if prompt=="orb_inventory" else minf(740,size.x-32);panel.size.x=width;message.custom_minimum_size.x=width-32
 	heading.add_theme_font_size_override("font_size",roundi(23*ratio));message.add_theme_font_size_override("font_size",roundi(18*ratio))
 	for button in [primary,secondary,dismiss,next_orb]:button.custom_minimum_size.y=maxf(44,44*ratio);button.add_theme_font_size_override("font_size",roundi(18*ratio))
-	panel.size.y=0;panel.position=Vector2((size.x-width)*.5,size.y-panel.get_combined_minimum_size().y-20)
+	if prompt=="orb_inventory":inventory_ui.layout(ratio)
+	panel.size.y=0;panel.position=Vector2((size.x-width)*.5,(size.y-panel.get_combined_minimum_size().y)*.5 if prompt=="orb_inventory" else size.y-panel.get_combined_minimum_size().y-20)
 
 func publish_qa() -> void:
 	var command:String=str(JavaScriptBridge.eval("window.fedupCareerCommand || ''"));JavaScriptBridge.eval("window.fedupCareerCommand=''")
@@ -280,4 +279,4 @@ func publish_qa() -> void:
 	var inspect:=Vector2.ZERO
 	if game.touch_controls.regions.has("exit"):inspect=game.touch_controls.regions.exit.get_center()*game.hud.size.x/720
 	var a:Vector2=primary.get_global_rect().get_center();var b:Vector2=secondary.get_global_rect().get_center()
-	JavaScriptBridge.eval("window.fedupCareer="+JSON.stringify({"orb_equipped":ledger.orb_equipped,"energy":game.cargo.actor.energy,"money":ledger.money,"contract":ledger.contracts.get("market_recovery",""),"active":active(),"on_foot":game.cargo.on_foot,"outfit":game.cargo.actor.outfit,"uniform":ledger.uniform,"egg":ledger.egg,"prompt":prompt,"inspect":[inspect.x,inspect.y],"primary":[a.x,a.y],"secondary":[b.x,b.y],"viewport":[game.hud.size.x,game.hud.size.y],"panel":[panel.position.x,panel.position.y,panel.size.x,panel.size.y],"position":[game.cargo.actor.position.x,game.cargo.actor.position.z],"guidance_target":[guidance_target().x,guidance_target().z],"objective":objective(),"guidance_label":guidance_label(),"interaction":nearby_interaction(),"action_hint":preload("res://scripts/context_action.gd").current(game),"action_badge":[game.action_prompt.hit.get_global_rect().get_center().x,game.action_prompt.hit.get_global_rect().get_center().y],"touch":game.touch_controls.enabled,"deliveries":game.fleet.deliveries}))
+	JavaScriptBridge.eval("window.fedupCareer="+JSON.stringify({"orb_equipped":ledger.orb_equipped,"dismiss":[dismiss.get_global_rect().get_center().x,dismiss.get_global_rect().get_center().y],"energy":game.cargo.actor.energy,"money":ledger.money,"contract":ledger.contracts.get("market_recovery",""),"active":active(),"on_foot":game.cargo.on_foot,"outfit":game.cargo.actor.outfit,"uniform":ledger.uniform,"egg":ledger.egg,"prompt":prompt,"inspect":[inspect.x,inspect.y],"primary":[a.x,a.y],"secondary":[b.x,b.y],"viewport":[game.hud.size.x,game.hud.size.y],"panel":[panel.position.x,panel.position.y,panel.size.x,panel.size.y],"position":[game.cargo.actor.position.x,game.cargo.actor.position.z],"guidance_target":[guidance_target().x,guidance_target().z],"objective":objective(),"guidance_label":guidance_label(),"interaction":nearby_interaction(),"action_hint":preload("res://scripts/context_action.gd").current(game),"action_badge":[game.action_prompt.hit.get_global_rect().get_center().x,game.action_prompt.hit.get_global_rect().get_center().y],"touch":game.touch_controls.enabled,"deliveries":game.fleet.deliveries}))

@@ -67,6 +67,7 @@ def save(message,preview=False,preview_name='alien-egg-incident'):
     run([GODOT,'--headless','--path','.', '--script','tools/release_boot_check.gd'],env)
     run([GODOT,'--headless','--path','.', '--script','tools/frontage_audit.gd'],env)
     run([GODOT,'--headless','--path','.', '--script','scripts/gamepad_tests.gd'],env)
+    run([GODOT,'--headless','--path','.', '--script','scripts/inventory_ledger_tests.gd'],env)
     run([GODOT,'--headless','--path','.', '--fixed-fps','60','--script','scripts/gamepad_driving_tests.gd','--','--gamepad-driving-test','--winding'],env)
     initial=source_id()
     run([GODOT,'--headless','--path','.', '--fixed-fps','60','--','--arcade-test'],env)

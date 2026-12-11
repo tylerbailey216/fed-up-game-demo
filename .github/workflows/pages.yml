@@ -31,6 +31,7 @@ jobs:
           Godot_v4.5.1-stable_linux.x86_64 --headless --fixed-fps 60 --quit-after 16000 -- --dispatch-test
           Godot_v4.5.1-stable_linux.x86_64 --headless --script tools/release_boot_check.gd
           Godot_v4.5.1-stable_linux.x86_64 --headless --script tools/frontage_audit.gd
+          Godot_v4.5.1-stable_linux.x86_64 --headless --script scripts/inventory_ledger_tests.gd
           Godot_v4.5.1-stable_linux.x86_64 --headless --fixed-fps 60 --quit-after 18000 -- --seasonal-test --winding
           Godot_v4.5.1-stable_linux.x86_64 --headless --fixed-fps 60 --quit-after 2000 -- --boss-test
           Godot_v4.5.1-stable_linux.x86_64 --headless --fixed-fps 60 --quit-after 26000 -- --winding-test

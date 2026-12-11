@@ -190,12 +190,19 @@ func publish_qa() -> void:
 		game.van.position=PARK;game.van.speed=0;game.van.velocity=Vector3.ZERO;game.van.planar_velocity=Vector3.ZERO;route=3
 		if not game.cargo.on_foot:game.cargo.toggle_foot()
 		game.cargo.actor.position=FARM+Vector3(0,.2,-1);game.cargo.actor.velocity=Vector3.ZERO
+	if command=="inventory_review":
+		ledger.employment="terminated";ledger.uniform="dumpster";ledger.egg="inventory";ledger.contracts["market_recovery"]="completed";ledger.money=25;ledger.sync_orbs()
+		ledger.accept_farm_job();ledger.complete_farm_job({"job_id":JOB,"packages":1});game.career.open_inventory()
 	if command=="inventory":game.career.open_inventory()
 	if command=="close_inventory":game.career.close_panel()
 	if command=="duplicate":ledger.complete_farm_job({"job_id":JOB,"packages":1})
 	var inventory:Dictionary={}
-	for key in ["primary","dismiss","next_orb"]:
+	for key in ["primary","secondary","dismiss","next_orb"]:
 		var button:Button=game.career.get(key);inventory[key]=button_point(button)
 	var screen:Vector2=game.hud.size
 	var stick:Vector2=game.touch_controls.regions.stick.get_center()*screen.x/720 if game.touch_controls.regions.has("stick") else Vector2.ZERO
+	inventory["cards"]=[]
+	for button in game.career.inventory_ui.card_buttons:inventory.cards.append(button_point(button))
+	inventory["vehicle_position"]=[game.van.position.x,game.van.position.z]
+	inventory["selected"]=ledger.available_orb_id();inventory["equipped"]=ledger.equipped_orb_id();inventory["confirming"]=game.career.inventory_ui.confirming
 	JavaScriptBridge.eval("window.fedupSeasonal="+JSON.stringify({"vehicle_action":game.touch_controls.exit_label(),"stick":[stick.x,stick.y],"borrowed":borrowed(),"completed":completed(),"orbs":ledger.orb_count(),"receipts":ledger.seasonal_receipts.size(),"vehicle":game.vehicle_id,"on_foot":game.cargo.on_foot,"prompt":prompt,"primary":button_point(primary),"cancel":button_point(cancel),"viewport":[screen.x,screen.y],"panel":[panel.position.x,panel.position.y,panel.size.x,panel.size.y],"inventory":inventory,"inventory_panel":[game.career.panel.position.x,game.career.panel.position.y,game.career.panel.size.x,game.career.panel.size.y],"inventory_prompt":game.career.prompt,"objective":objective(),"energy":game.cargo.actor.energy}))

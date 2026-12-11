@@ -1,0 +1,117 @@
+extends RefCounted
+## Presentation over the existing career ledger; no inventory or reward storage here.
+var story:Node
+var root:VBoxContainer
+var cards:HBoxContainer
+var detail:Label
+var active_effect:Label
+var warning:Label
+var card_buttons:Array[Button]=[]
+var confirming:=false
+var icon:SubViewport
+var built_ids:Array=[]
+var actions:HBoxContainer
+var column:VBoxContainer
+var backdrop:ColorRect
+
+func build(owner:Node,column:VBoxContainer) -> void:
+	story=owner
+	self.column=column
+	backdrop=ColorRect.new();backdrop.color=Color(0,0,0,.48);backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	story.game.hud.add_child(backdrop);story.game.hud.move_child(backdrop,story.panel.get_index());backdrop.hide()
+	root=VBoxContainer.new();root.add_theme_constant_override("separation",8)
+	column.add_child(root);column.move_child(root,2);root.hide()
+	var category:=Label.new();category.text="POWER ORBS / 1 ACTIVE SLOT";root.add_child(category)
+	category.add_theme_color_override("font_color",Color("cf65fa"))
+	cards=HBoxContainer.new();cards.add_theme_constant_override("separation",8);root.add_child(cards)
+	detail=Label.new();detail.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;root.add_child(detail)
+	active_effect=Label.new();active_effect.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;active_effect.modulate=Color("89e3cf");root.add_child(active_effect)
+	warning=Label.new();warning.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;warning.modulate=Color("ffd044");root.add_child(warning)
+	# Render the approved in-world shell once and share its texture across cards.
+	icon=SubViewport.new();icon.size=Vector2i(192,192);icon.transparent_bg=true;icon.own_world_3d=true;icon.render_target_update_mode=SubViewport.UPDATE_ONCE;root.add_child(icon)
+	var orb:=preload("res://scripts/alien_parcel.gd").new();icon.add_child(orb);orb.set_stage(1);orb.open_carton.hide()
+	var camera:=Camera3D.new();icon.add_child(camera);camera.position=Vector3(1.7,1.7,2.5);camera.look_at(Vector3(0,.65,0));camera.projection=Camera3D.PROJECTION_ORTHOGONAL;camera.size=1.65
+	var light:=DirectionalLight3D.new();icon.add_child(light);light.rotation_degrees=Vector3(-35,-30,0)
+	actions=HBoxContainer.new();column.add_child(actions);actions.hide()
+	for label in [category,detail,active_effect,warning]:label.add_theme_font_override("font",preload("res://assets/fonts/BarlowCondensed-Bold.ttf"))
+
+func owned_ids() -> Array:
+	var ids:Array=[]
+	for id in story.ledger.orbs:
+		if story.ledger.orbs[id].state in ["stored","equipped"]:ids.append(id)
+	return ids
+
+func title(id:String) -> String:
+	return "FIRST DISCOVERY" if id==story.ledger.EGG_ID else "HARVEST BONUS"
+
+func select(id:String) -> void:
+	confirming=false;story.ledger.select_orb(id);refresh()
+
+func refresh() -> void:
+	var ledger:RefCounted=story.ledger
+	backdrop.show();root.show();story.heading.text="YOUR INVENTORY / $%d" % ledger.money;story.message.hide()
+	var ids:=owned_ids()
+	if ids!=built_ids:
+		for button in card_buttons:button.free()
+		card_buttons.clear();built_ids=ids.duplicate()
+		for id in ids:
+			var button:=Button.new();button.theme=story.game.menu.theme;button.size_flags_horizontal=Control.SIZE_EXPAND_FILL;button.focus_mode=Control.FOCUS_ALL
+			button.pressed.connect(select.bind(id));cards.add_child(button);card_buttons.append(button)
+			var content:=VBoxContainer.new();content.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT);content.offset_left=6;content.offset_right=-6;content.offset_top=4;content.offset_bottom=-4;content.mouse_filter=Control.MOUSE_FILTER_IGNORE;button.add_child(content)
+			var image:=TextureRect.new();image.texture=icon.get_texture();image.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;image.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED;image.custom_minimum_size.y=64;image.mouse_filter=Control.MOUSE_FILTER_IGNORE;content.add_child(image)
+			var caption:=Label.new();caption.name="Caption";caption.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER;caption.mouse_filter=Control.MOUSE_FILTER_IGNORE;caption.add_theme_font_override("font",preload("res://assets/fonts/BarlowCondensed-Bold.ttf"));content.add_child(caption)
+	var selected:String=ledger.available_orb_id()
+	for i in card_buttons.size():
+		var id:String=ids[i];var button:=card_buttons[i]
+		var state:String=ledger.orbs[id].state.to_upper()
+		button.get_child(0).get_child(1).text="VIOLET / "+title(id)+"\n"+state
+		var plate:=StyleBoxFlat.new();plate.bg_color=Color("432551") if id==selected else Color("242331");plate.border_color=Color("ffd044") if id==selected else Color("786384");plate.set_border_width_all(3);plate.set_corner_radius_all(8)
+		button.add_theme_stylebox_override("normal",plate)
+	var equipped:String=ledger.equipped_orb_id()
+	active_effect.text="ACTIVE: +20% WALK SPEED / ENGINE COOLING" if not equipped.is_empty() else "ACTIVE: NONE / EQUIP AN ORB TO USE ITS EFFECTS"
+	if selected.is_empty():detail.text="NO POWER ORBS STORED\nDiscover unusual objects and earn qualifying job rewards."
+	else:detail.text=title(selected)+" / "+("Dumpster discovery" if selected==ledger.EGG_ID else "Turkey Trail delivery bonus / Supplier H-17")+"\n+20% walking speed. Cools warm engines while equipped."
+	warning.visible=confirming
+	warning.text="FORFEIT "+title(selected)+"?\n"+("It returns to the dumpster. Active effects stop if equipped." if selected==ledger.EGG_ID else "This unique bonus is lost. Replaying its job will not replace it.")
+	story.primary.text="KEEP ORB / CANCEL" if confirming else ("STORE ORB" if selected==equipped and not selected.is_empty() else "EQUIP ORB")
+	story.primary.disabled=selected.is_empty();story.secondary.visible=not selected.is_empty()
+	story.secondary.text="CONFIRM FORFEIT" if confirming else "FORFEIT ORB..."
+	story.dismiss.text="BACK TO INVENTORY" if confirming else "CLOSE / BACK TO PLAY"
+	story.dismiss.show();story.next_orb.hide()
+	for button in [story.primary,story.secondary,story.dismiss]:button.focus_mode=Control.FOCUS_ALL
+
+func primary_action() -> void:
+	if confirming:confirming=false;refresh();return
+	var ledger:RefCounted=story.ledger
+	ledger.set_orb_equipped(ledger.available_orb_id()!=ledger.equipped_orb_id());refresh()
+
+func secondary_action() -> void:
+	if not confirming:
+		confirming=true;refresh();story.primary.grab_focus();return
+	story.ledger.forfeit_orb();story.refresh_props();confirming=false;refresh()
+	if story.primary.disabled:story.dismiss.grab_focus()
+	else:story.primary.grab_focus()
+
+func back() -> void:
+	if confirming:confirming=false;refresh()
+	else:story.close_panel()
+
+func layout(ratio:float) -> void:
+	var wide:bool=story.game.hud.size.x>story.game.hud.size.y*1.4
+	actions.visible=wide
+	for button in [story.primary,story.secondary,story.dismiss]:
+		var parent:Node=actions if wide else column
+		if button.get_parent()!=parent:button.reparent(parent)
+		button.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	column.add_theme_constant_override("separation",4 if wide else 8)
+	for button in card_buttons:
+		button.custom_minimum_size.y=(104 if wide else 116)*ratio
+		button.get_child(0).get_child(0).custom_minimum_size.y=(48 if wide else 64)*ratio
+		button.get_child(0).get_child(1).add_theme_font_size_override("font_size",roundi(15*ratio))
+	for label in [detail,active_effect,warning]:label.add_theme_font_size_override("font_size",roundi(17*ratio))
+	root.get_child(0).add_theme_font_size_override("font_size",roundi(15*ratio))
+
+func restore_actions() -> void:
+	for button in [story.primary,story.secondary,story.dismiss]:
+		if button.get_parent()!=column:button.reparent(column)
+	actions.hide();column.add_theme_constant_override("separation",10)

@@ -58,7 +58,7 @@ func refresh() -> void:
 	button("sprint",JOY_BUTTON_LEFT_STICK)
 
 func _process(_delta:float) -> void:
-	if game.driving and game.arcade and not game.paused and not game.options.visible and game.fixed_camera and not (game.package_launch and game.package_launch.aiming):
+	if not (game.career and game.career.panel.visible) and game.driving and game.arcade and not game.paused and not game.options.visible and game.fixed_camera and not (game.package_launch and game.package_launch.aiming):
 		var devices:=Input.get_connected_joypads()
 		if not devices.is_empty():
 			var turn:=Input.get_joy_axis(devices[0],JOY_AXIS_RIGHT_X)
@@ -124,6 +124,8 @@ func _input(event:InputEvent) -> void:
 	using_pad=true
 	focus_menu()
 	if event.button_index==JOY_BUTTON_B:
+		if game.career and game.career.prompt=="orb_inventory" and game.career.panel.visible:
+			game.career.inventory_ui.back();get_viewport().set_input_as_handled();return
 		if game.seasonal and game.seasonal.panel.visible:
 			game.seasonal.close();get_viewport().set_input_as_handled();return
 		if game.garage and game.garage.visible:

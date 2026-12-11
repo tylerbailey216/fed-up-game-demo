@@ -22,6 +22,8 @@ docs/*.png
 !docs/market-row-optimized-*.png
 !docs/market-row-desktop-*.png
 !docs/market-row-parcel-*.png
+!docs/inventory-v1-*.png
+!docs/inventory-confirm-*.png
 !docs/orb-inventory-*.png
 !docs/orb-return-*.png
 !docs/turkey-trail-*.png

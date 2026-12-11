@@ -1124,6 +1124,7 @@ func reset_van() -> void:
 	update_hud(0,"N",0)
 
 func _unhandled_key_input(event: InputEvent) -> void:
+	if career and career.panel.visible:return
 	if garage and garage.visible:
 		if event is InputEventKey and event.pressed and event.keycode==KEY_ESCAPE:garage.back_to_menu()
 		return
@@ -1166,6 +1167,11 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		van.recover_upright()
 
 func _input(event: InputEvent) -> void:
+	if career and career.prompt=="orb_inventory" and career.panel.visible:
+		camera_drag_button=0
+		if event is InputEventKey and event.pressed and event.keycode in [KEY_ESCAPE,KEY_TAB]:
+			career.inventory_ui.back();get_viewport().set_input_as_handled()
+		return
 	if package_launch and package_launch.handle_key(event):
 		get_viewport().set_input_as_handled();return
 	if garage and garage.visible:return

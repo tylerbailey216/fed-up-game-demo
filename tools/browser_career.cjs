@@ -46,7 +46,7 @@ const fs=require('fs');
    await cmd('inventory');await page.waitForFunction(()=>window.fedupCareer.prompt==='orb_inventory');await page.waitForTimeout(600);
    s=await state();if(s.panel[1]<0||s.panel[1]+s.panel[3]>s.viewport[1]+2)throw Error('Orb inventory panel cropped');
    await page.screenshot({path:`docs/orb-inventory-${width}x${height}.png`});await tap(s.primary);
-   await page.waitForFunction(()=>window.fedupCareer.orb_equipped&&window.fedupCareer.prompt==='');
+   await page.waitForFunction(()=>window.fedupCareer.orb_equipped);await tap((await state()).dismiss);await page.waitForFunction(()=>window.fedupCareer.prompt==='');
    await cmd('source');if(touch)await tap((await state()).inspect);else await page.keyboard.press('x');
    await page.waitForFunction(()=>window.fedupCareer.prompt==='source');await page.waitForTimeout(600);
    await page.screenshot({path:`docs/orb-return-${width}x${height}.png`});await tap((await state()).primary);

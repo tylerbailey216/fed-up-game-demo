@@ -27,7 +27,21 @@ func sync_orbs() -> void:
 	if egg in ["inventory","source"] and not orbs.has(EGG_ID):
 		orbs[EGG_ID]={"type":"violet","state":"stored" if egg=="inventory" else "returned","job":"original-incident","supplier":"H-17"}
 	if selected_orb.is_empty() and egg=="inventory":selected_orb=EGG_ID
-	if orb_equipped and not available_orb_id().is_empty():orbs[available_orb_id()].state="equipped"
+	# Legacy saves stored only the boolean. Schema 3 item states are authoritative.
+	if orb_equipped and equipped_orb_id().is_empty() and not available_orb_id().is_empty():orbs[available_orb_id()].state="equipped"
+	var equipped:=equipped_orb_id()
+	for id in orbs:
+		if id!=equipped and orbs[id].state=="equipped":orbs[id].state="stored"
+	orb_equipped=not equipped.is_empty()
+
+func equipped_orb_id() -> String:
+	for id in orbs:
+		if orbs[id].state=="equipped":return id
+	return ""
+
+func select_orb(id:String) -> bool:
+	if not orbs.has(id) or orbs[id].state not in ["stored","equipped"]:return false
+	selected_orb=id;save_progress();return true
 
 func available_orb_id() -> String:
 	if orbs.has(selected_orb) and orbs[selected_orb].state in ["stored","equipped"]:return selected_orb
@@ -42,7 +56,7 @@ func orb_count() -> int:
 	return count
 
 func original_equipped() -> bool:
-	return orb_equipped and available_orb_id()==EGG_ID
+	return equipped_orb_id()==EGG_ID
 
 func cycle_orb() -> void:
 	var ids:Array=[]
@@ -91,21 +105,23 @@ func return_farm_vehicle() -> bool:
 func set_orb_equipped(value:bool) -> bool:
 	sync_orbs();var id:=available_orb_id()
 	if id.is_empty():return false
-	for item in orbs.values():
-		if item.state=="equipped":item.state="stored"
-	selected_orb=id;orbs[id].state="equipped" if value else "stored";orb_equipped=value;save_progress();return true
+	if value:
+		for item in orbs.values():
+			if item.state=="equipped":item.state="stored"
+	selected_orb=id;orbs[id].state="equipped" if value else "stored"
+	orb_equipped=not equipped_orb_id().is_empty();save_progress();return true
 
 func forfeit_orb() -> bool:
 	sync_orbs();var id:=available_orb_id()
 	if id.is_empty():return false
 	orbs[id].state="forfeited"
 	if id==EGG_ID:egg="dumpster"
-	selected_orb="";orb_equipped=false;save_progress();return true
+	selected_orb="";orb_equipped=not equipped_orb_id().is_empty();save_progress();return true
 
 func return_orb() -> bool:
 	if egg!="inventory" or contracts.get("market_recovery","")!="completed":return false
 	sync_orbs();orbs[EGG_ID].state="returned";selected_orb=""
-	egg="source";orb_equipped=false;contracts["orb_return"]="completed";save_progress();return true
+	egg="source";orb_equipped=not equipped_orb_id().is_empty();contracts["orb_return"]="completed";save_progress();return true
 
 func vehicle_access(id:String,qualified:bool) -> bool:
 	return personal_vehicles.has(id) or vehicle_loans.has(id) or (employment=="fedup" and qualified)

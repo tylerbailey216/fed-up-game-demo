@@ -76,6 +76,7 @@ func _process(delta:float) -> void:
 			drawing_state=current;queue_redraw()
 
 func _input(event:InputEvent) -> void:
+	if game.career and game.career.panel.visible:return
 	if not enabled or game.options.visible or game.paused or (game.garage and game.garage.visible):return
 	var scale_factor:=size.x/720
 	if event is InputEventScreenTouch:
