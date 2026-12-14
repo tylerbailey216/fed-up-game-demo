@@ -13,6 +13,8 @@ func orbit(amount:float) -> void:
 var focus_position:=Vector3.ZERO
 var initialized:=false
 var followed:Node3D
+var obstruction_rig:=preload("res://scripts/camera_rig.gd").new()
+var obstruction_adjusted:=false
 var truck_outline:MeshInstance3D
 
 func _ready() -> void:
@@ -69,17 +71,32 @@ func update_camera(delta:=0.0) -> void:
 		center_y=Layout.scene_rect(viewport_size.y/factor).get_center().y*factor
 	var visible_height:float=2*distance*tan(deg_to_rad(camera.fov)*.5)
 	camera.global_position+=camera.global_basis.y*((center_y/viewport_size.y-.5)*visible_height)
+	obstruction_adjusted=false
+	if walking:
+		var desired:Vector3=camera.global_position
+		var excluded:Array[RID]=[subject.get_rid()]
+		var space:PhysicsDirectSpaceState3D=game.get_world_3d().direct_space_state
+		var safe:Vector3=obstruction_rig.resolve(space,focus,desired,excluded)
+		if safe.distance_to(desired)>.05 or not worker_clear(space,safe,focus,subject.global_position,excluded):
+			obstruction_adjusted=true
+			# Near walls and tall trucks, raise the boom instead of drawing the
+			# worker over the roof or repeatedly hiding entire scenery groups.
+			for elevation in [1.12,1.22,1.40,1.53,.98,.90,.82,.74,.66,.58,.50,.42,.34]:
+				if safe.distance_to(focus)>=9.0 and worker_clear(space,safe,focus,subject.global_position,excluded):break
+				var candidate:Vector3=focus+Basis(Vector3.UP,bearing)*Vector3(0,sin(elevation),cos(elevation))*distance
+				var alternative:Vector3=obstruction_rig.resolve(space,focus,candidate,excluded)
+				if worker_clear(space,alternative,focus,subject.global_position,excluded) or alternative.distance_to(focus)>safe.distance_to(focus):safe=alternative
+			camera.global_position=safe;camera.look_at(focus)
 	if not camera.is_current():camera.make_current()
 	game.highway.update_cutaways(camera,focus,walking,delta)
-	# The parked truck stays solid. Hide its drawing only when it covers the worker.
-	var truck_covers_worker:=false
-	if walking:
-		var from:=camera.global_position
-		# Oriented truck bounds: transform the sight line into its local space.
-		from=game.van.to_local(from)
-		var to:Vector3=game.van.to_local(subject.global_position+Vector3.UP)
-		var half:Vector3=game.van.vehicle_bounds*.5+Vector3(.25,0,.5)
-		if game.highway.segment_covers(from,to,game.van.vehicle_center+Vector3(-half.x,-.1,-half.z),game.van.vehicle_center+Vector3(half.x,game.van.vehicle_bounds.y+.8,half.z)):
-			truck_covers_worker=true
+	# Parked vehicle artwork and collision remain intact. Resolve the camera.
 	game.van.body.visible=true
 	truck_outline.visible=false
+
+func worker_clear(space:PhysicsDirectSpaceState3D,from:Vector3,focus:Vector3,feet:Vector3,excluded:Array[RID]) -> bool:
+	if from.distance_to(focus)<.2:return false
+	var view:Basis=Basis.looking_at(focus-from)
+	for height in [.4,1.0,1.8]:
+		var query:=PhysicsRayQueryParameters3D.create(from,feet+view.y*height+Vector3.UP*.025,1);query.exclude=excluded
+		if not space.intersect_ray(query).is_empty():return false
+	return true

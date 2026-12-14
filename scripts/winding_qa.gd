@@ -3,6 +3,19 @@ var game:Node
 func _process(_delta:float) -> void:
 	if not OS.has_feature("web"):return
 	var command:String=str(JavaScriptBridge.eval("window.fedupWindingCommand || ''"));JavaScriptBridge.eval("window.fedupWindingCommand=''")
+	if command=="occlusion_review":
+		game.van.set_physics_process(false);game.van.speed=0;game.van.planar_velocity=Vector3.ZERO
+		game.traffic.set_physics_process(false);game.city_life.set_physics_process(false)
+		for car in game.traffic.cars:car.freeze=true;car.set_physics_process(false)
+		for person in game.city_life.citizens:person.set_physics_process(false)
+		if not game.cargo.on_foot:game.cargo.toggle_foot()
+		for cover in game.highway.cutaway_buildings:
+			if cover.get("kind","")!="building":continue
+			var dimensions:Vector3=cover.root.get_meta("building_dimensions",Vector3.ZERO)
+			if dimensions.y<15:continue
+			game.cargo.actor.global_position=cover.root.global_position+Vector3(0,.2,-dimensions.z*.5-1.0)
+			game.cargo.actor.set_physics_process(false);break
+		game.fixed_camera.bearing=0;game.fixed_camera.initialized=false;game.fixed_camera.update_camera(0)
 	if command=="feedback_review":game.dashboard.feedback_text="CHECKPOINT CLEARED";game.dashboard.feedback_time=30
 	if command=="district":game.van.position=Vector3(108,.2,81);game.van.speed=0;game.van.planar_velocity=Vector3.ZERO
 	if command=="route_after_gate":game.cargo.arcade_run.route_index=1;game.cargo.arcade_run.refresh_marker()
@@ -57,6 +70,7 @@ func _process(_delta:float) -> void:
 	delivery_ui.delivered_count=0
 	for target in game.package_launch.targets:
 		if target.confirmed:delivery_ui.delivered_count+=1
+	delivery_ui.recovery_hint=preload("res://scripts/vehicle_access.gd").instruction(game,"RIGHT TRUCK","U");delivery_ui.recovery_rect=[game.action_prompt.hit.position.x,game.action_prompt.hit.position.y,game.action_prompt.hit.size.x,game.action_prompt.hit.size.y];delivery_ui.overturned=game.van.overturned;delivery_ui.obstruction=game.fixed_camera.obstruction_adjusted;delivery_ui.depth_test=not game.cargo.actor.sprite.no_depth_test
 	delivery_ui.damage=game.cargo.damage;delivery_ui.spawned=game.cargo.packages.size();delivery_ui.load_restored=game.cargo.load_restored;delivery_ui.repairable=game.cargo.can_repair_truck();delivery_ui.wrecked=game.van.wrecked
 	var feedback:Rect2=game.dashboard.feedback_bounds()
 	delivery_ui.feedback_rect=[feedback.position.x,feedback.position.y,feedback.size.x,feedback.size.y];delivery_ui.feedback=game.dashboard.feedback_text if game.dashboard.feedback_time>0 else "";delivery_ui.controllers=Input.get_connected_joypads().size();delivery_ui.bearing=game.fixed_camera.bearing

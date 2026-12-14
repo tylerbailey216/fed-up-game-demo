@@ -85,7 +85,7 @@ func _ready() -> void:
 			var pivot:Array=pose.pivot
 			frame_registration[atlas.get_instance_id()]={"pixel_size":2.0/float(clip.height),"offset":Vector2(region[2]/2.0-(pivot[0]-region[0]),region[3]/2.0+(pivot[1]-region[1]-region[3]))}
 	sprite=Sprite3D.new();sprite.billboard=BaseMaterial3D.BILLBOARD_ENABLED
-	sprite.no_depth_test=true if game.arcade else false
+	sprite.no_depth_test=false # World geometry correctly occludes the character.
 	sprite.shaded=false;sprite.alpha_cut=SpriteBase3D.ALPHA_CUT_DISCARD;sprite.alpha_scissor_threshold=.18
 	sprite.texture_filter=BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	sprite.position.y=.025;visual.add_child(sprite)

@@ -35,9 +35,6 @@ func hidden_ancestor(node:Node,world:Node) -> bool:
 	return false
 
 func visible_line(game:Node,camera:Camera3D,target:Vector3,label:String) -> void:
-	if game.cargo.actor.sprite.no_depth_test:
-		check(game.cargo.actor.sprite.is_visible_in_tree(),label+" / complete foreground worker silhouette")
-		return
 	var excluded:Array[RID]=[game.van.get_rid(),game.cargo.actor.get_rid()]
 	var space:PhysicsDirectSpaceState3D=game.get_world_3d().direct_space_state
 	# Invisible cutaways retain their solid colliders. Look past those colliders
@@ -211,9 +208,10 @@ func check_truck_cutaway(game:Node) -> void:
 		actor.position=van.position+offset;fixed.update_camera(0)
 		var ray:=PhysicsRayQueryParameters3D.create(actor.camera.global_position,actor.position+Vector3.UP,1);ray.exclude=[actor.get_rid()]
 		var hit:Dictionary=game.get_world_3d().direct_space_state.intersect_ray(ray)
-		if not hit.is_empty() and hit.collider==van:
-			occlusions+=1;check(van.body.visible and actor.sprite.no_depth_test,"Truck remains drawn; complete worker silhouette stays readable")
-	check(occlusions>0,"Truck cutaway test reproduces actual truck occlusion")
+		if fixed.obstruction_adjusted:occlusions+=1
+		check(van.body.visible and not actor.sprite.no_depth_test,"Truck remains drawn and worker uses correct world depth")
+		visible_line(game,actor.camera,actor.position+Vector3.UP,"Walking beside truck has a clear camera sight line")
+	check(occlusions>0,"Truck test exercises actual camera obstruction avoidance")
 	var ray:=PhysicsRayQueryParameters3D.create(van.position+Vector3(-4,1.5,0),van.position+Vector3(4,1.5,0),1);ray.exclude=[actor.get_rid()]
 	var hit:Dictionary=game.get_world_3d().direct_space_state.intersect_ray(ray)
 	check(not hit.is_empty() and hit.collider==van,"Transparent truck remains a solid object")

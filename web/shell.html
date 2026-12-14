@@ -64,7 +64,11 @@ function fail(message){status.textContent='Your route couldn’t open';track.cla
 document.querySelector('#retry').addEventListener('click',()=>location.reload());
 if(missing.length){fail('This browser is missing: '+missing.join(', '));}
 else{
- engine.startGame({onProgress:(current,total)=>{if(total>0){const value=Math.min(100,Math.round(current/total*100));track.classList.remove('indeterminate');track.setAttribute('aria-valuenow',value);fill.style.width=value+'%';percent.textContent=value+'%';status.textContent=value<100?'Bringing Cleveland to life…':'Starting your truck…';}}})
+ Promise.resolve().then(async()=>{
+  try{const response=await fetch('version.json?check='+Date.now(),{cache:'no-store',signal:AbortSignal.timeout(3000)});if(response.ok){const latest=await response.json();if(/^[0-9a-f]{12}$/.test(latest.state_id)&&latest.state_id!=='__FEDUP_BUILD__'){const url=new URL(location.href);if(url.searchParams.get('v')!==latest.state_id){url.searchParams.set('v',latest.state_id);location.replace(url.href);return false;}throw new Error('A new build is available. Reload this page to finish updating.');}}}
+  catch(e){if(e.message.includes('new build'))throw e;}
+  return true;
+ }).then(start=>{if(!start)return new Promise(()=>{});return engine.startGame({onProgress:(current,total)=>{if(total>0){const value=Math.min(100,Math.round(current/total*100));track.classList.remove('indeterminate');track.setAttribute('aria-valuenow',value);fill.style.width=value+'%';percent.textContent=value+'%';status.textContent=value<100?'Bringing Cleveland to life…':'Starting your truck…';}}});})
  .then(()=>requestAnimationFrame(()=>requestAnimationFrame(()=>{const loading=document.querySelector('#loading');loading.classList.add('leaving');setTimeout(()=>loading.remove(),260);})))
  .catch(e=>{fail('Could not start the game: '+e.message);console.error(e);});
 }

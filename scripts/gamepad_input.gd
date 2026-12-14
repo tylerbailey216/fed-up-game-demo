@@ -70,6 +70,8 @@ func refresh() -> void:
 func _process(_delta:float) -> void:
 	if camera_available():
 		var turn:float=Input.get_axis("camera_right","camera_left")
+		var web_turn:float=web_camera_shoulders()
+		if absf(web_turn)>.05:turn=web_turn
 		var devices:=Input.get_connected_joypads()
 		if game.arcade and not devices.is_empty():
 			var stick:=Input.get_joy_axis(devices[0],JOY_AXIS_RIGHT_X)
@@ -82,7 +84,12 @@ func _process(_delta:float) -> void:
 	if not vehicle_driving():clear_drive()
 	if using_pad:focus_menu()
 
+func web_camera_shoulders() -> float:
+	if not OS.has_feature("web"):return 0.0
+	return float(JavaScriptBridge.eval("(()=>{if(!document.hasFocus())return 0;const pads=Array.from(navigator.getGamepads?.()||[]);let turn=0;for(const p of pads){if(!p?.connected)continue;const compatible=p.mapping==='standard'||/8bitdo/i.test(p.id);const held=p.buttons.map((b,i)=>b.pressed?i:-1).filter(i=>i>=0);window.fedupController={id:p.id,mapping:p.mapping,pressed:held,shoulderFallback:compatible};if(compatible)turn+=Number(!!p.buttons[4]?.pressed)-Number(!!p.buttons[5]?.pressed);}return Math.max(-1,Math.min(1,turn));})()"))
+
 func camera_available() -> bool:
+	if OS.has_feature("web") and not bool(JavaScriptBridge.eval("document.hasFocus()")):return false
 	if not game.driving or game.paused or (game.options and game.options.visible) or (game.garage and game.garage.visible):return false
 	if game.career and game.career.panel.visible:return false
 	if game.seasonal and game.seasonal.panel.visible:return false
@@ -156,6 +163,12 @@ func _input(event:InputEvent) -> void:
 	if not event is InputEventJoypadButton or not event.pressed:return
 	using_pad=true
 	focus_menu()
+	# Some web D-input 8BitDo devices expose raw shoulder slots as Back/Guide.
+	# Do not translate those same physical presses into inventory shortcuts.
+	if OS.has_feature("web") and event.button_index in [4,5]:
+		var raw_shoulder:bool=bool(JavaScriptBridge.eval("Array.from(navigator.getGamepads?.()||[]).some(p=>p?.connected&&p.mapping!=='standard'&&/8bitdo/i.test(p.id)&&!!p.buttons["+str(event.button_index)+"]?.pressed)"))
+		if raw_shoulder:get_viewport().set_input_as_handled();return
+
 	if event.button_index==JOY_BUTTON_B:
 		if game.career and game.career.prompt=="orb_inventory" and game.career.panel.visible:
 			game.career.inventory_ui.back();get_viewport().set_input_as_handled();return

@@ -2,6 +2,8 @@
 
 December 14 external drive is temporarily unavailable: continue local development and GitHub preview backups with `tools/save_state.py --preview --preview-name inventory-v1 --local-only`. Defer the D: mirror until the drive returns, and never claim external synchronization while it is pending. The user approved publishing all recent updates on December 14 after the shoulder-camera, curb and banner fixes. For that verified public release while D: is absent, use `tools/save_state.py --defer-external`; verify the live build and report external synchronization as pending.
 
+December 14 on-foot visibility correction supersedes the foreground sprite workaround: render the worker with normal depth testing. Resolve camera obstructions against solid geometry without hiding buildings or the truck. L1/R1 remain camera-only; recovery banners say "Tap or click to right truck" and activate recovery directly. Web shoulder fallback supports standard Gamepad API and 8BitDo raw shoulder slots. Verify normal browser startup as well as QA routes.
+
 December 10 handling trial supersedes the older winding cap and fixed-bearing rules:
 the user requests unrestricted Mayhem acceleration, stronger comic ramp launches,
 optional horizontal camera rotation, and varied safe checkpoint locations. Keep

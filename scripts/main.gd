@@ -1072,7 +1072,14 @@ func open_garage() -> void:
 		return
 	if garage:garage.inspect(fleet.selected);garage.show();garage.confirm.grab_focus()
 
+var runtime_clock:=0.0
 func _process(_delta:float) -> void:
+	if OS.has_feature("web") and dashboard and cargo:
+		runtime_clock+=_delta
+		if runtime_clock>=.25:
+			runtime_clock=0
+			var start:Rect2=start_button.get_global_rect()
+			JavaScriptBridge.eval("window.fedupRuntime="+JSON.stringify({"manual":highway.get("manual_arcade")==true,"arcade":arcade,"driving":driving,"menu":menu.visible,"start":[start.position.x,start.position.y,start.size.x,start.size.y],"viewport":[hud.size.x,hud.size.y],"bearing":fixed_camera.bearing if arcade else van.camera_orbit,"controllers":Input.get_connected_joypads().size(),"on_foot":cargo.on_foot,"camera_allowed":not paused and not options.visible,"scene":highway.get_script().resource_path}))
 	if garage_button and cargo:
 		var recall_busy:bool=incident and (incident.state in ["call","recall","hatching","revealed","containment","disciplinary","assignment_failed"] or (incident.state=="delivery" and cargo.complete))
 		var route_busy:bool=has_started and not cargo.complete and not zen

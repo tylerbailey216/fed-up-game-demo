@@ -85,6 +85,7 @@ static func controls(c:Control) -> void:
 	var hint:="APPROACH A MARKED OBJECT" if walking else "X  DISMOUNT" if c.cargo.game.seasonal and c.cargo.game.seasonal.borrowed() else "X  EXIT VEHICLE"
 	if not action.is_empty():hint=str(action.key)+"  "+str(action.text)
 	if pad:hint="WEST: "+str(action.get("text","INTERACT" if walking else "EXIT VEHICLE"))
+	if action.get("button","")=="upright":hint="TAP OR CLICK TO RIGHT TRUCK"
 	c.caption(at+Vector2(0,52),hint,17,GOLD,true)
 	c.caption(at+Vector2(0,77),(("A / RT: GAS   B / LT: BRAKE   L1/R1: CAMERA   SELECT: DASHBOARD" if c.cargo.game.zen else "A / RT: GAS   B / LT: BRAKE   L1/R1: CAMERA   SELECT: INVENTORY") if pad else "DRAG: CAMERA   G: RESET   C: VIEW   M: GPS"),15,CYAN,true)
 	if pad:

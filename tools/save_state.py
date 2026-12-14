@@ -70,6 +70,7 @@ def save(message,preview=False,preview_name='alien-egg-incident',local_only=Fals
     run([GODOT,'--headless','--path','.', '--script','tools/frontage_audit.gd'],env)
     run([GODOT,'--headless','--path','.', '--script','scripts/gamepad_tests.gd'],env)
     run([GODOT,'--headless','--path','.', '--script','scripts/inventory_ledger_tests.gd'],env)
+    run([GODOT,'--headless','--path','.', '--fixed-fps','60','--script','scripts/camera_obstruction_tests.gd','--','--camera-obstruction-test','--winding'],env)
     run([GODOT,'--headless','--path','.', '--fixed-fps','60','--script','scripts/gamepad_driving_tests.gd','--','--gamepad-driving-test','--winding'],env)
     for mode in ['--winding','--zen']:
         run([GODOT,'--headless','--path','.', '--fixed-fps','60','--script','scripts/dpad_mode_tests.gd','--','--dpad-mode-test',mode],env)
