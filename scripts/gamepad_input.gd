@@ -3,9 +3,10 @@ extends Node
 var game:Node
 var profile:=""
 var using_pad:=false
-const DRIVE_ACTIONS=["controller_left","controller_right","controller_up","controller_down","controller_gas","controller_brake"]
+const DRIVE_ACTIONS=["controller_left","controller_right","controller_up","controller_down","controller_gas","controller_brake","controller_dpad_left","controller_dpad_right","controller_dpad_up","controller_dpad_down","controller_dpad_mode"]
 var drive_state:Dictionary={}
 var drive_device:=-1
+var using_dpad:=false
 
 func _ready() -> void:
 	process_mode=Node.PROCESS_MODE_ALWAYS
@@ -38,7 +39,9 @@ func refresh() -> void:
 	for action in DRIVE_ACTIONS:
 		if not InputMap.has_action(action):InputMap.add_action(action,.2)
 	var directional:bool=game.arcade or (game.cargo and game.cargo.on_foot)
-	var next:="directional" if directional else "simulator"
+	var walking:bool=game.cargo and game.cargo.on_foot
+	var digital_vehicle:bool=game.arcade and not walking and (not game.highway or game.highway.get("manual_arcade")==true)
+	var next:="walking" if walking else ("digital_vehicle" if digital_vehicle else "directional" if directional else "simulator")
 	if profile==next:return
 	profile=next
 	for action in ["accelerate","brake_reverse","steer_left","steer_right","arcade_gas","arcade_brake","sprint"]:
@@ -46,13 +49,16 @@ func refresh() -> void:
 			if event is InputEventJoypadMotion or event is InputEventJoypadButton:InputMap.action_erase_event(action,event)
 		InputMap.action_set_deadzone(action,.2)
 	motion("steer_left",JOY_AXIS_LEFT_X,-1);motion("steer_right",JOY_AXIS_LEFT_X,1)
-	button("steer_left",JOY_BUTTON_DPAD_LEFT);button("steer_right",JOY_BUTTON_DPAD_RIGHT)
+	if not digital_vehicle:
+		button("steer_left",JOY_BUTTON_DPAD_LEFT);button("steer_right",JOY_BUTTON_DPAD_RIGHT)
 	if directional:
 		motion("accelerate",JOY_AXIS_LEFT_Y,-1);motion("brake_reverse",JOY_AXIS_LEFT_Y,1)
-		button("accelerate",JOY_BUTTON_DPAD_UP);button("brake_reverse",JOY_BUTTON_DPAD_DOWN)
+		if not digital_vehicle:
+			button("accelerate",JOY_BUTTON_DPAD_UP);button("brake_reverse",JOY_BUTTON_DPAD_DOWN)
 	else:
 		motion("accelerate",JOY_AXIS_TRIGGER_RIGHT,1);motion("brake_reverse",JOY_AXIS_TRIGGER_LEFT,1)
 		button("accelerate",JOY_BUTTON_A);button("brake_reverse",JOY_BUTTON_B)
+		button("accelerate",JOY_BUTTON_DPAD_UP);button("brake_reverse",JOY_BUTTON_DPAD_DOWN)
 	motion("arcade_gas",JOY_AXIS_TRIGGER_RIGHT,1);motion("arcade_brake",JOY_AXIS_TRIGGER_LEFT,1)
 	button("arcade_gas",JOY_BUTTON_A);button("arcade_brake",JOY_BUTTON_B)
 	button("sprint",JOY_BUTTON_LEFT_STICK)
@@ -64,16 +70,19 @@ func _process(_delta:float) -> void:
 			var turn:=Input.get_joy_axis(devices[0],JOY_AXIS_RIGHT_X)
 			if absf(turn)>.2:game.fixed_camera.orbit(-turn*_delta*1.8)
 	refresh()
-	if not arcade_driving():clear_drive()
+	if not vehicle_driving():clear_drive()
 	if using_pad:focus_menu()
 
 func arcade_driving() -> bool:
+	return game.arcade and vehicle_driving()
+
+func vehicle_driving() -> bool:
 	if game.seasonal and game.seasonal.panel.visible:return false
 	if game.career and game.career.panel.visible:return false
-	return game.arcade and game.driving and not game.paused and not (game.cargo and game.cargo.on_foot) and not (game.options and game.options.visible) and not (game.garage and game.garage.visible)
+	return game.driving and not game.paused and not (game.cargo and game.cargo.on_foot) and not (game.options and game.options.visible) and not (game.garage and game.garage.visible)
 
 func clear_drive() -> void:
-	drive_state.clear();drive_device=-1
+	drive_state.clear();drive_device=-1;using_dpad=false
 	for action in DRIVE_ACTIONS:
 		if InputMap.has_action(action):Input.action_release(action)
 
@@ -81,21 +90,27 @@ func _notification(what:int) -> void:
 	if what==NOTIFICATION_APPLICATION_FOCUS_OUT:clear_drive()
 
 func drive_event(event:InputEvent) -> void:
-	if not arcade_driving():return
+	if not vehicle_driving():return
 	if not event is InputEventJoypadButton and not event is InputEventJoypadMotion:return
 	if drive_device!=event.device:clear_drive();drive_device=event.device
 	if event is InputEventJoypadMotion:
 		drive_state["axis_%d" % event.axis]=event.axis_value
 	else:drive_state["button_%d" % event.button_index]=float(event.pressed)
+	if event is InputEventJoypadButton and event.pressed and event.button_index in [JOY_BUTTON_DPAD_LEFT,JOY_BUTTON_DPAD_RIGHT,JOY_BUTTON_DPAD_UP,JOY_BUTTON_DPAD_DOWN]:using_dpad=true
+	if event is InputEventJoypadMotion and event.axis in [JOY_AXIS_LEFT_X,JOY_AXIS_LEFT_Y] and absf(event.axis_value)>.25:using_dpad=false
 	var x:float=drive_state.get("axis_%d" % JOY_AXIS_LEFT_X,0)
 	var y:float=drive_state.get("axis_%d" % JOY_AXIS_LEFT_Y,0)
 	var values:Dictionary={
-		"controller_left":maxf(maxf(0,-x),drive_state.get("button_%d" % JOY_BUTTON_DPAD_LEFT,0)),
-		"controller_right":maxf(maxf(0,x),drive_state.get("button_%d" % JOY_BUTTON_DPAD_RIGHT,0)),
-		"controller_up":maxf(maxf(0,-y),drive_state.get("button_%d" % JOY_BUTTON_DPAD_UP,0)),
-		"controller_down":maxf(maxf(0,y),drive_state.get("button_%d" % JOY_BUTTON_DPAD_DOWN,0)),
+		"controller_left":maxf(0,-x),
+		"controller_right":maxf(0,x),
+		"controller_up":maxf(0,-y),
+		"controller_down":maxf(0,y),
 		"controller_gas":maxf(maxf(0,drive_state.get("axis_%d" % JOY_AXIS_TRIGGER_RIGHT,0)),drive_state.get("button_%d" % JOY_BUTTON_A,0)),
 		"controller_brake":maxf(maxf(0,drive_state.get("axis_%d" % JOY_AXIS_TRIGGER_LEFT,0)),drive_state.get("button_%d" % JOY_BUTTON_B,0))}
+	for direction in ["left","right","up","down"]:
+		var buttons:Dictionary={"left":JOY_BUTTON_DPAD_LEFT,"right":JOY_BUTTON_DPAD_RIGHT,"up":JOY_BUTTON_DPAD_UP,"down":JOY_BUTTON_DPAD_DOWN}
+		values["controller_dpad_"+direction]=drive_state.get("button_%d" % buttons[direction],0) if using_dpad else 0.0
+	values["controller_dpad_mode"]=float(using_dpad)
 	for action in values:
 		if values[action]>.2:Input.action_press(action,values[action])
 		else:Input.action_release(action)

@@ -11,6 +11,17 @@ func _process(_delta:float) -> void:
 		for person in game.city_life.citizens:person.collision_layer=0;person.collision_mask=0;person.set_physics_process(false)
 		game.van.position=Vector3(100,.15,87) if command=="arrival_101" else Vector3(148,.15,35);game.van.rotation.y=0 if command=="arrival_101" else -PI/2;game.van.speed=0;game.van.velocity=Vector3.ZERO;game.van.planar_velocity=Vector3.ZERO
 		game.fixed_camera.initialized=false;game.fixed_camera.update_camera(0)
+	if command in ["spill_review","recover_review","repeat_wreck_review"]:
+		game.van.set_physics_process(false);game.traffic.set_physics_process(false);game.city_life.set_physics_process(false)
+		game.van.speed=0;game.van.velocity=Vector3.ZERO;game.van.planar_velocity=Vector3.ZERO
+		for car in game.traffic.cars:car.freeze=true;car.set_physics_process(false)
+		for person in game.city_life.citizens:person.set_physics_process(false)
+		if command=="recover_review":
+			for item in game.cargo.packages:
+				game.cargo.recover_package(item)
+		else:
+			for hit in range(3):game.cargo.damage_hit(1)
+			game.cargo.actor.global_position=game.van.global_position+Vector3(0,0,4);game.cargo.actor.set_physics_process(false)
 	if command=="dispatch":game.cargo.complete=true;game.incident.state="delivery";game.incident.begin_call()
 	if command=="desktop_recovery":
 		game.van.overturned=true;game.van.roll_settled=true;game.update_hud(0,"N",0)
@@ -45,6 +56,7 @@ func _process(_delta:float) -> void:
 	delivery_ui.delivered_count=0
 	for target in game.package_launch.targets:
 		if target.confirmed:delivery_ui.delivered_count+=1
+	delivery_ui.damage=game.cargo.damage;delivery_ui.spawned=game.cargo.packages.size();delivery_ui.load_restored=game.cargo.load_restored;delivery_ui.repairable=game.cargo.can_repair_truck();delivery_ui.wrecked=game.van.wrecked
 	var compact:bool=game.dashboard.compact_layout()
 	var wide:bool=compact and preload("res://scripts/hud_layout.gd").wide(game.hud.size.y/factor)
 	var body_px:int=(18 if wide else 28) if compact else 24
@@ -52,7 +64,7 @@ func _process(_delta:float) -> void:
 	var ribbon=preload("res://scripts/objective_ribbon.gd")
 	delivery_ui.objective_layout=ribbon.text_layout(game.dashboard.objective_presentation().text,width,body_px)
 	delivery_ui.objective_layout.compact=compact
-	for item in [["aim",game.package_launch.aim_button],["throw",game.package_launch.launch_button],["cancel",game.package_launch.cancel_button],["view",game.camera_shortcut],["gps",game.hud_shortcuts.get_child(0)]]:
+	for item in [["aim",game.package_launch.aim_button],["throw",game.package_launch.launch_button],["cancel",game.package_launch.cancel_button],["view",game.camera_shortcut],["gps",game.hud_shortcuts.get_child(1)]]:
 		if item[1].is_visible_in_tree():
 			var rect:Rect2=item[1].get_global_rect();delivery_ui[item[0]]=[rect.position.x,rect.position.y,rect.size.x,rect.size.y]
 	JavaScriptBridge.eval("window.fedupMarket.delivery_ui="+JSON.stringify(delivery_ui)+";window.fedupMarket.view_preset="+str(game.fixed_camera.preset))

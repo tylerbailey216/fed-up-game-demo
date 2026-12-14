@@ -6,6 +6,7 @@ const ACCELERATION:=8.0
 const BRAKING:=14.0
 const TURN_RATE:=3.3
 const MOMENTUM_RESPONSE:=16.0
+var digital_steering:=0.0
 
 func update(van:CharacterBody3D,delta:float) -> float:
 	var input:=Input.get_vector("steer_left","steer_right","accelerate","brake_reverse",.12)
@@ -18,9 +19,16 @@ func update(van:CharacterBody3D,delta:float) -> float:
 	var turn_error:=0.0
 	var powered:bool=van.engine_on and van.fuel_gallons>0 and not van.parking_brake
 	var manual:bool=van.location_world.get("manual_arcade")==true
+	var digital:bool=manual and Input.is_action_pressed("controller_dpad_mode")
 	var pedal:float=Input.get_action_strength("arcade_gas") if manual else strength
 	if manual:pedal=maxf(pedal,Input.get_action_strength("controller_gas"))
+	if digital:pedal=maxf(pedal,Input.get_action_strength("controller_dpad_up"))
 	var brake:bool=manual and (Input.is_action_pressed("arcade_brake") or Input.is_action_pressed("controller_brake"))
+	if digital:brake=brake or Input.is_action_pressed("controller_dpad_down")
+	digital_steering=move_toward(digital_steering,Input.get_axis("controller_dpad_left","controller_dpad_right") if digital else 0.0,delta*(4.0 if digital else 6.0))
+	if digital:
+		strength=0.0
+		if powered and (van.speed>.1 or pedal>.1):van.rotation.y-=digital_steering*2.0/(1.0+van.speed*.035)*delta
 	van.cruise=false;van.reverse_delay=0
 	if strength>.01 and powered:
 		# BEARING=0: screen right is world +X, screen up is world -Z.
@@ -35,7 +43,7 @@ func update(van:CharacterBody3D,delta:float) -> float:
 	if manual:
 		if strength<=.01:target_speed=MAX_SPEED
 		# Experimental unrestricted acceleration; retain sharp-turn braking.
-		var turn_factor:=lerpf(.22,1.0,pow(maxf(0,cos(turn_error)),.65))
+		var turn_factor:=lerpf(1.0,.55,absf(digital_steering)) if digital else lerpf(.22,1.0,pow(maxf(0,cos(turn_error)),.65))
 		target_speed=maxf(MAX_SPEED,van.speed+ACCELERATION*delta)*turn_factor
 		target_speed=target_speed*pedal if powered and not brake else 0.0
 	var slowing:bool=target_speed<van.speed
@@ -45,12 +53,12 @@ func update(van:CharacterBody3D,delta:float) -> float:
 	var forward:Vector3=-van.global_basis.z
 	var target_velocity:Vector3=forward*van.speed
 	# Small, bounded momentum gives a truck feel without a highway turning circle.
-	van.planar_velocity=van.planar_velocity.move_toward(target_velocity,(MOMENTUM_RESPONSE if strength>.01 else BRAKING+4)*delta)
+	van.planar_velocity=van.planar_velocity.move_toward(target_velocity,(MOMENTUM_RESPONSE if strength>.01 or digital else BRAKING+4)*delta)
 	if strength<=.01 and van.planar_velocity.length()<.05:
 		van.planar_velocity=Vector3.ZERO;van.speed=0
 	van.yaw_rate=wrapf(van.rotation.y-previous_heading,-PI,PI)/delta
 	van.acceleration=(van.speed-previous_speed)/delta
-	van.steering=move_toward(van.steering,clampf(turn_error,-1,1) if strength>.01 else 0,delta*8)
+	van.steering=move_toward(van.steering,-digital_steering if digital else (clampf(turn_error,-1,1) if strength>.01 else 0),delta*8)
 	van.lateral_speed=van.planar_velocity.dot(van.global_basis.x)
 	van.slip_angle=atan2(van.lateral_speed,maxf(.1,van.planar_velocity.dot(forward)))
 	van.brake_load=1.0 if slowing or not powered else 0.0

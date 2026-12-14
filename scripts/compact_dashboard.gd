@@ -95,7 +95,7 @@ func draw(c:Control) -> void:
 		if not zen and c.pickup_pulse>0:
 			c.draw_line(housing.position+Vector2(65,68 if wide else 82),housing.position+Vector2(housing.size.x-15,68 if wide else 82),Color(GOLD,c.pickup_pulse/.55),2,true)
 		var action:Dictionary=preload("res://scripts/context_action.gd").current(c.cargo.game)
-		var hint:="FOLLOW THE MARKER" if career else "WALK OVER LOOSE BOXES" if c.vehicle.wrecked else "RETURN TO YOUR VEHICLE"
+		var hint:="FOLLOW THE MARKER" if career else ("RETURN BESIDE VEHICLE / REPAIR" if c.cargo.load_restored else "WALK OVER LOOSE BOXES") if c.vehicle.wrecked else "RETURN TO YOUR VEHICLE"
 		if not action.is_empty():hint=preload("res://scripts/guidance_copy.gd").action(str(action.text),str(action.key),c.touch_input())
 		text(c,housing.position+Vector2(15,housing.size.y-14),hint,12,CYAN)
 	elif not c.action_prompt_visible:

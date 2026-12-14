@@ -136,7 +136,7 @@ func impact_damage(level:float) -> float:
 
 func damage_hit(level:float) -> void:
 	if zen_drive:zen_drive.collision(level);return
-	if spilled or complete:return
+	if (spilled and not load_restored) or complete or damage>=100:return
 	collision_count+=1 # Diagnostic only; never gates disable or package release.
 	var before:=damage
 	damage=minf(100,damage+impact_damage(level))
@@ -144,7 +144,8 @@ func damage_hit(level:float) -> void:
 	if arcade_run:arcade_run.energy_used+=damage-before
 	if damage>=100:
 		game.van.wrecked=true;game.van.engine_on=false;game.van.cruise=false
-		spill()
+		if not spilled:spill()
+		else:game.van.notify_driver("TRUCK DISABLED / CARGO SECURED / EXIT AND REPAIR BESIDE VEHICLE")
 	else:game.van.notify_driver("LOW TRUCK ENERGY / LOAD SECURED" if damage>=65 else "TRUCK DAMAGED / LOAD SECURED")
 
 func next_stage() -> void:
@@ -174,6 +175,9 @@ func next_stage() -> void:
 		arcade_run.reset();game.van.notify_driver("NEW DELIVERY / FOLLOW PURPLE MARKERS / STOP AT GOLD BAY")
 	else:game.van.notify_driver("STAGE %d / %s / %d PACKAGES" % [stage_index+1,stages[stage_index].name,quota])
 
+func can_repair_truck() -> bool:
+	return not zen_drive and not complete and spilled and load_restored and ledger.secured() and on_foot and game.van.wrecked and damage>=100 and actor.position.distance_to(game.van.position)<=5 and not game.van.stunts.active and (not game.van.overturned or game.van.roll_settled)
+
 func can_enter_truck() -> bool:
 	if game.seasonal and game.seasonal.borrowed():return on_foot and not game.van.wrecked and actor.position.distance_to(game.van.position)<=5
 	if game.career and game.career.active():return false
@@ -183,6 +187,8 @@ func entry_instruction(touch:=false) -> String:
 	if game.seasonal and game.seasonal.borrowed():return game.seasonal.objective()
 	if game.career and game.career.active():return game.career.objective()
 	if not on_foot:return ""
+	if game.van.wrecked and load_restored:
+		return preload("res://scripts/vehicle_access.gd").instruction(game,"REPAIR "+preload("res://scripts/vehicle_access.gd").name_for(game)) if can_repair_truck() else "RETURN BESIDE VEHICLE / REPAIR SECURED LOAD"
 	if game.van.wrecked:return "COLLECT %d PACKAGES TO REPAIR TRUCK" % remaining_packages()
 	if can_enter_truck():return "TAP ENTER TO DRIVE TRUCK" if touch else "PRESS X TO ENTER TRUCK"
 	var meters:=roundi(actor.position.distance_to(game.van.position))
@@ -229,6 +235,7 @@ func toggle_foot() -> void:
 	game.van.notify_driver("ON FOOT - WASD move / Shift run / X enter truck")
 
 func interact() -> void:
+	if can_repair_truck():restore_load(true);return
 	if game.seasonal:
 		if game.seasonal.nearby():game.seasonal.interact();return
 		if game.seasonal.borrowed():toggle_foot();return
@@ -260,14 +267,14 @@ func recover_package(item:Dictionary) -> void:
 	item.body.freeze=true;item.body.collision_layer=0;item.body.collision_mask=0;item.body.hide()
 	var effect:=preload("res://scripts/package_return.gd").new();effect.cargo=self;effect.item=item;add_child(effect)
 
-func restore_load() -> void:
+func restore_load(roadside:=false) -> void:
 	load_restored=true;damage=0
 	var van:Node=game.van
 	if van.overturned:van.recover_upright()
 	van.wrecked=false;van.flip_count=0;van.engine_on=not on_foot;van.cruise=false
 	van.cargo_open=false;van.speed=0;van.velocity=Vector3.ZERO;van.planar_velocity=Vector3.ZERO
 	van.crash_contact_active=true;van.crash_origin=van.position;van.crash_clear_time=0
-	show_popup("ALL %d SECURED / TRUCK READY\nENTER TRUCK, THEN STOP AT COLLECTION" % quota)
+	show_popup("ROADSIDE REPAIR COMPLETE / CARGO SECURED\nENTER VEHICLE TO CONTINUE" if roadside else "ALL %d SECURED / TRUCK READY\nENTER TRUCK, THEN STOP AT COLLECTION" % quota)
 
 func update_checkpoint(delta:float) -> void:
 	if zen_drive:return

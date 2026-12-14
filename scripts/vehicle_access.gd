@@ -4,6 +4,7 @@ static func name_for(game:Node) -> String:
 	return {"truck":"VAN","semi":"SEMI","tank":"TANK","sleigh":"SLEIGH","turkey":"TURKEY"}.get(game.vehicle_id,"VEHICLE")
 
 static func label(game:Node) -> String:
+	if game.cargo.can_repair_truck():return "REPAIR "+name_for(game)
 	return ("ENTER " if game.cargo.on_foot else "EXIT ")+name_for(game)
 
 static func can_exit(game:Node) -> bool:

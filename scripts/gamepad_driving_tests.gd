@@ -21,6 +21,7 @@ func run() -> void:
 	check(game.highway.get("manual_arcade")==true,"Test must use released winding arcade")
 	pad_button(JOY_BUTTON_DPAD_RIGHT,true);await frames(15)
 	check(game.van.speed<.2,"Direction alone preserves manual pedal rule")
+	pad_button(JOY_BUTTON_DPAD_RIGHT,false)
 	var before:Vector3=game.van.position
 	axis(JOY_AXIS_TRIGGER_RIGHT,.9);await frames(75)
 	check(game.van.speed>5 and game.van.position.distance_to(before)>3,"D-pad plus actual trigger events must drive truck")

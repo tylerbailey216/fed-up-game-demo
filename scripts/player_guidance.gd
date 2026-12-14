@@ -21,6 +21,9 @@ static func raw_step(cargo:Node) -> Dictionary:
 		var story:Node=game.career
 		return {"text":story.objective(),"target":story.guidance_target(),"label":story.guidance_label()}
 	if game.incident and game.incident.recalling() and cargo.on_foot:return {"text":cargo.entry_instruction(touch),"target":game.van.global_position,"label":"RETURN TO TRUCK"}
+	if game.van.wrecked and cargo.load_restored and cargo.spilled:
+		var repair:String="EXIT VEHICLE / CARGO SECURED" if not cargo.on_foot else (cargo.entry_instruction(touch))
+		return {"text":repair,"target":game.van.global_position,"label":"VEHICLE / REPAIR"}
 	if not cargo.on_foot and game.van.wrecked:return {"text":"TRUCK DISABLED / WAIT TO EXIT / THEN RECOVER BOXES","target":game.van.global_position,"label":"TRUCK DISABLED"}
 	if not cargo.on_foot and game.van.overturned:
 		return {"text":"LET TRUCK SETTLE / "+("TAP RECOVER" if touch else "PRESS U TO RECOVER"),"target":game.van.global_position,"label":"TRUCK RECOVERY"}

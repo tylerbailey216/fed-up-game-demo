@@ -68,21 +68,24 @@ static func worker(c:Control) -> void:
 		Ink.plate(c,Rect2(850,634,390,35),true,true)
 		c.caption(Vector2(865,659),"X  ENTER TURKEY" if c.cargo.game.seasonal and c.cargo.game.seasonal.borrowed() else "X  ENTER TRUCK",19,GOLD,true)
 	else:
-		c.caption(Vector2(854,648),"FOLLOW THE MARKER" if career else ("WALK OVER LOOSE BOXES" if c.vehicle.wrecked else "RETURN TO YOUR VEHICLE"),16,CYAN,true)
+		c.caption(Vector2(854,648),"FOLLOW THE MARKER" if career else (("RETURN BESIDE VEHICLE / REPAIR" if c.cargo.load_restored else "WALK OVER LOOSE BOXES") if c.vehicle.wrecked else "RETURN TO YOUR VEHICLE"),16,CYAN,true)
 
 static func controls(c:Control) -> void:
 	var pad:bool=not Input.get_connected_joypads().is_empty()
 	var rect:=Rect2(266,548,550,138) if pad else CONTROLS
 	var at:=rect.position+Vector2(14,21)
 	Ink.plate(c,rect,false,true)
-	c.caption(at,"CONTROLS / KEYBOARD + GAMEPAD" if pad else "CONTROLS / KEYBOARD",14,GOLD,true)
+	c.caption(at,"CONTROLS / GAMEPAD" if pad else "CONTROLS / KEYBOARD",14,GOLD,true)
 	var walking:bool=c.cargo.on_foot
 	var pedals:bool=c.cargo.game.highway.get("manual_arcade")==true
-	c.caption(at+Vector2(0,27),"WASD / ARROWS  WALK      SHIFT  RUN" if walking else ("WASD / ARROWS  DIRECTION    SPACE  GAS    SHIFT  BRAKE" if pedals else "WASD / ARROWS  POINT TO DRIVE / RELEASE TO STOP"),18,CREAM,true)
+	var movement:="WASD / ARROWS  WALK      SHIFT  RUN" if walking else ("WASD / ARROWS  DIRECTION    SPACE  GAS    SHIFT  BRAKE" if pedals else "WASD / ARROWS  POINT TO DRIVE / RELEASE TO STOP")
+	if pad:movement="D-PAD / STICK: WALK" if walking else ("D-PAD: LEFT/RIGHT STEER / UP GAS / DOWN BRAKE + REVERSE" if c.cargo.game.zen else "D-PAD: LEFT/RIGHT STEER / UP GAS / DOWN BRAKE")
+	c.caption(at+Vector2(0,27),movement,18,CREAM,true)
 	var action:Dictionary=preload("res://scripts/context_action.gd").current(c.cargo.game)
 	var hint:="APPROACH A MARKED OBJECT" if walking else "X  DISMOUNT" if c.cargo.game.seasonal and c.cargo.game.seasonal.borrowed() else "X  EXIT VEHICLE"
 	if not action.is_empty():hint=str(action.key)+"  "+str(action.text)
+	if pad:hint="WEST: "+str(action.get("text","INTERACT" if walking else "EXIT VEHICLE"))
 	c.caption(at+Vector2(0,52),hint,17,GOLD,true)
-	c.caption(at+Vector2(0,77),"DRAG: CAMERA   G: RESET   C: VIEW   M: GPS",15,CYAN,true)
+	c.caption(at+Vector2(0,77),(("A / RT: GAS   B / LT: BRAKE   RB: VIEW   SELECT: DASHBOARD" if c.cargo.game.zen else "A / RT: GAS   B / LT: BRAKE   RB: VIEW   SELECT: INVENTORY") if pad else "DRAG: CAMERA   G: RESET   C: VIEW   M: GPS"),15,CYAN,true)
 	if pad:
-		c.caption(at+Vector2(0,103),"PAD: STICK DIRECTION / RT GAS / LT BRAKE / WEST EXIT / START PAUSE" if not walking else "PAD: STICK WALK / STICK CLICK RUN / WEST INTERACT / NORTH AIM",13,GOLD,true)
+		c.caption(at+Vector2(0,103),("STICK: STEER / RIGHT STICK: CAMERA / START: PAUSE" if c.cargo.game.zen else "STICK: SCREEN DIRECTION / RIGHT STICK: CAMERA / START: PAUSE") if not walking else "PAD: STICK WALK / STICK CLICK RUN / WEST INTERACT / NORTH AIM",13,GOLD,true)

@@ -346,7 +346,7 @@ func objective_presentation() -> Dictionary:
 		if farm and farm.borrowed() and not farm.completed() and farm.route>=farm.points().size() and not cargo.on_foot:info.text="PARK AT THE HARVEST DESK"
 		if info.text=="TRY YOUR POWER ORB":info.detail=cargo.game.inventory_hint()+" > EQUIP"
 		if info.text=="RETURN TO FARM TO RETRY":info.detail="PAUSE > RETURN TO FARM"
-		if vehicle.wrecked and not cargo.on_foot and not vehicle.stunts.active and (not vehicle.overturned or vehicle.roll_settled) and not (farm and farm.borrowed()):info.text="EXIT & COLLECT BOXES"
+		if vehicle.wrecked and not cargo.on_foot and not vehicle.stunts.active and (not vehicle.overturned or vehicle.roll_settled) and not (farm and farm.borrowed()):info.text="EXIT & REPAIR VEHICLE" if cargo.load_restored else "EXIT & COLLECT BOXES"
 		var arrival:Dictionary=preload("res://scripts/delivery_instructions.gd").arrival(cargo)
 		if not arrival.is_empty():info.merge(arrival,true)
 		if str(step.label).begins_with("PURPLE"):info.title="ROUTE CHECKPOINT %d/%d" % [cargo.arcade_run.route_index+1,cargo.game.highway.route_points.size()]
