@@ -1,5 +1,7 @@
 # FedUp project guidance
 
+December 14 external drive is temporarily unavailable: continue local development and GitHub preview backups with `tools/save_state.py --preview --preview-name inventory-v1 --local-only`. Defer the D: mirror until the drive returns, and never claim external synchronization while it is pending. Keep the stable public demo unchanged during inventory visual review.
+
 December 10 handling trial supersedes the older winding cap and fixed-bearing rules:
 the user requests unrestricted Mayhem acceleration, stronger comic ramp launches,
 optional horizontal camera rotation, and varied safe checkpoint locations. Keep

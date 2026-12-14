@@ -135,7 +135,7 @@ func _input(event:InputEvent) -> void:
 	# South/A remains Godot's native UI accept: never inject a second confirm.
 	var key:int=0
 	if event.button_index==JOY_BUTTON_START:key=KEY_ESCAPE
-	elif event.button_index==JOY_BUTTON_BACK:key=KEY_TAB
+	elif event.button_index==JOY_BUTTON_BACK:key=KEY_I if game.arcade and game.driving else KEY_TAB
 	elif game.driving and not game.paused and not game.options.visible and not game.garage.visible:
 		if (game.seasonal and game.seasonal.panel.is_visible_in_tree()) or (game.career and game.career.panel.is_visible_in_tree()) or (game.incident and game.incident.panel.is_visible_in_tree()) or (game.alien_encounter and game.alien_encounter.active):return
 		match event.button_index:

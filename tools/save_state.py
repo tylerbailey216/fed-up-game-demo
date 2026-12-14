@@ -54,7 +54,8 @@ def verify_deployment(commit,identity):
         time.sleep(10)
     raise RuntimeError('Timed out waiting for the matching Pages deployment')
 
-def save(message,preview=False,preview_name='alien-egg-incident'):
+def save(message,preview=False,preview_name='alien-egg-incident',local_only=False):
+    if local_only and not preview:raise ValueError('--local-only is available for preview branches only')
     if not re.fullmatch(r'[a-z0-9][a-z0-9-]*',preview_name):raise ValueError('Invalid preview folder name')
     branch=run(GIT+['branch','--show-current'])
     if not preview and branch!='main':raise RuntimeError('Feature branch: use --preview; public release requires main')
@@ -107,11 +108,11 @@ def save(message,preview=False,preview_name='alien-egg-incident'):
     (ROOT/'build/web').mkdir(parents=True,exist_ok=True)
     run([GODOT,'--headless','--path','.', '--export-release','Web','build/web/index.html'],env)
     run(['python','tools/package_web.py'])
-    run(['python','tools/sync_external.py']+(['--preview','--preview-name',preview_name] if preview else []))
+    if not local_only:run(['python','tools/sync_external.py']+(['--preview','--preview-name',preview_name] if preview else []))
     if source_id()!=initial:raise RuntimeError('Source changed before upload; waiting for next saved state')
     if preview:
         run(GIT+['-c','credential.helper=','-c','credential.helper='+HELPER,'push','-u','origin',branch])
-        write_status('preview_mirrored',state_id=initial,commit=commit,branch=branch,external='D:/FedUp Driver/previews/'+preview_name,public_demo_unchanged=True)
+        write_status('preview_saved' if local_only else 'preview_mirrored',state_id=initial,commit=commit,branch=branch,external=None if local_only else 'D:/FedUp Driver/previews/'+preview_name,external_sync_pending=local_only,public_demo_unchanged=True)
         return initial
     run(GIT+['-c','credential.helper=','-c','credential.helper='+HELPER,'push','-u','origin','main'])
     write_status('deploying',state_id=initial,commit=commit)
@@ -120,10 +121,12 @@ def save(message,preview=False,preview_name='alien-egg-incident'):
     return initial
 
 if __name__=='__main__':
-    parser=argparse.ArgumentParser();parser.add_argument('--watch',action='store_true');parser.add_argument('--preview',action='store_true');parser.add_argument('--preview-name',default='alien-egg-incident');parser.add_argument('--message',default='Save verified FedUp Driver project state');args=parser.parse_args()
+    parser=argparse.ArgumentParser();parser.add_argument('--local-only',action='store_true');parser.add_argument('--watch',action='store_true');parser.add_argument('--preview',action='store_true');parser.add_argument('--preview-name',default='alien-egg-incident');parser.add_argument('--message',default='Save verified FedUp Driver project state');args=parser.parse_args()
+    if args.preview and args.watch:parser.error('Preview saves are one-shot; omit --watch')
+    if args.local_only and not args.preview:parser.error('--local-only requires --preview')
     if args.preview:STATUS=ROOT/'docs/preview-state-status.json'
     if not args.watch:
-        try:save(args.message,args.preview,args.preview_name)
+        try:save(args.message,args.preview,args.preview_name,args.local_only)
         except Exception as error:write_status('error',error=str(error));raise
     else:
         last=source_id();saved=json.loads((ROOT/'data/build_version.json').read_text()).get('state_id') if (ROOT/'data/build_version.json').exists() else None

@@ -32,6 +32,7 @@ static func line(c:CanvasItem,pts:Array,at:Vector2,s:float,tone:Color,width:=2.0
 	c.draw_polyline(path,tone,width,true)
 static func icon(c:CanvasItem,key:String,at:Vector2,s:float,tone:=CREAM) -> void:
 	var paths:Dictionary={
+		"inventory":"<path d='M-11 -7 H11 V12 H-11 Z M-6 -7 V-12 H6 V-7 M-11 -2 H11 M-3 -2 V3 H3 V-2'/>",
 		"camera":"<path d='M-11 -6 H-6 L-3 -10 H5 L8 -6 H12 V9 H-11 Z'/><circle cx='1' cy='1' r='5'/>",
 		"map":"<path d='M-12 -8 L-4 -11 L4 -7 L12 -10 V9 L4 12 L-4 8 L-12 11 Z M-4 -10 V8 M4 -6 V12'/>",
 		"options":"<circle r='8' stroke-width='3'/><path d='M-12 0 H12 M0 -12 V12 M-9 -9 L9 9 M-9 9 L9 -9' stroke-width='4'/><circle r='4' fill='#10121e' stroke='none'/>",

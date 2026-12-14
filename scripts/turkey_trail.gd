@@ -29,7 +29,7 @@ func target() -> Vector3:
 	if borrowed() and route<points().size():return points()[route]
 	return FARM if not borrowed() or completed() else STALL
 func objective() -> String:
-	if not borrowed():return "TURKEY TRAIL FARM / HARVEST JOB / FOLLOW GOLD MARKER" if not completed() else "FARM CONTRACT COMPLETE / ORB INVENTORY IN PAUSE MENU / EXPLORE"
+	if not borrowed():return "TURKEY TRAIL FARM / HARVEST JOB / FOLLOW GOLD MARKER" if not completed() else "FARM CONTRACT COMPLETE / "+game.inventory_hint()+" / EXPLORE"
 	if game.van.wrecked:return "BORROWED TURKEY DISABLED / PAUSE > RETURN TO FARM TO RETRY"
 	if game.cargo.on_foot and route<points().size():return "RETURN BESIDE BORROWED TURKEY / X OR ENTER TO REMOUNT"
 	if route<points().size():return "HARVEST DELIVERY / STEER + GAS / FOLLOW FARM ROUTE" if not completed() else "ORB EARNED / RETURN BORROWED TURKEY / FOLLOW FARM ROUTE"
@@ -203,6 +203,10 @@ func publish_qa() -> void:
 	var stick:Vector2=game.touch_controls.regions.stick.get_center()*screen.x/720 if game.touch_controls.regions.has("stick") else Vector2.ZERO
 	inventory["cards"]=[]
 	for button in game.career.inventory_ui.card_buttons:inventory.cards.append(button_point(button))
+	var access:Vector2=Vector2.ZERO
+	if game.touch_controls.enabled and game.touch_controls.regions.has("inventory"):access=game.touch_controls.regions.inventory.get_center()*screen.x/720
+	elif game.hud_shortcuts:access=game.hud_shortcuts.get_child(0).get_global_rect().get_center()
+	inventory["access"]=[access.x,access.y]
 	inventory["vehicle_position"]=[game.van.position.x,game.van.position.z]
 	inventory["selected"]=ledger.available_orb_id();inventory["equipped"]=ledger.equipped_orb_id();inventory["confirming"]=game.career.inventory_ui.confirming
 	JavaScriptBridge.eval("window.fedupSeasonal="+JSON.stringify({"vehicle_action":game.touch_controls.exit_label(),"stick":[stick.x,stick.y],"borrowed":borrowed(),"completed":completed(),"orbs":ledger.orb_count(),"receipts":ledger.seasonal_receipts.size(),"vehicle":game.vehicle_id,"on_foot":game.cargo.on_foot,"prompt":prompt,"primary":button_point(primary),"cancel":button_point(cancel),"viewport":[screen.x,screen.y],"panel":[panel.position.x,panel.position.y,panel.size.x,panel.size.y],"inventory":inventory,"inventory_panel":[game.career.panel.position.x,game.career.panel.position.y,game.career.panel.size.x,game.career.panel.size.y],"inventory_prompt":game.career.prompt,"objective":objective(),"energy":game.cargo.actor.energy}))

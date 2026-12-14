@@ -13,18 +13,37 @@ var built_ids:Array=[]
 var actions:HBoxContainer
 var column:VBoxContainer
 var backdrop:ColorRect
+var trim:Control
+var empty_panel:PanelContainer
+var empty_art:Control
+var empty_title:Label
+var empty_copy:Label
+var detail_panel:PanelContainer
+var original_style:StyleBox
+var inventory_style:StyleBoxFlat
 
 func build(owner:Node,column:VBoxContainer) -> void:
 	story=owner
 	self.column=column
 	backdrop=ColorRect.new();backdrop.color=Color(0,0,0,.48);backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	story.game.hud.add_child(backdrop);story.game.hud.move_child(backdrop,story.panel.get_index());backdrop.hide()
+	original_style=story.panel.get_theme_stylebox("panel")
+	inventory_style=StyleBoxFlat.new();inventory_style.bg_color=Color.TRANSPARENT;inventory_style.set_content_margin_all(14)
+	trim=preload("res://scripts/inventory_art.gd").new();story.panel.add_child(trim);story.panel.move_child(trim,0);trim.hide()
 	root=VBoxContainer.new();root.add_theme_constant_override("separation",8)
 	column.add_child(root);column.move_child(root,2);root.hide()
 	var category:=Label.new();category.text="POWER ORBS / 1 ACTIVE SLOT";root.add_child(category)
 	category.add_theme_color_override("font_color",Color("cf65fa"))
 	cards=HBoxContainer.new();cards.add_theme_constant_override("separation",8);root.add_child(cards)
-	detail=Label.new();detail.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;root.add_child(detail)
+	empty_panel=PanelContainer.new();root.add_child(empty_panel)
+	var inset:=StyleBoxFlat.new();inset.bg_color=Color("242031");inset.border_color=Color("786384");inset.set_border_width_all(1);inset.set_corner_radius_all(6);inset.set_content_margin_all(12);empty_panel.add_theme_stylebox_override("panel",inset)
+	var empty_row:=HBoxContainer.new();empty_row.add_theme_constant_override("separation",14);empty_panel.add_child(empty_row)
+	empty_art=preload("res://scripts/inventory_art.gd").new();empty_art.bag=true;empty_row.add_child(empty_art)
+	var empty_text:=VBoxContainer.new();empty_text.size_flags_horizontal=Control.SIZE_EXPAND_FILL;empty_text.alignment=BoxContainer.ALIGNMENT_CENTER;empty_row.add_child(empty_text)
+	empty_title=Label.new();empty_title.text="YOUR BAG IS READY!";empty_title.modulate=Color("ffd044");empty_title.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;empty_text.add_child(empty_title)
+	empty_copy=Label.new();empty_copy.text="Discover or earn power orbs.\nSee their powers and equip them here.";empty_copy.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;empty_text.add_child(empty_copy)
+	detail_panel=PanelContainer.new();root.add_child(detail_panel);detail_panel.add_theme_stylebox_override("panel",inset)
+	detail=Label.new();detail.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;detail_panel.add_child(detail)
 	active_effect=Label.new();active_effect.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;active_effect.modulate=Color("89e3cf");root.add_child(active_effect)
 	warning=Label.new();warning.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;warning.modulate=Color("ffd044");root.add_child(warning)
 	# Render the approved in-world shell once and share its texture across cards.
@@ -33,7 +52,7 @@ func build(owner:Node,column:VBoxContainer) -> void:
 	var camera:=Camera3D.new();icon.add_child(camera);camera.position=Vector3(1.7,1.7,2.5);camera.look_at(Vector3(0,.65,0));camera.projection=Camera3D.PROJECTION_ORTHOGONAL;camera.size=1.65
 	var light:=DirectionalLight3D.new();icon.add_child(light);light.rotation_degrees=Vector3(-35,-30,0)
 	actions=HBoxContainer.new();column.add_child(actions);actions.hide()
-	for label in [category,detail,active_effect,warning]:label.add_theme_font_override("font",preload("res://assets/fonts/BarlowCondensed-Bold.ttf"))
+	for label in [category,detail,active_effect,warning,empty_title,empty_copy]:label.add_theme_font_override("font",preload("res://assets/fonts/BarlowCondensed-Bold.ttf"))
 
 func owned_ids() -> Array:
 	var ids:Array=[]
@@ -49,8 +68,11 @@ func select(id:String) -> void:
 
 func refresh() -> void:
 	var ledger:RefCounted=story.ledger
-	backdrop.show();root.show();story.heading.text="YOUR INVENTORY / $%d" % ledger.money;story.message.hide()
+	trim.show();story.panel.add_theme_stylebox_override("panel",inventory_style)
+	backdrop.show();root.show();story.heading.text="INVENTORY / $%d" % ledger.money;story.message.hide()
 	var ids:=owned_ids()
+	empty_panel.visible=ids.is_empty();cards.visible=not ids.is_empty();detail_panel.visible=not ids.is_empty();active_effect.visible=not ids.is_empty()
+	root.get_child(0).text="POWER ORBS / YOUR COLLECTION" if ids.is_empty() else "POWER ORBS / %d COLLECTED / 1 ACTIVE SLOT" % ids.size()
 	if ids!=built_ids:
 		for button in card_buttons:button.free()
 		card_buttons.clear();built_ids=ids.duplicate()
@@ -74,7 +96,7 @@ func refresh() -> void:
 	warning.visible=confirming
 	warning.text="FORFEIT "+title(selected)+"?\n"+("It returns to the dumpster. Active effects stop if equipped." if selected==ledger.EGG_ID else "This unique bonus is lost. Replaying its job will not replace it.")
 	story.primary.text="KEEP ORB / CANCEL" if confirming else ("STORE ORB" if selected==equipped and not selected.is_empty() else "EQUIP ORB")
-	story.primary.disabled=selected.is_empty();story.secondary.visible=not selected.is_empty()
+	story.primary.visible=not selected.is_empty();story.primary.disabled=selected.is_empty();story.secondary.visible=not selected.is_empty()
 	story.secondary.text="CONFIRM FORFEIT" if confirming else "FORFEIT ORB..."
 	story.dismiss.text="BACK TO INVENTORY" if confirming else "CLOSE / BACK TO PLAY"
 	story.dismiss.show();story.next_orb.hide()
@@ -108,10 +130,15 @@ func layout(ratio:float) -> void:
 		button.custom_minimum_size.y=(104 if wide else 116)*ratio
 		button.get_child(0).get_child(0).custom_minimum_size.y=(48 if wide else 64)*ratio
 		button.get_child(0).get_child(1).add_theme_font_size_override("font_size",roundi(15*ratio))
+	empty_art.custom_minimum_size=Vector2.ONE*(84 if wide else 94)*ratio
+	empty_title.add_theme_font_size_override("font_size",roundi(21*ratio))
+	empty_copy.add_theme_font_size_override("font_size",roundi(17*ratio))
 	for label in [detail,active_effect,warning]:label.add_theme_font_size_override("font_size",roundi(17*ratio))
 	root.get_child(0).add_theme_font_size_override("font_size",roundi(15*ratio))
 
 func restore_actions() -> void:
+	trim.hide();story.panel.add_theme_stylebox_override("panel",original_style)
+	story.primary.show()
 	for button in [story.primary,story.secondary,story.dismiss]:
 		if button.get_parent()!=column:button.reparent(column)
 	actions.hide();column.add_theme_constant_override("separation",10)

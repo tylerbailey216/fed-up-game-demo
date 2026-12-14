@@ -738,13 +738,13 @@ func build_ui() -> void:
 	var shortcuts := HBoxContainer.new()
 	hud_shortcuts = shortcuts
 	shortcuts.theme = menu.theme
-	shortcuts.position = Vector2(550,18)
+	shortcuts.position = Vector2(540,18)
 	hud.add_child(shortcuts)
-	for entry in [["M  GPS",func(): dashboard_key(KEY_M)],["N  Destination",func(): navigation.next_target()],["Tab  Dashboard",toggle_options]]:
+	for entry in ([["I  Inventory",func(): open_inventory()]] if arcade else [])+[["M  GPS",func(): dashboard_key(KEY_M)],["N  Destination",func(): navigation.next_target()],["Tab  Dashboard",toggle_options]]:
 		if not legacy_test and entry[0]=="N  Destination": entry[0]="N  Road info"
 		var shortcut := Button.new()
 		shortcut.text = entry[0]
-		shortcut.custom_minimum_size = Vector2(130,34)
+		shortcut.custom_minimum_size = Vector2(124 if arcade else 130,34)
 		shortcut.pressed.connect(entry[1])
 		shortcut.focus_mode = Control.FOCUS_NONE
 		shortcuts.add_child(shortcut)
@@ -1123,7 +1123,20 @@ func reset_van() -> void:
 	van.reset_vehicle()
 	update_hud(0,"N",0)
 
+func inventory_hint() -> String:
+	if dashboard and dashboard.touch_input():return "TAP INVENTORY"
+	if not Input.get_connected_joypads().is_empty():return "SELECT / INVENTORY"
+	return "PRESS I / INVENTORY"
+
+func open_inventory() -> void:
+	if not arcade or not career or (garage and garage.visible) or (options and options.visible):return
+	if career.prompt=="orb_inventory":career.inventory_ui.back();return
+	if career.panel.visible or (package_launch and package_launch.aiming) or (incident and incident.panel.visible) or (seasonal and seasonal.panel.visible):return
+	career.open_inventory()
+
 func _unhandled_key_input(event: InputEvent) -> void:
+	if event.pressed and not event.echo and event.keycode==KEY_I and arcade and driving and not options.visible:
+		open_inventory();return
 	if career and career.panel.visible:return
 	if garage and garage.visible:
 		if event is InputEventKey and event.pressed and event.keycode==KEY_ESCAPE:garage.back_to_menu()
@@ -1169,7 +1182,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 func _input(event: InputEvent) -> void:
 	if career and career.prompt=="orb_inventory" and career.panel.visible:
 		camera_drag_button=0
-		if event is InputEventKey and event.pressed and event.keycode in [KEY_ESCAPE,KEY_TAB]:
+		if event is InputEventKey and event.pressed and not event.echo and event.keycode in [KEY_ESCAPE,KEY_TAB,KEY_I]:
 			career.inventory_ui.back();get_viewport().set_input_as_handled()
 		return
 	if package_launch and package_launch.handle_key(event):
@@ -1220,7 +1233,7 @@ func update_hud(speed: float, gear: String, distance: float) -> void:
 			hud_shortcuts.visible=not dashboard.compact_layout()
 			camera_shortcut.visible=not dashboard.compact_layout()
 			hud_shortcuts.scale=Vector2.ONE*ui_scale
-			hud_shortcuts.position=ui_offset+Vector2(550,18)*ui_scale
+			hud_shortcuts.position=ui_offset+Vector2(540,18)*ui_scale
 			camera_shortcut.scale=Vector2.ONE*ui_scale
 			camera_shortcut.position=ui_offset+Vector2(1100,20)*ui_scale
 

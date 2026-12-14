@@ -27,3 +27,13 @@ Browser tests emulate phone/tablet viewports; a physical touchscreen/controller 
 A future item view can group ledger-backed entries into Power Orbs, Personal Belongings, and Equipment. No empty categories or alternate ledger were added now. Keep money, contracts, vehicle access and prestige in their existing independent records. Add an explicit item metadata registry and scrolling/pagination when more item types actually exist.
 
 Recommended next milestone after approval: Economy V1, ordinary delivery wages and one existing repair/rental service. Further employers and orb types follow that foundation.
+
+## December 14 access and presentation polish
+
+Inventory is directly available during Mayhem through the desktop HUD's **I / Inventory** button, keyboard **I**, the touch **Inventory** satchel control, or controller **Select/Back**. Existing pause-menu access remains available. I/Select also closes it; Back/Cancel first dismisses forfeiture confirmation. Story hints point to the current input device instead of the old pause-menu path. Zen's ignition and controller dashboard mapping remain unchanged.
+
+The empty view now shows an original vector satchel, brief discovery guidance and one usable Close action. Equip and active-effect controls appear only when relevant. The panel uses clipped comic borders/header trim, an inset item description, existing orb renders and the established purple/gold palette. `inventory_art.gd` is deterministic vector UI artwork; no new AI assets were generated.
+
+`tools/browser_inventory.cjs` now opens the empty view through actual keyboard/touch gameplay controls before checking collected-item actions. `inventory-empty-*.png` captures it on all four layouts. The native career regression also checks I and controller Select access.
+
+While the external drive is unavailable, save review branches with `python tools/save_state.py --preview --preview-name inventory-v1 --local-only --message "..."`. This runs the normal validations, exports locally, commits and pushes the preview branch, and explicitly records external synchronization as pending. It cannot publish main in local-only mode. When D: returns, repeat the normal preview workflow without `--local-only` to verify its mirror. The public demo remains unchanged pending inventory review.

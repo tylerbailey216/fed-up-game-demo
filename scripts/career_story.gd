@@ -152,7 +152,7 @@ func guidance_label() -> String:
 	if ledger.uniform=="worn":return "DUMPSTER / RETURN UNIFORM"
 	if ledger.egg=="source":return "POWER RETURNED / DEMO COMPLETE"
 	if ledger.original_equipped():return "UNKNOWN SIGNAL / INSPECT"
-	if ledger.contracts.get("market_recovery","")=="completed":return "DUMPSTER / INVESTIGATE GLOW" if ledger.egg=="dumpster" else "ORB INVENTORY / PAUSE MENU"
+	if ledger.contracts.get("market_recovery","")=="completed":return "DUMPSTER / INVESTIGATE GLOW" if ledger.egg=="dumpster" else game.inventory_hint()
 	return "MARKET PARCEL / WALK OVER" if ledger.contracts.get("market_recovery","")=="accepted" else "MARKET / INSPECT DESK"
 
 func objective() -> String:
@@ -165,7 +165,7 @@ func objective() -> String:
 	if state=="carrying":return "RETURN TO MARKET DESK / "+inspect
 	if ledger.egg=="source":return "POWER SOURCE RETURNED / DEMO STORY COMPLETE / EXPLORE OR START OVER"
 	if state=="completed" and ledger.original_equipped():return "ORB REACTING / FOLLOW VIOLET SIGNAL / "+inspect
-	if state=="completed":return "PAID $%d / INVESTIGATE THE GLOW AT THE DUMPSTER" % ledger.money if ledger.egg=="dumpster" else "ORB SECURED / PAUSE MENU > ORB INVENTORY / TEST ITS EFFECT"
+	if state=="completed":return "PAID $%d / INVESTIGATE THE GLOW AT THE DUMPSTER" % ledger.money if ledger.egg=="dumpster" else "ORB SECURED / "+game.inventory_hint()+" / EQUIP TO TEST ITS EFFECT"
 	return "MARKET DESK / "+inspect+" TO ASK FOR WORK"
 
 func nearby_interaction() -> String:
@@ -222,7 +222,7 @@ func choose_primary() -> void:
 	if prompt=="uniform":
 		ledger.deposit_uniform();game.cargo.actor.set_outfit("civilian");refresh_props();prompt="egg" if ledger.egg=="dumpster" else "stored";refresh_panel();return
 	if prompt=="egg":
-		ledger.take_egg();refresh_props();game.van.notify_driver("ORB STORED / PAUSE MENU > ORB INVENTORY / EQUIP TO DISCOVER ITS EFFECT")
+		ledger.take_egg();refresh_props();game.van.notify_driver("ORB STORED / "+game.inventory_hint()+" / EQUIP TO DISCOVER ITS EFFECT")
 	close_panel()
 
 func choose_secondary() -> void:

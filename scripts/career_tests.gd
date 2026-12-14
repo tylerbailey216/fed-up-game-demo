@@ -7,6 +7,12 @@ func frames(count:int) -> void:
 func run(game:Node) -> void:
 	game.start_drive();await frames(6)
 	var story:Node=game.career;var incident:Node=game.incident
+	var access_key:=InputEventKey.new();access_key.keycode=KEY_I;access_key.pressed=true;Input.parse_input_event(access_key);await frames(3)
+	check(story.prompt=="orb_inventory" and not story.primary.visible and story.dismiss.visible,"I opens a usable empty inventory directly from gameplay")
+	access_key=InputEventKey.new();access_key.keycode=KEY_I;access_key.pressed=false;Input.parse_input_event(access_key)
+	var select_button:=InputEventJoypadButton.new();select_button.button_index=JOY_BUTTON_BACK;select_button.pressed=true;Input.parse_input_event(select_button);await frames(3)
+	check(not story.panel.visible,"Controller Select closes inventory directly")
+	select_button=InputEventJoypadButton.new();select_button.button_index=JOY_BUTTON_BACK;select_button.pressed=false;Input.parse_input_event(select_button)
 	game.traffic.set_physics_process(false);game.city_life.set_physics_process(false)
 	for car in game.traffic.cars:car.freeze=true;car.collision_layer=0;car.collision_mask=0;car.set_physics_process(false)
 	for person in game.city_life.citizens:person.collision_layer=0;person.collision_mask=0;person.set_physics_process(false)

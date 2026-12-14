@@ -13,6 +13,7 @@ static func regions(h:float,arcade:=false) -> Dictionary:
 	for i in 4:
 		result[["camera","map","options","exit"][i]]=Rect2(426+i*70,10,62,44) if wide(h) else Rect2(20+i*100,116,88,88)
 	if arcade:
+		result["inventory"]=Rect2(454,80,120,44) if wide(h) else Rect2(420,116,88,88)
 		# A single screen-direction stick owns movement in Delivery Mayhem.
 		# Omitted pedals/gear cannot leave invisible touch regions over the road.
 		result["stick"]=Rect2(18,h-142,132,132) if wide(h) else Rect2(18,h-192,172,172)

@@ -3,6 +3,15 @@ var failures:Array[String]=[]
 func check(value:bool,label:String) -> void:
 	if not value:failures.append(label);push_error(label)
 func _initialize() -> void:
+	for screen in [Vector2(390,680),Vector2(844,390),Vector2(768,1024),Vector2(1280,720)]:
+		var height:float=screen.y*720/screen.x
+		var layout:=preload("res://scripts/hud_layout.gd")
+		var regions:Dictionary=layout.regions(height,true)
+		regions["gas"]=Rect2(590,height-140,112,60) if layout.wide(height) else Rect2(594,height-198,108,88)
+		regions["brake"]=Rect2(590,height-72,112,60) if layout.wide(height) else Rect2(594,height-102,108,88)
+		check(Rect2(0,0,720,height).encloses(regions.inventory),"Inventory control stays inside screen: "+str(screen))
+		for key in regions:
+			if key!="inventory":check(not regions.inventory.intersects(regions[key]),"Inventory avoids control "+key+str(screen))
 	var store:=preload("res://scripts/career_state.gd").new();store.path="user://inventory_ui_test.cfg"
 	var legacy:=ConfigFile.new();legacy.set_value("career","schema",2);legacy.set_value("objects",store.EGG_ID,"inventory");legacy.set_value("objects","orb_equipped",true);legacy.save(store.path)
 	store.load_progress();check(store.original_equipped() and store.orb_count()==1,"Legacy disk save migrates without duplicate item")
