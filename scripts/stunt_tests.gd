@@ -27,9 +27,11 @@ func run(game:Node,captures:=false) -> Array[String]:
 		var serial:int=van.stunts.launch_serial
 		van.speed=start_speed;van.planar_velocity=Vector3(0,0,-start_speed)
 		Input.action_press("accelerate")
-		var height:=0.0;var launch_frame:=-1;var tilt:=0.0
+		var height:=0.0;var launch_frame:=-1;var tilt:=0.0;var heave:=0.0;var speed_drop:=0.0;var previous_speed:float=van.speed
+		var curb_serial:int=van.surface_sampler.curb_serial
 		for i in 360:
 			await frames(1);height=maxf(height,van.position.y-origin.y)
+			heave=maxf(heave,van.body.position.y);speed_drop=maxf(speed_drop,previous_speed-absf(van.speed));previous_speed=absf(van.speed)
 			if van.stunts.launch_serial>serial and launch_frame<0:
 				launch_frame=i;Input.action_release("accelerate")
 				check(van.stunts.launch_energy<=van.stunts.launch_speed*van.stunts.launch_speed+.02,"Curb launch redirects speed rather than adding a rocket impulse")
@@ -45,6 +47,7 @@ func run(game:Node,captures:=false) -> Array[String]:
 		print("CURB speed=",start_speed," launch=",launch_frame," height=",height," airtime=",van.stunts.air_time," landing=",van.stunts.last_landing_speed," tilt=",rad_to_deg(tilt)," roll=",van.overturned," speed_after=",van.speed)
 		if start_speed<22:
 			check(launch_frame<0 and height<.4,"Low/moderate speed curb stays a grounded suspension bump")
+			check(van.surface_sampler.curb_serial>curb_serial and heave>.025 and speed_drop>.15,"Ordinary curb produces a visible body hop and measurable resistance")
 		else:
 			check(launch_frame>=0 and height>.45 and height<3.2 and van.stunts.air_time>.25,"High-speed physical curb creates bounded measurable airtime")
 			check(van.stunts.launch_serial==serial+1,"One curb crossing cannot retrigger a series of launches")

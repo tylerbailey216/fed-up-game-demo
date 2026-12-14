@@ -7,6 +7,11 @@ var previous:PackedFloat32Array=PackedFloat32Array()
 var previous_brush:=0.0
 var wheel_contacts:Array[Dictionary]=[]
 var sample_serial:=0
+var curb_serial:=0
+var curb_strength:=0.0
+var curb_pitch:=1.0
+var curb_roll:=0.0
+var previous_sidewalk:=0
 
 func update(delta:float) -> void:
 	van.stunts.scan_curb(delta)
@@ -39,8 +44,17 @@ func update(delta:float) -> void:
 		for i in 4:change=maxf(change,absf(levels[i]-previous[i]))
 		if change>.045 and change<.55:
 			van.surface_bump_strength=clampf(change*2+absf(van.speed)*.008,.10,.5)
-			van.surface_bump_serial+=1;cooldown=.14
-	previous=levels
+			van.surface_bump_serial+=1;cooldown=.22
+			# Actual wheel-height changes at raised concrete, not grass texture noise.
+			if sidewalk>0 or previous_sidewalk>0:
+				var incoming:float=absf(van.speed)
+				var loss:float=minf(incoming*.16,.22+incoming*.055)
+				van.speed=move_toward(van.speed,0,loss)
+				van.planar_velocity*=absf(van.speed)/maxf(.01,incoming)
+				curb_serial+=1;curb_strength=clampf(change*2.8+incoming*.018,.25,.85)
+				curb_pitch=1.0 if front>=rear else -1.0
+				curb_roll=clampf((left-right)*8,-1,1)
+	previous=levels;previous_sidewalk=sidewalk
 	van.ground_kind="sidewalk" if sidewalk>=2 else ("asphalt" if van.on_known_road(van.position) else "grass")
 	var world:Node=van.location_world
 	van.vegetation_contact=world.vegetation_strength(van.position) if world and world.has_method("vegetation_strength") else 0.0

@@ -3,6 +3,7 @@ var game:Node
 func _process(_delta:float) -> void:
 	if not OS.has_feature("web"):return
 	var command:String=str(JavaScriptBridge.eval("window.fedupWindingCommand || ''"));JavaScriptBridge.eval("window.fedupWindingCommand=''")
+	if command=="feedback_review":game.dashboard.feedback_text="CHECKPOINT CLEARED";game.dashboard.feedback_time=30
 	if command=="district":game.van.position=Vector3(108,.2,81);game.van.speed=0;game.van.planar_velocity=Vector3.ZERO
 	if command=="route_after_gate":game.cargo.arcade_run.route_index=1;game.cargo.arcade_run.refresh_marker()
 	if command in ["arrival_101","arrival_202"]:
@@ -57,6 +58,8 @@ func _process(_delta:float) -> void:
 	for target in game.package_launch.targets:
 		if target.confirmed:delivery_ui.delivered_count+=1
 	delivery_ui.damage=game.cargo.damage;delivery_ui.spawned=game.cargo.packages.size();delivery_ui.load_restored=game.cargo.load_restored;delivery_ui.repairable=game.cargo.can_repair_truck();delivery_ui.wrecked=game.van.wrecked
+	var feedback:Rect2=game.dashboard.feedback_bounds()
+	delivery_ui.feedback_rect=[feedback.position.x,feedback.position.y,feedback.size.x,feedback.size.y];delivery_ui.feedback=game.dashboard.feedback_text if game.dashboard.feedback_time>0 else "";delivery_ui.controllers=Input.get_connected_joypads().size();delivery_ui.bearing=game.fixed_camera.bearing
 	var compact:bool=game.dashboard.compact_layout()
 	var wide:bool=compact and preload("res://scripts/hud_layout.gd").wide(game.hud.size.y/factor)
 	var body_px:int=(18 if wide else 28) if compact else 24

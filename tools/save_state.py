@@ -54,7 +54,8 @@ def verify_deployment(commit,identity):
         time.sleep(10)
     raise RuntimeError('Timed out waiting for the matching Pages deployment')
 
-def save(message,preview=False,preview_name='alien-egg-incident',local_only=False):
+def save(message,preview=False,preview_name='alien-egg-incident',local_only=False,defer_external=False):
+    if defer_external and (preview or local_only):raise ValueError('--defer-external is for approved public releases only; previews use --local-only')
     if local_only and not preview:raise ValueError('--local-only is available for preview branches only')
     if not re.fullmatch(r'[a-z0-9][a-z0-9-]*',preview_name):raise ValueError('Invalid preview folder name')
     branch=run(GIT+['branch','--show-current'])
@@ -111,7 +112,7 @@ def save(message,preview=False,preview_name='alien-egg-incident',local_only=Fals
     (ROOT/'build/web').mkdir(parents=True,exist_ok=True)
     run([GODOT,'--headless','--path','.', '--export-release','Web','build/web/index.html'],env)
     run(['python','tools/package_web.py'])
-    if not local_only:run(['python','tools/sync_external.py']+(['--preview','--preview-name',preview_name] if preview else []))
+    if not local_only and not defer_external:run(['python','tools/sync_external.py']+(['--preview','--preview-name',preview_name] if preview else []))
     if source_id()!=initial:raise RuntimeError('Source changed before upload; waiting for next saved state')
     if preview:
         run(GIT+['-c','credential.helper=','-c','credential.helper='+HELPER,'push','-u','origin',branch])
@@ -120,16 +121,17 @@ def save(message,preview=False,preview_name='alien-egg-incident',local_only=Fals
     run(GIT+['-c','credential.helper=','-c','credential.helper='+HELPER,'push','-u','origin','main'])
     write_status('deploying',state_id=initial,commit=commit)
     live=verify_deployment(commit,initial)
-    write_status('mirrored',state_id=initial,commit=commit,online=SITE,external='D:/FedUp Driver',live_version=live)
+    write_status('published_external_pending' if defer_external else 'mirrored',state_id=initial,commit=commit,online=SITE,external=None if defer_external else 'D:/FedUp Driver',external_sync_pending=defer_external,live_version=live)
     return initial
 
 if __name__=='__main__':
-    parser=argparse.ArgumentParser();parser.add_argument('--local-only',action='store_true');parser.add_argument('--watch',action='store_true');parser.add_argument('--preview',action='store_true');parser.add_argument('--preview-name',default='alien-egg-incident');parser.add_argument('--message',default='Save verified FedUp Driver project state');args=parser.parse_args()
+    parser=argparse.ArgumentParser();parser.add_argument('--local-only',action='store_true');parser.add_argument('--defer-external',action='store_true');parser.add_argument('--watch',action='store_true');parser.add_argument('--preview',action='store_true');parser.add_argument('--preview-name',default='alien-egg-incident');parser.add_argument('--message',default='Save verified FedUp Driver project state');args=parser.parse_args()
+    if args.defer_external and (args.preview or args.watch or args.local_only):parser.error('--defer-external requires a one-shot public release')
     if args.preview and args.watch:parser.error('Preview saves are one-shot; omit --watch')
     if args.local_only and not args.preview:parser.error('--local-only requires --preview')
     if args.preview:STATUS=ROOT/'docs/preview-state-status.json'
     if not args.watch:
-        try:save(args.message,args.preview,args.preview_name,args.local_only)
+        try:save(args.message,args.preview,args.preview_name,args.local_only,args.defer_external)
         except Exception as error:write_status('error',error=str(error));raise
     else:
         last=source_id();saved=json.loads((ROOT/'data/build_version.json').read_text()).get('state_id') if (ROOT/'data/build_version.json').exists() else None

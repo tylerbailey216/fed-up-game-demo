@@ -151,14 +151,15 @@ func dial(center: Vector2, radius: float, value: float, maximum: float, label: S
 	caption(center+Vector2(-label_width/2,radius*0.78),label,10)
 
 func _draw() -> void:
-	draw_feedback()
 	if compact_layout():
 		draw_compact()
 		draw_package_guide()
+		draw_feedback()
 		return
 	if desktop_arcade():
 		preload("res://scripts/desktop_dashboard.gd").draw(self)
 		draw_package_guide()
+		draw_feedback()
 		return
 	var factor:=minf(size.x/1280.0,size.y/720.0)
 	draw_set_transform((size-Vector2(1280,720)*factor)/2,0,Vector2.ONE*factor)
@@ -206,19 +207,25 @@ func _draw() -> void:
 		var rules:RefCounted=cargo.game.incident.dispatch
 		caption(Vector2(278,680),"PLAN %d / ENERGY %d%% MIN / PEOPLE %d/5 / CARS %d/5" % [rules.ignores,rules.minimum_energy(),rules.pedestrians,rules.vehicles],14,GOLD)
 
+	draw_feedback()
+
 func draw_feedback() -> void:
 	if feedback_time<=0 or not cargo or not cargo.arcade_run or not cargo.game.driving or cargo.game.paused:return
 	if cargo.game.career and cargo.game.career.panel.visible:return
 	if cargo.game.seasonal and cargo.game.seasonal.panel.visible:return
 	draw_set_transform(Vector2.ZERO,0,Vector2.ONE)
 	var ratio:=size.x/720.0 if compact_layout() else minf(size.x/1280.0,size.y/720.0)
+	var rect:=feedback_bounds()
+	panel(rect,PANEL,GOLD,2)
+	draw_string(BOLD_FACE,rect.position+Vector2(16,25)*ratio,feedback_text,HORIZONTAL_ALIGNMENT_LEFT,-1,roundi(22*ratio),CREAM)
+
+func feedback_bounds() -> Rect2:
+	var ratio:=size.x/720.0 if compact_layout() else minf(size.x/1280.0,size.y/720.0)
 	var h:=size.y/ratio
 	var px:=roundi(22*ratio)
 	var width:=minf(size.x-24*ratio,BOLD_FACE.get_string_size(feedback_text,HORIZONTAL_ALIGNMENT_LEFT,-1,px).x+32*ratio)
-	var y:=size.y-(preload("res://scripts/hud_layout.gd").deck_height(h)+50)*ratio if compact_layout() else size.y-190*size.y/720.0
-	var rect:=Rect2(Vector2((size.x-width)*.5,y),Vector2(width,36*ratio))
-	panel(rect,PANEL,GOLD,2)
-	draw_string(BOLD_FACE,rect.position+Vector2(16,25)*ratio,feedback_text,HORIZONTAL_ALIGNMENT_LEFT,-1,px,CREAM)
+	var y:=size.y-(preload("res://scripts/hud_layout.gd").deck_height(h)+50)*ratio if compact_layout() else (size.y-720*ratio)*.5+170*ratio
+	return Rect2(Vector2((size.x-width)*.5,y),Vector2(width,36*ratio))
 
 func draw_package_guide() -> void:
 	if not cargo:return

@@ -86,6 +86,6 @@ static func controls(c:Control) -> void:
 	if not action.is_empty():hint=str(action.key)+"  "+str(action.text)
 	if pad:hint="WEST: "+str(action.get("text","INTERACT" if walking else "EXIT VEHICLE"))
 	c.caption(at+Vector2(0,52),hint,17,GOLD,true)
-	c.caption(at+Vector2(0,77),(("A / RT: GAS   B / LT: BRAKE   RB: VIEW   SELECT: DASHBOARD" if c.cargo.game.zen else "A / RT: GAS   B / LT: BRAKE   RB: VIEW   SELECT: INVENTORY") if pad else "DRAG: CAMERA   G: RESET   C: VIEW   M: GPS"),15,CYAN,true)
+	c.caption(at+Vector2(0,77),(("A / RT: GAS   B / LT: BRAKE   L1/R1: CAMERA   SELECT: DASHBOARD" if c.cargo.game.zen else "A / RT: GAS   B / LT: BRAKE   L1/R1: CAMERA   SELECT: INVENTORY") if pad else "DRAG: CAMERA   G: RESET   C: VIEW   M: GPS"),15,CYAN,true)
 	if pad:
-		c.caption(at+Vector2(0,103),("STICK: STEER / RIGHT STICK: CAMERA / START: PAUSE" if c.cargo.game.zen else "STICK: SCREEN DIRECTION / RIGHT STICK: CAMERA / START: PAUSE") if not walking else "PAD: STICK WALK / STICK CLICK RUN / WEST INTERACT / NORTH AIM",13,GOLD,true)
+		c.caption(at+Vector2(0,103),("STICK: STEER / RIGHT STICK: CAMERA / START: PAUSE" if c.cargo.game.zen else "STICK: DIRECTION / RIGHT STICK: CAMERA / R3: VIEW / START: PAUSE") if not walking else "PAD: STICK WALK / STICK CLICK RUN / WEST INTERACT / NORTH AIM",13,GOLD,true)

@@ -16,6 +16,9 @@ var exhaust_bursts := 0
 var headlight_was_on:=false
 var headlight_update:=0.0
 var seen_surface_bump:=0
+var seen_curb:=0
+var curb_heave:=0.0
+var curb_velocity:=0.0
 var reindeer_legs:Array[Node]=[]
 var turkey_legs:Array[Node]=[]
 var organic_mount:=false
@@ -138,6 +141,7 @@ func _physics_process(delta: float) -> void:
 		var side := -1.0 if str(door.name).ends_with("L") else 1.0
 		door.rotation.y = move_toward(door.rotation.y,side*2.05 if van.cargo_open else 0.0,delta*4)
 	if seen_reset != van.reset_count:
+		curb_heave=0;curb_velocity=0;seen_curb=van.surface_sampler.curb_serial
 		suspension = Vector3.ZERO
 		suspension_velocity = Vector3.ZERO
 		seen_reset = van.reset_count
@@ -155,6 +159,13 @@ func _physics_process(delta: float) -> void:
 	if seen_surface_bump!=van.surface_bump_serial:
 		suspension_velocity+=Vector3(van.surface_bump_strength*.8,0,van.ground_tilt.y*3)
 		seen_surface_bump=van.surface_bump_serial
+	if seen_curb!=van.surface_sampler.curb_serial:
+		seen_curb=van.surface_sampler.curb_serial
+		var curb:RefCounted=van.surface_sampler
+		curb_velocity+=curb.curb_strength*2.4
+		suspension_velocity+=Vector3(curb.curb_pitch*curb.curb_strength*2.1,0,curb.curb_roll*curb.curb_strength*1.6)
+	curb_velocity+=(-curb_heave*85-curb_velocity*10)*delta
+	curb_heave=clampf(curb_heave+curb_velocity*delta,-.035,.18)
 	var target := Vector3(clampf(-van.acceleration*0.004,-0.035,0.035),clampf(-van.slip_angle*0.16,-0.035,0.035),clampf(-van.yaw_rate*van.speed*0.009,-0.075,0.075)) if van.active else Vector3.ZERO
 	target.x+=van.ground_tilt.x;target.z+=van.ground_tilt.y
 	if van.ground_kind=="grass" and absf(van.speed)>1:
@@ -166,7 +177,7 @@ func _physics_process(delta: float) -> void:
 	if (van.overturned or van.stunts.active) and is_instance_valid(van.roll_body):
 		van.body.global_transform = van.roll_body.global_transform*Transform3D(Basis.IDENTITY,Vector3(0,-1.575,0))
 	else:
-		van.body.position = Vector3.ZERO
+		van.body.position = Vector3(0,curb_heave,0)
 		if van.wall_ride_time>0:
 			var ride: float = sin(clampf(van.wall_ride_time/0.9,0,1)*PI)
 			var side: float = (van.global_basis.inverse()*van.wall_ride_normal).x

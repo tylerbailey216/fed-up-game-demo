@@ -16,10 +16,14 @@ func _ready() -> void:
 	refresh()
 
 func configure_menus() -> void:
-	for action in ["ui_accept","ui_cancel","ui_left","ui_right","ui_up","ui_down"]:
+	for action in ["ui_accept","ui_cancel","ui_left","ui_right","ui_up","ui_down","camera_left","camera_right"]:
+		if not InputMap.has_action(action):InputMap.add_action(action)
 		for event in InputMap.action_get_events(action):
 			if event is InputEventJoypadMotion or event is InputEventJoypadButton:InputMap.action_erase_event(action,event)
 	button("ui_accept",JOY_BUTTON_A);button("ui_cancel",JOY_BUTTON_B)
+	for action in ["camera_left","camera_right"]:
+		if not InputMap.has_action(action):InputMap.add_action(action)
+	button("camera_left",JOY_BUTTON_LEFT_SHOULDER);button("camera_right",JOY_BUTTON_RIGHT_SHOULDER)
 	for entry in [["ui_left",JOY_BUTTON_DPAD_LEFT,JOY_AXIS_LEFT_X,-1],["ui_right",JOY_BUTTON_DPAD_RIGHT,JOY_AXIS_LEFT_X,1],["ui_up",JOY_BUTTON_DPAD_UP,JOY_AXIS_LEFT_Y,-1],["ui_down",JOY_BUTTON_DPAD_DOWN,JOY_AXIS_LEFT_Y,1]]:
 		button(entry[0],entry[1]);motion(entry[0],entry[2],entry[3])
 
@@ -64,14 +68,28 @@ func refresh() -> void:
 	button("sprint",JOY_BUTTON_LEFT_STICK)
 
 func _process(_delta:float) -> void:
-	if not (game.career and game.career.panel.visible) and game.driving and game.arcade and not game.paused and not game.options.visible and game.fixed_camera and not (game.package_launch and game.package_launch.aiming):
+	if camera_available():
+		var turn:float=Input.get_axis("camera_right","camera_left")
 		var devices:=Input.get_connected_joypads()
-		if not devices.is_empty():
-			var turn:=Input.get_joy_axis(devices[0],JOY_AXIS_RIGHT_X)
-			if absf(turn)>.2:game.fixed_camera.orbit(-turn*_delta*1.8)
+		if game.arcade and not devices.is_empty():
+			var stick:=Input.get_joy_axis(devices[0],JOY_AXIS_RIGHT_X)
+			if absf(stick)>.2:turn=clampf(turn-stick,-1,1)
+		if absf(turn)>.05:
+			if game.arcade:game.fixed_camera.orbit(turn*_delta*1.8)
+			elif game.cargo and game.cargo.on_foot:game.cargo.actor.orbit_camera(turn*_delta*1.8)
+			else:game.van.orbit_camera(turn*_delta*1.8)
 	refresh()
 	if not vehicle_driving():clear_drive()
 	if using_pad:focus_menu()
+
+func camera_available() -> bool:
+	if not game.driving or game.paused or (game.options and game.options.visible) or (game.garage and game.garage.visible):return false
+	if game.career and game.career.panel.visible:return false
+	if game.seasonal and game.seasonal.panel.visible:return false
+	if game.incident and game.incident.panel.visible:return false
+	if game.alien_encounter and game.alien_encounter.active:return false
+	if game.package_launch and game.package_launch.aiming:return false
+	return true
 
 func arcade_driving() -> bool:
 	return game.arcade and vehicle_driving()
@@ -156,8 +174,7 @@ func _input(event:InputEvent) -> void:
 		match event.button_index:
 			JOY_BUTTON_X:key=KEY_X
 			JOY_BUTTON_Y:key=KEY_F
-			JOY_BUTTON_RIGHT_SHOULDER:key=KEY_C
-			JOY_BUTTON_LEFT_SHOULDER:key=KEY_U
+			JOY_BUTTON_RIGHT_STICK:key=KEY_C
 			JOY_BUTTON_B:
 				if game.package_launch and game.package_launch.aiming:key=KEY_ESCAPE
 			JOY_BUTTON_A:
