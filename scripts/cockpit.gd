@@ -291,6 +291,12 @@ func draw_navigation_marker(target:Vector3,label:String,tone:Color,avoid:=Rect2(
 	if desktop_arcade():bounds=Rect2((size-Vector2(1280,720)*factor)*.5+Vector2(260,155)*factor,Vector2(730,350)*factor)
 	var behind:=camera.is_position_behind(target)
 	if behind:projected=center-(projected-center)
+	# Leave room for the compact GPS when pointing to a distant story target.
+	if compact and not expanded_map and cargo.game.career and cargo.game.career.active():
+		if label=="UNKNOWN SIGNAL / INSPECT":label="SIGNAL"
+		var gps:=compact_map_rect()
+		if maxf(projected.y,top)<gps.end.y*factor+16:
+			bounds.size.x=gps.position.x*factor-bounds.position.x-18
 	var at:=projected.clamp(bounds.position,bounds.end)
 	var edge:bool=behind or not bounds.has_point(projected)
 	draw_set_transform(Vector2.ZERO,0,Vector2.ONE)
@@ -351,6 +357,9 @@ func objective_presentation() -> Dictionary:
 		info.detail=preload("res://scripts/guidance_copy.gd").destination(str(step.label))+" / %d m" % roundi(cargo.player_position().distance_to(step.target))
 		var farm:Node=cargo.game.seasonal
 		if farm and farm.borrowed() and not farm.completed() and farm.route>=farm.points().size() and not cargo.on_foot:info.text="PARK AT THE HARVEST DESK"
+		if farm and farm.exploring():
+			info.title="TURKEY TRAIL COMPLETE"
+			info.detail=cargo.game.inventory_hint()
 		if info.text=="TRY YOUR POWER ORB":info.detail=cargo.game.inventory_hint()+" > EQUIP"
 		if info.text=="RETURN TO FARM TO RETRY":info.detail="PAUSE > RETURN TO FARM"
 		if vehicle.wrecked and not cargo.on_foot and not vehicle.stunts.active and (not vehicle.overturned or vehicle.roll_settled) and not (farm and farm.borrowed()):info.text="EXIT & REPAIR VEHICLE" if cargo.load_restored else "EXIT & COLLECT BOXES"
@@ -483,7 +492,7 @@ func draw_route() -> void:
 		vehicle.location_world.draw_map(self,rect,cargo.player_position() if cargo else vehicle.position)
 		draw_packages(rect)
 		caption(rect.position+Vector2(12,20),"GPS / NEXT ACTION" if desktop_arcade() else location_name(),14 if desktop_arcade() else 11,GOLD,true)
-		caption(rect.position+Vector2(12,rect.size.y-10),"FOLLOW HIGHLIGHTED DOT" if desktop_arcade() else ("PURPLE: ROUTE / BLUE: STOP" if cargo and cargo.arcade_run else "© OpenStreetMap contributors"),12 if desktop_arcade() else 10,CREAM)
+		caption(rect.position+Vector2(12,rect.size.y-10),"FREE ROAM" if cargo and cargo.game.seasonal and cargo.game.seasonal.exploring() else "FOLLOW HIGHLIGHTED DOT" if desktop_arcade() else ("PURPLE: ROUTE / BLUE: STOP" if cargo and cargo.arcade_run else "© OpenStreetMap contributors"),12 if desktop_arcade() else 10,CREAM)
 		return
 	if traffic and traffic.in_city(vehicle.position):
 		caption(rect.position+Vector2(12,22),"LIVE CITY / FREE ROAM",12,GOLD,true)

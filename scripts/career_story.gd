@@ -156,7 +156,7 @@ func guidance_label() -> String:
 	return "MARKET PARCEL / WALK OVER" if ledger.contracts.get("market_recovery","")=="accepted" else "MARKET / INSPECT DESK"
 
 func objective() -> String:
-	if game.seasonal and ledger.egg=="source":return game.seasonal.objective()
+	if game.seasonal and (ledger.egg=="source" or game.seasonal.exploring()):return game.seasonal.objective()
 	if not active():return ""
 	var inspect:String="TAP INSPECT" if game.touch_controls.enabled else "PRESS X"
 	if ledger.uniform=="worn":return "RETURN UNIFORM AT DUMPSTER / "+inspect

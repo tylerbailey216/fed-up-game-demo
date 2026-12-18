@@ -40,6 +40,7 @@ func draw(c:Control) -> void:
 	var mayhem:bool=c.cargo and c.cargo.arcade_run
 	var walking:bool=c.cargo and c.cargo.on_foot
 	var career:bool=c.cargo and c.cargo.game.career and c.cargo.game.career.active()
+	var exploring:bool=career and c.cargo.game.seasonal and c.cargo.game.seasonal.exploring()
 	var zen:bool=c.zen_mode()
 	c.draw_set_transform(Vector2.ZERO,0,Vector2.ONE*factor)
 	if wide:
@@ -56,7 +57,8 @@ func draw(c:Control) -> void:
 	if not wide:
 		var hint:="POINT TO WALK / WALK OVER BOXES" if walking else "POINT TO DRIVE / RELEASE TO STOP"
 		if mayhem:hint="DRAG SCENE: ROTATE / HOLD VIEW: RESET"
-		if career:hint="FOLLOW GOLD MARKER / INSPECT NEARBY"
+		if exploring:hint="EXPLORE THE TOWN"
+		elif career:hint="FOLLOW GOLD MARKER / INSPECT NEARBY"
 		if mayhem and c.cargo.game.incident and c.cargo.game.incident.state=="assignment":
 			var dispatch:RefCounted=c.cargo.game.incident.dispatch
 			hint="PLAN %d / ENERGY %d%% MIN / PEOPLE %d/5 / CARS %d/5" % [dispatch.ignores,dispatch.minimum_energy(),dispatch.pedestrians,dispatch.vehicles]
@@ -69,7 +71,7 @@ func draw(c:Control) -> void:
 		c.vehicle.location_world.draw_map(c,r.grow(-8),c.cargo.player_position() if c.cargo else c.vehicle.position)
 		c.draw_packages(r.grow(-8))
 		text(c,r.position+Vector2(10,17),"GPS / NEXT ACTION" if mayhem and c.cargo.game.highway.get("manual_arcade")==true else "GPS / PURPLE: ROUTE" if c.cargo and c.cargo.arcade_run and not c.cargo.spilled else ("GPS / CYAN: NEXT AREA" if zen else "GPS / GOLD: BOXES"),11,GOLD)
-		text(c,r.end-Vector2(r.size.x-8,7),"FOLLOW HIGHLIGHTED DOT" if mayhem and c.cargo.game.highway.get("manual_arcade")==true else "PURPLE: ROUTE / BLUE: STOP" if c.cargo and c.cargo.arcade_run else "© OpenStreetMap",9,CREAM)
+		text(c,r.end-Vector2(r.size.x-8,7),"FREE ROAM" if exploring else "FOLLOW HIGHLIGHTED DOT" if mayhem and c.cargo.game.highway.get("manual_arcade")==true else "PURPLE: ROUTE / BLUE: STOP" if c.cargo and c.cargo.arcade_run else "© OpenStreetMap",9,CREAM)
 	var deck:float=Layout.deck_height(h);var y:=h-deck
 	# Reuse the actual cab's authored hatching, seams and vent trim at native aspect.
 	c.shape([Vector2(0,y+20),Vector2(190,y),Vector2(530,y),Vector2(720,y+20),Vector2(720,h),Vector2(0,h)],Color("3a2c45"),4)
@@ -87,15 +89,15 @@ func draw(c:Control) -> void:
 	if mayhem and wide:
 		var pedals:bool=not walking and c.cargo and c.cargo.game.highway.get("manual_arcade")==true
 		text(c,Vector2(438,h-92),"POINT TO WALK" if walking else ("STICK: DIRECTION" if pedals else "POINT TO DRIVE"),17,GOLD)
-		text(c,Vector2(438,h-72),"INSPECT NEARBY" if career else ("WALK OVER BOXES" if walking else ("GAS / BRAKE: SPEED" if pedals else "RELEASE TO STOP")),12,CREAM)
+		text(c,Vector2(438,h-72),"EXPLORE" if exploring else "INSPECT NEARBY" if career else ("WALK OVER BOXES" if walking else ("GAS / BRAKE: SPEED" if pedals else "RELEASE TO STOP")),12,CREAM)
 	if walking:
 		Ink.icon(c,"exit",housing.position+Vector2(36,45),1.3,CYAN)
 		text(c,housing.position+Vector2(65,37),"VEHICLE READY" if c.cargo.can_enter_truck() else "ON FOOT",24,GOLD)
-		text(c,housing.position+Vector2(65,58 if zen else (66 if wide else 74)),("ORB SECURED" if c.cargo.game.career.ledger.egg=="inventory" else "NEW BEGINNING") if career else ("TAKE A STROLL" if zen else c.package_counter_text()),17 if zen or career else (24 if wide else 30),c.package_counter_color())
+		text(c,housing.position+Vector2(65,58 if zen else (66 if wide else 74)),("TURKEY RETURNED" if exploring else "ORB SECURED" if c.cargo.game.career.ledger.egg=="inventory" else "NEW BEGINNING") if career else ("TAKE A STROLL" if zen else c.package_counter_text()),17 if zen or career else (24 if wide else 30),c.package_counter_color())
 		if not zen and c.pickup_pulse>0:
 			c.draw_line(housing.position+Vector2(65,68 if wide else 82),housing.position+Vector2(housing.size.x-15,68 if wide else 82),Color(GOLD,c.pickup_pulse/.55),2,true)
 		var action:Dictionary=preload("res://scripts/context_action.gd").current(c.cargo.game)
-		var hint:="FOLLOW THE MARKER" if career else ("RETURN BESIDE VEHICLE / REPAIR" if c.cargo.load_restored else "WALK OVER LOOSE BOXES") if c.vehicle.wrecked else "RETURN TO YOUR VEHICLE"
+		var hint:="NO JOBS LEFT / EXPLORE" if exploring else "FOLLOW THE MARKER" if career else ("RETURN BESIDE VEHICLE / REPAIR" if c.cargo.load_restored else "WALK OVER LOOSE BOXES") if c.vehicle.wrecked else "RETURN TO YOUR VEHICLE"
 		if not action.is_empty():hint=preload("res://scripts/guidance_copy.gd").action(str(action.text),str(action.key),c.touch_input())
 		text(c,housing.position+Vector2(15,housing.size.y-14),hint,12,CYAN)
 	elif not c.action_prompt_visible:

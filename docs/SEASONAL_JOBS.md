@@ -37,3 +37,12 @@ The demo farm contract is open year-round and its offer says so. Annual calendar
 `--seasonal-test --winding` walks to the actual farm, accepts through its interaction, reloads the loan, drives all outbound and return legs with direction/gas/brake input, dismounts for the handoff, remounts, returns the loan and verifies save/load plus duplicate/wrong-job rejection. The test does not teleport through the delivery route.
 
 `tools/browser_seasonal.cjs` checks the assigned-van opening, actual single-click/tap offer/accept/handoff/inventory/return buttons, two-orb selection, responsive panel bounds and scene transitions at 390x680, 844x390, 768x1024 and 1280x720. Its explicit `?qa=seasonal` fixture positions actors for layout checks only; the native regression provides the physical route evidence. Headless checks are not physical-phone/controller performance measurements.
+
+## December 18 return guidance
+
+Returning Gobble Express closes the farm route. The nearby desk offers an optional Job Summary.
+An equipped original orb still points to the violet signal, and a discarded original remains recoverable.
+With neither objective active, the HUD offers inventory and free exploration. No additional employer is active yet.
+
+The native seasonal test checks the completed route with the original source returned.
+The browser test equips the original orb before the handoff back to the farm and checks the visible objective.

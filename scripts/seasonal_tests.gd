@@ -67,6 +67,9 @@ func run(game:Node) -> void:
 		game.cargo.interact();await frames(8);await walk(game,driver,farm.FARM)
 		farm.interact();get_tree().set_meta("farm_test_phase",3);farm.confirm();return
 	check(not farm.borrowed() and farm.completed() and game.cargo.on_foot and ledger.orb_count()==1,"Return reloads on foot and preserves the single orb reward")
+	var guide:Dictionary=preload("res://scripts/player_guidance.gd").step(game.cargo)
+	check(not guide.navigate and str(guide.text).begins_with("FARM CONTRACT COMPLETE /"),"Completed farm does not route back to the desk")
+	check(not farm.marker.visible,"No extra floating marker after returning the loan")
 	check(not ledger.accept_farm_job(),"Completed unique contract cannot be farmed for more orbs")
 	var store:=preload("res://scripts/career_state.gd").new();store.path="user://seasonal_test.cfg";store.restore(ledger.snapshot());store.save_progress()
 	var loaded:=preload("res://scripts/career_state.gd").new();loaded.path=store.path;loaded.load_progress()

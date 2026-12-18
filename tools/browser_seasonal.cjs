@@ -45,6 +45,9 @@ const fs=require('fs');
    await page.screenshot({path:`docs/turkey-trail-inventory-${width}x${height}.png`});await tap((await state()).inventory.cards[0]);await tap((await state()).inventory.primary);await tap((await state()).inventory.dismiss);
    await cmd('return');await inspect();await page.waitForFunction(()=>window.fedupSeasonal.prompt==='return');await tap((await state()).primary);
    await page.waitForFunction(()=>!window.fedupSeasonal.borrowed&&window.fedupSeasonal.completed&&window.fedupSeasonal.on_foot,null,{timeout:120000});
+   // Card zero equips the original orb. Its story signal takes priority over the optional desk.
+   await page.waitForFunction(()=>window.fedupGuidance?.objective?.text==='FOLLOW THE VIOLET SIGNAL' &&
+     window.fedupGuidance?.action?.text==='JOB SUMMARY',null,{timeout:15000});
    if((await state()).orbs!==2||errors.length)throw Error(errors.join('\n')||'Reward lost on return');results.push({width,height,touch,passed:true});console.log(`PASS SEASONAL ${width}x${height}`);
   }catch(e){for(const p of browser.contexts().flatMap(c=>c.pages())){console.log(await p.evaluate(()=>window.fedupSeasonal));await p.screenshot({path:'.cache/farm-browser-error.png'})}throw e}finally{await browser.close()}
  }

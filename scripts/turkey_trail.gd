@@ -15,12 +15,20 @@ var copy:Label
 var primary:Button
 var cancel:Button
 var marker:Label3D
+var market_sign:Label3D
 var route:=0
 var prompt:=""
 var reloading:=false
 
 func borrowed() -> bool:return ledger.vehicle_loans.has("turkey")
 func completed() -> bool:return ledger.contracts.get(JOB,"")=="completed"
+func returned() -> bool:
+	return completed() and not borrowed()
+
+func exploring() -> bool:
+	# Preserve the original orb's signal and the recoverable dumpster objective.
+	return returned() and ledger.egg!="dumpster" and not ledger.original_equipped()
+
 func eligible() -> bool:return ledger.employment=="terminated" and ledger.contracts.get("market_recovery","")=="completed"
 func points() -> Array:
 	return [Vector3(-46,0,51.5),Vector3(-46,0,85),Vector3(-104,0,85)] if completed() else [Vector3(-46,0,85),Vector3(-46,0,51.5),Vector3(-12,0,51.5)]
@@ -85,7 +93,7 @@ func interact() -> void:
 		"offer":copy.text="Part-time harvest work! Borrow our Gobble Express turkey and take one produce parcel to the Market Harvest Desk. Park, dismount and hand it over. Your bonus: one collectible power orb from our promotional shipment. Paperwork stamp: H-17. DEMO CONTRACT: open year-round.";primary.text="ACCEPT JOB / BORROW TURKEY"
 		"delivery":copy.text="Market Harvest Desk / correct produce parcel. Hand it over to complete this unique assignment and receive one promotional orb. Bring the borrowed turkey within 10 m.";primary.text="HAND OVER HARVEST PARCEL"
 		"return":copy.text="Thanks for bringing our turkey back! Your orb stays in your inventory. The turkey belongs to the farm; this does not grant permanent vehicle ownership.";primary.text="RETURN BORROWED TURKEY"
-		"done":copy.text="Harvest assignment complete. Your bonus was issued once. There are no additional farm assignments in this demo yet. Inspect your orb through the pause menu.";primary.text="CONTINUE EXPLORING"
+		"done":copy.text="Turkey returned. Your harvest bonus was issued once. That was the last available job. Explore town or open Inventory to review your orbs.";primary.text="CONTINUE EXPLORING"
 	cancel.text="NOT NOW";panel.show()
 
 func confirm() -> void:
@@ -144,17 +152,34 @@ func build_world() -> void:
 		m.box(Vector3(x,3,74.3),Vector3(1.8,1.8,.15),Color("262331"));m.box(Vector3(x,3,74.4),Vector3(1.5,1.5,.1),Color("8ec4cf"))
 	m.box(Vector3(-110,2,74.2),Vector3(5,4,.2),Color("f3ebd8"));m.box(Vector3(-110,2,74.4),Vector3(4.5,3.6,.1),Color("48265f"))
 	for side in [-1,1]:m.rod(Vector3(-110,0.3,74.5),Vector3(-110+side*2.1,3.7,74.5),.055,Color("ffd044"))
+	# Inset barn doors, cream trim and contrasting slats inside the existing facade.
+	for side in [-1,1]:
+		for plank in 4:
+			m.box(Vector3(-110+side*(3.1+plank*.74),2.9,74.04),Vector3(.62,5.6,.06),Color("bd5336"))
+		m.box(Vector3(-110+side*1.08,2,74.49),Vector3(.13,3.55,.1),Color("37213f"))
+	m.box(Vector3(-110,4.38,74.2),Vector3(6,.25,.5),Color("272335"))
+	m.box(Vector3(-110,4.55,74.2),Vector3(6,.1,.52),Color("ffc443"))
 	for i in 7:m.box(Vector3(-123+i*3,.7,96.5),Vector3(.12,1.4,.12),Color("b98b55"))
 	m.box(Vector3(-114,.65,96.5),Vector3(18,.12,.12),Color("f3ebd8"));m.box(Vector3(-114,1.1,96.5),Vector3(18,.12,.12),Color("f3ebd8"))
 	for center in [FARM+Vector3(0,0,2),STALL+Vector3(0,0,2)]:
 		m.box(center+Vector3.UP*.6,Vector3(4,1.2,1.3),Color("754d37"))
 		for side in [-1,1]:m.rod(center+Vector3(side*1.9,0,0),center+Vector3(side*1.9,3,0),.07,Color("262331"))
-		for stripe in 8:m.box(center+Vector3(-1.75+stripe*.5,3,0),Vector3(.5,.15,2.3),Color("f78c2f") if stripe%2 else Color("f3ebd8"))
+		# Ink-edged canopy, striped valance and gold counter rail.
+		m.box(center+Vector3(0,2.9,0),Vector3(4.16,.16,2.42),Color("252032"))
+		for stripe in 8:
+			var tone:=Color("f78c2f") if stripe%2 else Color("fff1d0")
+			var x:float=-1.75+stripe*.5
+			m.box(center+Vector3(x,3.04,0),Vector3(.5,.15,2.3),tone)
+			m.box(center+Vector3(x,2.77,-1.17),Vector3(.48,.45,.12),tone)
+		m.box(center+Vector3(0,1.14,0),Vector3(4.1,.18,1.4),Color("252032"))
+		m.box(center+Vector3(0,1.25,0),Vector3(4.08,.08,1.38),Color("ffbf35"))
 		for i in 5:m.ball(center+Vector3(-1.4+i*.7,1.3,0),Vector3(.45,.4,.4),Color("e98932"))
-	m.box(Vector3(-99,.4,94),Vector3(1.1,.8,1),Color("bb8b58"));m.batch()
+	m.box(Vector3(-99,.4,94),Vector3(1.1,.8,1),Color("bb8b58"))
+	m.box(Vector3(-99,.81,94),Vector3(.22,.03,1.02),Color("ffe0a2"))
+	m.box(Vector3(-99,.42,93.49),Vector3(.68,.38,.03),Color("fff1d0"))
+	m.batch()
 	label(Vector3(-110,9.5,74),"TURKEY TRAIL FARM",self)
-	label(FARM+Vector3(0,3.8,2),"HARVEST JOB DESK / INSPECT",self)
-	label(STALL+Vector3(0,3.8,2),"MARKET HARVEST DESK",self)
+	market_sign=label(STALL+Vector3(0,3.8,2),"MARKET HARVEST DESK",self)
 	label(Vector3(-99,1.3,94),"BONUS STOCK / H-17",self)
 	marker=label(FARM+Vector3.UP*3,"FARM JOB / INSPECT",self)
 	# Props keep their footprint; the receiving aisle remains open.
@@ -164,7 +189,9 @@ func build_world() -> void:
 func _process(_delta:float) -> void:
 	if OS.has_feature("web") and "--seasonal-qa" in OS.get_cmdline_user_args():publish_qa()
 	if not game.driving:return
-	marker.visible=eligible();marker.position=target()+Vector3.UP*3;marker.text="FARM / INSPECT" if not borrowed() else ("RETURN FARM VEHICLE" if completed() else "HARVEST DELIVERY")
+	market_sign.visible=not borrowed()
+	marker.visible=eligible() and not returned() and not nearby() and game.cargo.player_position().distance_to(target())>8
+	marker.position=target()+Vector3.UP*3;marker.text="FARM / INSPECT" if not borrowed() else ("RETURN FARM VEHICLE" if completed() else "HARVEST DELIVERY")
 	if borrowed() and not game.cargo.on_foot and route<points().size() and game.van.position.distance_to(points()[route])<6:route+=1
 	if panel.visible:
 		var size:Vector2=game.hud.size;var css:=float(game.get_window().size.y)

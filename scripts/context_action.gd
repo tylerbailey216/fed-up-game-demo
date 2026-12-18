@@ -5,7 +5,7 @@ static func current(game:Node) -> Dictionary:
 	if game.cargo.can_repair_truck() and (not game.career or not game.career.panel.visible) and (not game.seasonal or not game.seasonal.panel.visible):return {"button":"exit","key":"X","text":preload("res://scripts/vehicle_access.gd").label(game),"target":game.van.global_position}
 	if game.seasonal:
 		if game.seasonal.panel.visible or game.career.panel.visible:return {}
-		if game.seasonal.nearby():return {"button":"exit","key":"X","text":"FARM CONTRACT" if not game.seasonal.borrowed() else ("RETURN TURKEY" if game.seasonal.completed() else "HAND OVER PARCEL"),"target":game.seasonal.FARM if not game.seasonal.borrowed() or game.seasonal.completed() else game.seasonal.STALL}
+		if game.seasonal.nearby():return {"button":"exit","key":"X","text":"JOB SUMMARY" if game.seasonal.returned() else "FARM CONTRACT" if not game.seasonal.borrowed() else ("RETURN TURKEY" if game.seasonal.completed() else "HAND OVER PARCEL"),"target":game.seasonal.FARM if not game.seasonal.borrowed() or game.seasonal.completed() else game.seasonal.STALL}
 		if game.seasonal.borrowed():
 			if game.cargo.can_enter_truck() or (preload("res://scripts/vehicle_access.gd").can_exit(game) and game.seasonal.route>=game.seasonal.points().size()):return {"button":"exit","key":"X","text":preload("res://scripts/vehicle_access.gd").label(game),"target":game.van.position}
 			return {}
