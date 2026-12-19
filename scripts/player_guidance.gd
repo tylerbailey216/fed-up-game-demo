@@ -2,6 +2,8 @@ extends RefCounted
 ## One next action shared by HUD, GPS and the edge marker in ordinary Mayhem.
 static func step(cargo:Node) -> Dictionary:
 	if cargo.get("hunt") and cargo.hunt.visible:return cargo.hunt.guidance()
+	if cargo.get("hunt") and cargo.game.van.dock_locked:
+		return {"text":cargo.game.incident.objective() if cargo.game.incident.state!="report" else "SIGNAL LOGGED","target":cargo.player_position(),"label":"VAN SECURED","navigate":false}
 	var result:=raw_step(cargo)
 	# Menu actions have no world destination. Do not send players back to the
 	# dumpster just to open an orb that is already in their inventory.

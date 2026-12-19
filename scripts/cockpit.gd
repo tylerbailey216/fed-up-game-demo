@@ -363,7 +363,8 @@ func objective_presentation() -> Dictionary:
 		var step:Dictionary=preload("res://scripts/player_guidance.gd").step(cargo)
 		info.text=preload("res://scripts/guidance_copy.gd").objective(str(step.text))
 		info.title="YOUR TASK"
-		info.detail=preload("res://scripts/guidance_copy.gd").destination(str(step.label))+" / %d m" % roundi(cargo.player_position().distance_to(step.target))
+		info.detail=preload("res://scripts/guidance_copy.gd").destination(str(step.label))
+		if step.get("navigate",true):info.detail+=" / %d m" % roundi(cargo.player_position().distance_to(step.target))
 		var farm:Node=cargo.game.seasonal
 		if farm and farm.borrowed() and not farm.completed() and farm.route>=farm.points().size() and not cargo.on_foot:info.text="PARK AT THE HARVEST DESK"
 		if farm and farm.exploring():

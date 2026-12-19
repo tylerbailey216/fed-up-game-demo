@@ -49,8 +49,21 @@ func run(scene:Node) -> void:
 	story.advance()
 	for line in story.conversation().size():story.advance()
 	check(story.recalling() and not game.van.dock_locked and not game.cargo.hunt.visible,"recall")
-	game.van.position=story.target+Vector3(0,.1,5)
-	await frames(460)
+	var credit:int=game.fleet.deliveries
+	game.van.position=story.target+Vector3(0,.1,9)
+	await frames(3)
+	check(story.recalling() and not game.van.dock_locked,"outside recall zone")
+	game.van.position=story.target+Vector3(0,.05,6)
+	game.van.speed=15;game.van.planar_velocity=Vector3.FORWARD*15
+	Input.action_press("arcade_gas")
+	await frames(5)
+	var parked:Transform3D=game.van.global_transform
+	check(game.van.dock_locked and game.van.speed==0 and parked.origin.distance_to(story.target)<7,"moving recall auto-stop")
+	game.cargo.interact();game.reset_van()
+	game.van.position.x+=1;game.van.velocity=Vector3.RIGHT*10;game.van.yaw_rate=2
+	await frames(455)
+	Input.action_release("arcade_gas")
+	check(game.van.global_transform.is_equal_approx(parked) and game.van.velocity==Vector3.ZERO and game.van.yaw_rate==0 and not game.cargo.on_foot,"recall holds through activation")
 	check(story.state=="revealed","reveal")
 	await click_button(story.panel.next)
 	check(story.state=="report","clicked Store Orb / Log Signal")
@@ -66,6 +79,7 @@ func run(scene:Node) -> void:
 	Input.action_release("ui_accept")
 	game.start_drive()
 	await frames(50)
+	check(game.van.dock_locked and game.van.global_transform.is_equal_approx(parked) and game.fleet.deliveries==credit,"resume at signal without duplicate credit")
 	check(ledger.egg=="inventory" and ledger.orb_count()==1 and story.tracking_signal(),"intact original orb")
 	check(story.conversation()==story.FOLLOW_UP,"follow-up acknowledges stored orb")
 	for down in [true,false]:
@@ -74,7 +88,7 @@ func run(scene:Node) -> void:
 		confirm.pressed=down
 		game.get_viewport().push_input(confirm,true)
 		await frames(3)
-	check(game.driving and game.van.active and not game.cargo.complete and game.cargo.hunt.visible and game.cargo.recovered==0,"signal report next shift")
+	check(game.driving and game.van.active and not game.van.dock_locked and not game.cargo.complete and game.cargo.hunt.visible and game.cargo.recovered==0,"signal report next shift")
 	await recover()
 	await proceed()
 	for i in 3:

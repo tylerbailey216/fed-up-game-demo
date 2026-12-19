@@ -76,10 +76,15 @@ const fs=require('fs');
     }
     await hit('skip');
     await page.waitForFunction(()=>window.recoveryState.story==='recall');
+    await page.keyboard.down('Space');
     await move('recall');
+    await page.waitForFunction(()=>window.recoveryState.locked);
+    const signal=await state();
     await page.waitForFunction(()=>window.recoveryState.story==='revealed');
+    if(!signal.locked || JSON.stringify(signal.pos)!==JSON.stringify((await state()).pos))throw Error('Recall drift');
+    await page.keyboard.up('Space');
     await hit('next');
-    await page.waitForFunction(()=>window.recoveryState.story==='report');
+    await page.waitForFunction(()=>window.recoveryState.story==='report' && window.recoveryState.locked);
     await page.keyboard.down('Space');
     await page.waitForFunction(()=>!!window.recoveryState.replay);
     await shot(mobile?'signal-phone':'signal-desktop');
@@ -93,7 +98,7 @@ const fs=require('fs');
     await page.waitForFunction(()=>window.fedupRuntime.driving);
     await wait(1000);
     await hit('replay');
-    await page.waitForFunction(()=>window.recoveryState.story==='delivery' && !window.recoveryState.done && window.recoveryState.count===0);
+    await page.waitForFunction(()=>window.recoveryState.story==='delivery' && !window.recoveryState.locked && !window.recoveryState.done && window.recoveryState.count===0);
     console.log('SIGNAL LOGGED MENU AND NEXT SHIFT PASS',mobile?'touch':'mouse');
   }
   const desktop=await browser.newPage({viewport:{width:1280,height:720}});

@@ -5,7 +5,7 @@ The [baseline inventory](V3_NARRATIVE_INVENTORY.csv) indexes candidate dialogue,
 | Chapter | Entry and objective | Result |
 | --- | --- | --- |
 | The Missing Manifest | Start in the assigned van. Search the marked areas and dock with eight. | The scanner sees an extra signal. Dispatch opens from the report. |
-| The Unregistered Shipment | Answer or fast-forward. Stop near Public Lane and Cross Town. | The sealed orb rises and pulses. Log the signal and store the orb. Later recalls acknowledge the existing orb. |
+| The Unregistered Shipment | Answer or fast-forward. Drive into the H-17 marker at Public Lane and Cross Town. The grounded van locks within seven metres, holds through the reveal and report, and releases on Next Shift. This stop gives no second fleet credit. | The sealed orb rises and pulses. Log the signal and store the orb. Later recalls acknowledge the existing orb. |
 | The Dispatch Problem | Ignore before answering. Search Construction Cleanup, Rush Hour Recovery and Last Call in sequence across three ignores. | More roadwork sites and traffic change the search. The third successful assignment triggers employment review regardless of medals. |
 | The Dumpster Discovery | Return the uniform on foot. Investigate H-17 if the original orb is missing. | Take it or leave it. An existing orb remains yours. Market Shop pays $25 once for its separate walk-back job. |
 | The Signal and Seasonal Work | Equip the original orb after Market Shop to investigate the transmitter. Return it or keep it. Turkey Trail is available after the shop job. | A temporary turkey loan supports one harvest recovery. Dock to earn a separate orb once and return the turkey. Shared paperwork and a three-note signal leave the supplier unidentified. |

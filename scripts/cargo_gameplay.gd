@@ -353,7 +353,11 @@ func delivery_ready() -> bool:
 
 func _physics_process(delta:float) -> void:
 	if not game.driving:return
-	if hunt and game.van.dock_locked:hunt.tick(delta);return
+	if hunt and game.van.dock_locked:
+		if hunt.visible:hunt.tick(delta)
+		else:hunt.lock_vehicle()
+		return
+	if hunt and game.incident and game.incident.recalling() and game.incident.try_secure_recall():return
 	if game.career and game.career.active() and not (hunt and hunt.visible):
 		if on_foot and actor.is_on_floor():safe_foot_position=actor.position
 		safety.update(delta);return

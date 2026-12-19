@@ -139,7 +139,7 @@ func capture_frame() -> void:
 		elif command=="box" and not parcels.is_empty():van.position=sites[parcels.keys()[0]]-Vector3.UP*.7
 		van.speed=0;van.planar_velocity=Vector3.ZERO;van.velocity=Vector3.ZERO
 		previous=van.position
-	var state:={"count":cargo.recovered,"secured":cargo.ledger.aboard(),"loose":cargo.ledger.unsecured_count(),"medal":receipt.get("medal",""),"story":game.incident.state if game.incident else "","done":cargo.complete,"cuts":game.highway.cutaway_count,"bearing":game.fixed_camera.bearing,"hold":hold,"flash":flash,"pos":[game.van.position.x,game.van.position.z]}
+	var state:={"locked":game.van.dock_locked,"count":cargo.recovered,"secured":cargo.ledger.aboard(),"loose":cargo.ledger.unsecured_count(),"medal":receipt.get("medal",""),"story":game.incident.state if game.incident else "","done":cargo.complete,"cuts":game.highway.cutaway_count,"bearing":game.fixed_camera.bearing,"hold":hold,"flash":flash,"pos":[game.van.position.x,game.van.position.z]}
 	if game.incident:
 		for key in ["next","skip","replay","menu"]:
 			var button:Button={"next":game.incident.panel.next,"skip":game.incident.panel.skip_button,"replay":game.report.replay,"menu":game.report.garage}[key]
@@ -178,10 +178,14 @@ func tick(delta:float) -> void:
 		# Capture immediately, before the next throttle, steering or traffic tick.
 		# Only the stationary hold can submit the receipt.
 		phase=Phase.DOCKING
-		pose=van.global_transform
-		van.dock_locked=true
-		game.touch_controls.release_inputs()
-		lock_vehicle()
+		secure_here()
+
+# Capture the actual arrival pose at either stop. Only the depot submits cargo.
+func secure_here() -> void:
+	pose=game.van.global_transform
+	game.van.dock_locked=true
+	game.touch_controls.release_inputs()
+	lock_vehicle()
 
 func advance_dock(delta:float) -> void:
 	hold+=delta

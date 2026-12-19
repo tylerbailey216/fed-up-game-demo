@@ -28,11 +28,11 @@ const LINES=[
 	["DRIVER","What did we lose this time?"],
 	["DISPATCH","Something that powers itself. Our cargo system just asked me to plug it into the building."],
 	["DRIVER","Please tell me you clicked Cancel."],
-	["DISPATCH","Twice. Stop by the signal at Public Lane and Cross Town. If anything lights up, stand back."]]
+	["DISPATCH","Twice. Drive into the gold marker at Public Lane and Cross Town. The van will lock in place. Stand back."]]
 const FOLLOW_UP=[
 	["DISPATCH","All eight accounted for. Your power orb just called the scanner."],
 	["DRIVER","Did it get through faster than I do?"],
-	["DISPATCH","It sent coordinates. Trace the answering signal at Public Lane and Cross Town. Keep the orb with you."]]
+	["DISPATCH","It sent coordinates. Drive into the gold marker at Public Lane and Cross Town. The van will stop automatically."]]
 
 func tracking_signal() -> bool:
 	return game.cargo.hunt!=null and game.career!=null and game.career.ledger.egg=="inventory"
@@ -71,7 +71,7 @@ func _process(delta:float) -> void:
 	if state=="delivery" and game.cargo.complete and not game.cargo.hunt:
 		completion_age+=delta
 		if completion_age>=1.4:begin_call()
-	elif state=="recall":
+	elif state=="recall" and not game.cargo.hunt:
 		if not game.cargo.on_foot and not game.van.wrecked and not game.flight.enabled and not game.flight.landing and game.van.position.distance_to(target)<7 and absf(game.van.speed)<1:
 			begin_activation()
 	elif state=="hatching":
@@ -125,11 +125,22 @@ func ignore_call() -> void:
 
 func begin_recall() -> void:
 	if state!="call":return
-	if game.cargo.hunt:game.cargo.hunt.suspend()
+	if game.cargo.hunt:
+		game.cargo.hunt.suspend()
+		marker.text="DISPATCH / H-17 SIGNAL\nAUTO-STOP"
 	state="recall";report_dismissed=true;parcel.show();parcel.set_stage(0);marker.show()
 	game.cargo.checkpoint.hide()
 	game.van.delivery_complete=false;game.van.parking_brake=false;game.van.engine_on=true;lock_driver(false)
-	game.van.notify_driver("RECALL / PUBLIC LANE AT CROSS TOWN / FOLLOW GOLD MARKER")
+	game.van.notify_driver("PUBLIC LANE / DRIVE INTO GOLD MARKER TO AUTO-STOP")
+
+func try_secure_recall() -> bool:
+	var van:Node=game.van
+	if game.paused or game.options.visible or game.cargo.on_foot or van.wrecked or van.overturned:return false
+	if game.flight.enabled or game.flight.landing or van.stunts.active or not van.is_on_floor():return false
+	if van.position.distance_to(target)>=7.0:return false
+	game.cargo.hunt.secure_here()
+	begin_activation()
+	return true
 
 func build_reveal_driver() -> void:
 	# Existing registered artwork, fixed scale and floor pivot; no generated replacement.
@@ -169,10 +180,10 @@ func objective() -> String:
 	if state=="assignment" and dispatch:return "PLAN %d / PEOPLE %d/5 / CARS %d/5 / ENERGY %d%% (%d%% MIN) / " % [dispatch.ignores,dispatch.pedestrians,dispatch.vehicles,roundi(100-maxf(dispatch.peak_damage,game.cargo.peak_damage)),dispatch.minimum_energy()]+game.cargo.arcade_run.guidance()
 	if state=="disciplinary":return "MANDATORY DISPATCH REVIEW / NO FURTHER IGNORES"
 	if state=="assignment_failed":return "PERFORMANCE REVIEW / RETRY THIS ASSIGNMENT"
-	if state=="recall":return "RECALL / PUBLIC LANE / %d m / STOP AT GOLD MARKER" % roundi(game.cargo.player_position().distance_to(target))
+	if state=="recall":return "RECALL / PUBLIC LANE / %d m / ENTER GOLD MARKER" % roundi(game.cargo.player_position().distance_to(target))
 	if state=="call":return "URGENT DISPATCH CALL / UNREGISTERED POWER ORB"
 	if state=="hatching":return "POWER ORB / ENERGY SURGE"
-	if state=="revealed":return "ORB LOCATION MARKED / REPORT TO DISPATCH"
+	if state=="revealed":return "SIGNAL FOUND / LOG WITH DISPATCH"
 	return ""
 
 func recalling() -> bool:
