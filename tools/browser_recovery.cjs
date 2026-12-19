@@ -61,7 +61,8 @@ const fs=require('fs');
   console.log('DOCK HOLD AND DISPATCH PASS',held.medal);
   // The second report follows the orb reveal. Exercise actual DOM input
   // through Godot's GUI instead of emitting the signals directly.
-  for(const mobile of [true,false]){
+  for(const chapter of [1,2,3]){
+    const mobile=chapter!==2;
     const size=mobile?{width:390,height:844}:{width:1280,height:720};
     await page.setViewportSize(size);await wait(900);
     const hit=async key=>{
@@ -70,7 +71,7 @@ const fs=require('fs');
       const [x,y]=(await state())[key];
       await (mobile?page.touchscreen.tap(x*size.width,y*size.height):page.mouse.click(x*size.width,y*size.height));
     };
-    if(!mobile){
+    if(chapter>1){
       for(let i=1;i<=8;i++){await move('box');await page.waitForFunction(n=>window.recoveryState.count===n,i)}
       await move('dock');await hit('replay');
     }
@@ -87,6 +88,22 @@ const fs=require('fs');
     await page.waitForFunction(()=>window.recoveryState.story==='report' && window.recoveryState.locked);
     await page.keyboard.down('Space');
     await page.waitForFunction(()=>!!window.recoveryState.replay);
+    const logged=await state();
+    if(logged.logs!==chapter||logged.orbs!==1)throw Error('Incorrect H-17 evidence or orb count');
+    if(chapter===3){
+      await page.keyboard.up('Space');
+      await shot('evidence');
+      await hit('replay');
+      await page.waitForFunction(()=>window.recoveryState.story==='disciplinary');
+      for(let i=0;i<4;i++){
+        await page.waitForFunction(n=>window.recoveryState.line===n,i);
+        await wait(550);await shot('review-'+i);await hit('next');
+      }
+      await page.waitForFunction(()=>window.recoveryState.story==='career_walk' && window.fedupRuntime.on_foot);
+      await wait(600);await shot('independent');
+      console.log('H-17 REVIEW AND ON-FOOT CAREER PASS');
+      break;
+    }
     await shot(mobile?'signal-phone':'signal-desktop');
     await hit('menu');
     await page.waitForFunction(()=>window.fedupRuntime.menu);

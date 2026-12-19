@@ -384,13 +384,14 @@ func objective_presentation() -> Dictionary:
 		info.title="URGENT / FEDUP DISPATCH";info.urgent=true
 		if story.state=="call":
 			info.text="ANSWER DISPATCH"
-			if story.answered:info.text="ACCEPT THE RECALL" if story.line==story.LINES.size()-1 else "CONTINUE THE CALL"
+			if story.answered:info.text="ACCEPT THE RECALL" if story.line==story.conversation().size()-1 else "CONTINUE THE CALL"
 		elif story.state=="disciplinary":info.text="REVIEW YOUR EMPLOYMENT"
 		else:info.text="RETRY THE ASSIGNMENT"
 		info.detail="CHOOSE BELOW"
 	elif story and story.state=="recall":
 		info.title="DISPATCH / RECALL";info.urgent=true
-		info.text="RETURN TO THE RECALL POINT"
+		info.text="DRIVE TO THE GOLD MARKER"
+		if cargo.hunt:info.title="H-17 / "+story.SIGNAL_ROADS[mini(story.investigation(),2)]
 	elif zen_mode():info.title="ZEN DRIVE / AT YOUR PACE"
 	return info
 

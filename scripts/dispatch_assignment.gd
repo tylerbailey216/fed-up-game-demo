@@ -43,8 +43,16 @@ func initialize() -> void:
 	original_points=story.game.highway.route_points.duplicate();original_bay=story.game.cargo.checkpoint_position
 	load_progress();initialized=true
 	if story.game.cargo.hunt and story.game.career.active():return
-	if active:start_attempt(true)
+	if story.game.cargo.hunt and story.audit_due():
+		story.game.cargo.hunt.suspend()
+		story.game.cargo.checkpoint.hide()
+		story.game.cargo.complete=true
+		story.begin_audit()
+	elif active:start_attempt(true)
 	elif review_pending:resume_review()
+	elif story.game.cargo.hunt and story.game.career.ledger.h17_logs>0:
+		story.game.cargo.hunt.reset()
+	if story.game.cargo.hunt:story.game.update_case_briefing()
 
 func resume_review() -> void:
 	var cargo:Node=story.game.cargo
@@ -74,7 +82,9 @@ func minimum_energy() -> int:
 func call_message() -> String:
 	if story.game.cargo.hunt:
 		var reply:="Eight boxes back. Nine scans. That extra H-17 signal is still out there. Answer for the recall."
-		if story.game.career.ledger.egg=="inventory":reply="All eight back. Your orb just pinged our scanner again. Answer to trace the signal."
+		match story.game.career.ledger.h17_logs:
+			1:reply="H-17 / 2 of 3. Two scans on one barcode. Answer to check the Tower Row reader."
+			2:reply="H-17 / 3 of 3. Your ID is on the freight forms. Answer to trace the signature. Management wants a review."
 		var consequences:Array=["Ignore for Construction Cleanup near the ramps.","Ignore again for Rush Hour Recovery in heavier traffic.","Employment at risk! Ignore for a final city sweep and mandatory review."]
 		return reply+" "+consequences[mini(ignores,2)]
 	if ignores==2:return "Two calls ignored. Employment at risk. Ignore again for the FINAL assignment: 80% energy, then a mandatory disciplinary call."

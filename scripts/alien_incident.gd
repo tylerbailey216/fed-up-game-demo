@@ -30,18 +30,49 @@ const LINES=[
 	["DRIVER","Please tell me you clicked Cancel."],
 	["DISPATCH","Twice. Drive into the gold marker at Public Lane and Cross Town. The van will lock in place. Stand back."]]
 const FOLLOW_UP=[
-	["DISPATCH","All eight accounted for. Your power orb just called the scanner."],
-	["DRIVER","Did it get through faster than I do?"],
-	["DISPATCH","It sent coordinates. Drive into the gold marker at Public Lane and Cross Town. The van will stop automatically."]]
+	["DISPATCH","Eight boxes. Two labels with the same H-17 barcode. One scanned on Tower Row while the other was in your van."],
+	["DRIVER","Do I get mileage for being in two places at once?"],
+	["DISPATCH","Check the reader where Public Lane meets Tower Row. Drive into the gold marker. Save the original scan."]]
+const SIGNATURE=[
+	["DISPATCH","The second copy lists you as the person who authorized every H-17 shipment."],
+	["DRIVER","I can't even authorize a new pen."],
+	["DISPATCH","The original is on the Depot Street reader at Cross Town. Drive into the gold marker and log the timestamp before they erase it."]]
+const AUDIT=[
+	["SUPERVISOR","We reviewed your scans. Every parcel accounted for. Every request followed. Excellent work."],
+	["DRIVER","Then why is my badge on a shipment from before I worked here?"],
+	["SUPERVISOR","You copied a restricted manifest. You're dismissed. The form says you authorized that, too."],
+	["DISPATCH","Keep the carbon copy. Return the uniform at the marked dumpster, then ask at the Corner Market. I'll see what I can find on H-17."]]
+const SIGNAL_SITES:=[Vector3(0,.05,0),Vector3(0,.05,-51.5),Vector3(-46,.05,0)]
+const SIGNAL_ROADS:=["PUBLIC LANE","TOWER ROW","DEPOT STREET"]
+var save_failed:=false
+
+func investigation() -> int:
+	if not game.cargo.hunt or not game.career:return 0
+	return game.career.ledger.h17_logs
+
+func audit_due() -> bool:
+	return investigation()==3 and not game.career.active()
+
+func begin_audit() -> void:
+	state="disciplinary";line=0;report_dismissed=true
+	game.van.delivery_complete=true
+	lock_driver(true)
+
+func review_length() -> int:
+	return AUDIT.size() if audit_due() else DISCIPLINARY_LINES.size()
 
 func tracking_signal() -> bool:
-	return game.cargo.hunt!=null and game.career!=null and game.career.ledger.egg=="inventory"
+	return investigation()>0
 
 func conversation() -> Array:
+	if investigation()==2:return SIGNATURE
 	return FOLLOW_UP if tracking_signal() else LINES
 
 func activation_message() -> String:
-	if tracking_signal():return "Your orb answered the signal. Same pulse, same H-17 stamp. Someone is using our cargo network to call it home."
+	if save_failed:return "Could not save the evidence. Check storage and try again. Your report is still open."
+	match investigation():
+		1:return "One barcode, two destinations. The second copy lists Turkey Trail as a bonus shipment. Someone removed the supplier's name. Save both scans."
+		2:return "The original predates your first shift by six months. It carries your employee number. Filing the proof will open a mandatory employment review."
 	return "An extraterrestrial power source. FedUp shipped it as office supplies. Store the intact orb and log the signal with Dispatch."
 
 func _ready() -> void:
@@ -96,7 +127,7 @@ func begin_call() -> void:
 func advance() -> void:
 	if state=="disciplinary":
 		line+=1
-		if line>=DISCIPLINARY_LINES.size():finish_review()
+		if line>=review_length():finish_review()
 		return
 	if state=="assignment_failed" and dispatch:dispatch.start_attempt(false);return
 	if state=="call":
@@ -104,17 +135,23 @@ func advance() -> void:
 		line+=1
 		if line>=conversation().size():begin_recall()
 	elif state=="revealed":
-		if game.career and game.career.ledger.egg=="dumpster":
+		if game.cargo.hunt and game.career:
+			save_failed=not game.career.ledger.log_signal()
+			if save_failed:return
+		elif game.career and game.career.ledger.egg=="dumpster":
 			game.career.ledger.egg="inventory";game.career.ledger.sync_orbs();game.career.ledger.save_progress()
 		state="report";report_dismissed=false;parcel.hide();reveal_driver.hide();marker.hide();game.cargo.checkpoint.show();lock_driver(game.recovery_mode);game.van.delivery_complete=true
 
 func skip() -> void:
 	if state=="call":begin_recall()
-	elif state=="disciplinary":line=DISCIPLINARY_LINES.size()-1
+	elif state=="disciplinary" and not audit_due():line=review_length()-1
 
 func finish_review() -> void:
 	if game.career:
-		game.career.terminate()
+		var reason:="h17_audit" if audit_due() else "ignored_calls"
+		if not game.career.terminate(reason):
+			save_failed=true;line=review_length()-1;return
+		save_failed=false
 		if game.cargo.hunt and dispatch:
 			dispatch.review_pending=false;dispatch.save_progress()
 		return
@@ -127,11 +164,13 @@ func begin_recall() -> void:
 	if state!="call":return
 	if game.cargo.hunt:
 		game.cargo.hunt.suspend()
+		target=SIGNAL_SITES[investigation()]
+		parcel.position=target;marker.position=target+Vector3.UP*4
 		marker.text="DISPATCH / H-17 SIGNAL\nAUTO-STOP"
 	state="recall";report_dismissed=true;parcel.show();parcel.set_stage(0);marker.show()
 	game.cargo.checkpoint.hide()
 	game.van.delivery_complete=false;game.van.parking_brake=false;game.van.engine_on=true;lock_driver(false)
-	game.van.notify_driver("PUBLIC LANE / DRIVE INTO GOLD MARKER TO AUTO-STOP")
+	game.van.notify_driver(SIGNAL_ROADS[investigation()]+" / DRIVE INTO GOLD MARKER TO AUTO-STOP")
 
 func try_secure_recall() -> bool:
 	var van:Node=game.van
@@ -162,6 +201,14 @@ func begin_activation() -> void:
 	reveal_driver.global_position=parked_position+side+Vector3.UP*.05;reveal_driver.show()
 
 func reveal_caption() -> String:
+	if investigation()==2:
+		if clock<2.5:return "The reader flashes your employee number. The signature field fills itself in."
+		if clock<5:return "Three notes. Violet light exposes a date underneath the ink."
+		return "Six months before you were hired. The printer spits out a carbon copy."
+	if investigation()==1:
+		if clock<2.5:return "The reader plays three notes. Two tracking histories appear under the same barcode."
+		if clock<5:return "One copy ends at FedUp. The other lists a farm employee bonus."
+		return "A violet pulse reveals the same H-17 stamp on both copies."
 	if clock<1.3:return "Your orb hums near the H-17 carton. The scanner lights up in reply." if tracking_signal() else "FedUp tape. No address. A violet glow slips through the seams of the H-17 carton."
 	if clock<3.0:return "A pulse lifts your orb over the carton." if tracking_signal() else "The flaps spring open. A black power orb floats above the packing slips."
 	if clock<4.8:return "Violet hexagons flare across the intact surface. Every radio on the block plays the same three notes."
@@ -169,6 +216,7 @@ func reveal_caption() -> String:
 
 func reset() -> void:
 	if dispatch:dispatch.restore_world()
+	save_failed=false
 	state="delivery";line=0;answered=false;clock=0;completion_age=0;report_dismissed=false;recalled_job=""
 	parcel.hide();parcel.set_stage(0);reveal_driver.hide();marker.hide();panel.hide();lock_driver(false)
 	game.cargo.checkpoint.show()
@@ -178,9 +226,9 @@ func objective() -> String:
 	if state=="containment":return "CLICK / TAP TOSS GEM / HIT GOLD GEM 3 TIMES"
 	if state=="assignment" and game.cargo.hunt:return game.cargo.hunt.guidance().text
 	if state=="assignment" and dispatch:return "PLAN %d / PEOPLE %d/5 / CARS %d/5 / ENERGY %d%% (%d%% MIN) / " % [dispatch.ignores,dispatch.pedestrians,dispatch.vehicles,roundi(100-maxf(dispatch.peak_damage,game.cargo.peak_damage)),dispatch.minimum_energy()]+game.cargo.arcade_run.guidance()
-	if state=="disciplinary":return "MANDATORY DISPATCH REVIEW / NO FURTHER IGNORES"
+	if state=="disciplinary":return "H-17 / EMPLOYMENT REVIEW" if audit_due() else "MANDATORY DISPATCH REVIEW / NO FURTHER IGNORES"
 	if state=="assignment_failed":return "PERFORMANCE REVIEW / RETRY THIS ASSIGNMENT"
-	if state=="recall":return "RECALL / PUBLIC LANE / %d m / ENTER GOLD MARKER" % roundi(game.cargo.player_position().distance_to(target))
+	if state=="recall":return "RECALL / %s / %d m / ENTER GOLD MARKER" % [SIGNAL_ROADS[mini(investigation(),2)],roundi(game.cargo.player_position().distance_to(target))]
 	if state=="call":return "URGENT DISPATCH CALL / UNREGISTERED POWER ORB"
 	if state=="hatching":return "POWER ORB / ENERGY SURGE"
 	if state=="revealed":return "SIGNAL FOUND / LOG WITH DISPATCH"

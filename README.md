@@ -1,5 +1,7 @@
 # FedUp Driver — Cleveland browser demo
 
+[Campaign V4](docs/CAMPAIGN_V4.md) advances Misplaced Manifest through either three logged H-17 leads or three ignored calls and their recovery assignments. Both lead to dismissal and independent work. Keep the counters separate, preserve the original orb and retain the H-17 supplier mystery. This supersedes the repeating cooperative recall in V3.
+
 Misplaced Manifest is the Delivery Mayhem career. [Collision, Progression & Narrative V3](docs/MANIFEST_V3.md) supersedes earlier contact gates, damage values and ordered-route objectives for this campaign. Keep dispatch, employment, the story arc, inventory, progression and every current and future seasonal job in this one campaign. Never split them into separate menu modes. Recover eight packages and auto-dock to reach Dispatch. Turkey Trail uses a one-parcel harvest manifest and its own permanent orb receipt. Preserve existing saves, employer loans, Zen and historical test fixtures. See [career notes](docs/LOST_PACKAGE_RECOVERY.md). This supersedes earlier release and preview defaults. The portable mirror on this PC is F:, handled through the local release wrapper.
 
 Delivery Mayhem begins with your assigned FedUp van. The unauthorized parcel incident reveals an intact black, glowing power source; it does not hatch. Discover, equip, store or return orbs as the story continues. [Power orb implementation](docs/POWER_ORB_UPDATE.md).
@@ -22,7 +24,7 @@ Choose **START RECOVERY** in Mayhem, or **Start Zen Drive** for exploration. In 
 
 [Phase 2 visual audit](docs/VISUAL_AUDIT_PHASE_2.md) records the architectural finish, sidewalk seams, crown contours and shared HUD typography, with before/after captures and remaining artist-authored work.
 
-Search the gold areas in any order. Drive near eight lost cartons, then enter the gold bay to auto-dock. Release the accelerator and select **Dispatch**. Answer to investigate the H-17 signal, or ignore the call for another search. Three ignored calls and three completed recovery jobs lead to employment review. Every full manifest earns a medal, even after repairs. No countdown applies.
+Search the gold areas in any order. Drive near eight lost cartons, then enter the gold bay to auto-dock. Release the accelerator and select **Dispatch**. Answer or fast-forward and finish the marked investigation to log a lead. The third lead opens the H-17 review. Alternatively, ignore three calls and finish their searches to face a disciplinary review. Every full manifest earns a medal, even after repairs. No countdown applies.
 
 After termination, continue on foot, return the uniform at the gold dumpster marker using X / INSPECT, and choose whether to take or leave the power orb if you have not already recovered it. The nearby illustrated **Corner Market parcel desk** offers one independent recovery job. Accept, walk over its marked parcel, then return to the desk and hand it over for $25 once. Job and reward states persist locally. The next-action marker follows the job rather than continuing to point at the dumpster. See [career continuation](docs/CIVILIAN_OPPORTUNITY.md). Heavy Freight opportunity-based qualification remains an isolated preview; public fleet unlocks still use delivery counts.
 

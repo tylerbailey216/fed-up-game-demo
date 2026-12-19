@@ -58,6 +58,8 @@ var sleigh_snow:MultiMeshInstance3D
 var automated_run:=false
 var recovery_mode:=false
 var assignment_active:=false
+var case_progress:=0
+var case_briefing:Label
 var has_started:=false
 var incident:Node3D
 var package_launch:Node3D
@@ -148,6 +150,7 @@ func _ready() -> void:
 		if get_tree().has_meta("seasonal_snapshot"):assignment.restore(get_tree().get_meta("seasonal_snapshot"))
 		else:assignment.load_progress()
 		assignment_active=assignment.employment=="terminated"
+		if not assignment_active:case_progress=assignment.h17_logs
 		vehicle_id="turkey" if assignment.vehicle_loans.has("turkey") else "truck"
 	if progression_prototype and arcade and not fleet.active_contract.is_empty():package_prototype=true;fleet.selected="truck";vehicle_id="truck"
 	zen=not arcade and not legacy_test and (str(get_tree().get_meta("game_mode",""))=="zen" or not validation_run or "--zen" in args or "--zen-test" in args or "--zen-switch-test" in args or "--location-switch-test" in args)
@@ -725,8 +728,10 @@ func build_ui() -> void:
 	start_button = button("Start Zen Drive" if zen else "Start Route",request_start,choices)
 	if seasonal_enabled:start_button.text="START ASSIGNED VAN ROUTE"
 	if recovery_mode:
-		start_button.text="CONTINUE STORY" if assignment_active else "START RECOVERY"
-		choices.add_child(text_label("Follow your current story objective.\nMarket Shop and Turkey Trail share this career.\nOpen Inventory to manage power orbs." if assignment_active else "Dispatch lost eight boxes across town.\nSearch gold areas, then dock at the gold bay.\nDrive close to collect. Drag to rotate.",24))
+		start_button.text="CONTINUE STORY" if assignment_active or case_progress>0 else "START RECOVERY"
+		case_briefing=text_label("",24)
+		choices.add_child(case_briefing)
+		update_case_briefing()
 	elif arcade:choices.add_child(text_label("Stop at addresses. Exit, take & aim, then throw.\nLand both in orange targets. Finish at gold depot."+("\nDrag scene to look around. G / hold VIEW: reset." if highway.get("manual_arcade")==true else ""),24))
 	garage_button=button("Vehicle garage",open_garage,choices)
 	if recovery_mode:garage_button.hide()
@@ -1133,7 +1138,24 @@ func _process(_delta:float) -> void:
 		flight_button.text="LANDING" if flight.landing else (("LAND" if flight.enabled else "FLY")+("" if dashboard.touch_input() else " [V]"))
 		flight_button.position=Vector2(hud.size.x-flight_button.size.x-16,hud.size.y*.42)
 
+func update_case_briefing() -> void:
+	if not case_briefing:return
+	if career:
+		assignment_active=career.active()
+		case_progress=career.ledger.h17_logs
+	var briefings:=[
+		"Dispatch lost eight boxes across town.\nSearch gold areas, then dock at the gold bay.\nDrive close to collect. Drag to rotate.",
+		"H-17 / 1 of 3 signals logged.\nRecover eight boxes and check the barcodes.\nAnswer Dispatch to trace the duplicate.",
+		"H-17 / 2 of 3 signals logged.\nRecover eight boxes carrying your ID.\nAnswer Dispatch to trace the signature.",
+		"H-17 / Evidence filed.\nYour employment review is waiting."]
+	var briefing:String=briefings[case_progress]
+	if assignment_active:briefing="Follow your current story objective.\nMarket Shop and Turkey Trail share this career.\nOpen Inventory to manage power orbs."
+	if incident and incident.dispatch and incident.dispatch.active:
+		briefing=cargo.hunt.title()+" / Dispatch assignment.\nFind eight boxes and dock.\nYour saved investigation will wait."
+	case_briefing.text=briefing
+
 func return_to_menu() -> void:
+	update_case_briefing()
 	if progression_prototype:
 		fleet.end_trial()
 		if get_tree().has_meta("freight_trial"):get_tree().remove_meta("freight_trial")

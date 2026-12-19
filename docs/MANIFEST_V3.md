@@ -1,5 +1,7 @@
 # Misplaced Manifest | Collision, Progression & Narrative V3
 
+[Campaign V4](CAMPAIGN_V4.md) advances Misplaced Manifest through either three logged H-17 leads or three ignored calls and their recovery assignments. Both lead to dismissal and independent work. Keep the counters separate, preserve the original orb and retain the H-17 supplier mystery. This supersedes the repeating cooperative recall in V3.
+
 The [baseline inventory](V3_NARRATIVE_INVENTORY.csv) indexes candidate dialogue, UI labels, objective fragments and transitions by file, function and line at 4cf1022. It includes historical mode strings and internal tokens for comparison. Static extraction can include non-visible labels and cannot reproduce every assembled runtime sentence. The table below traces the normal campaign.
 
 | Chapter | Entry and objective | Result |

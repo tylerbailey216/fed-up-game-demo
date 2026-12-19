@@ -116,8 +116,10 @@ func build_panel() -> void:
 
 	inventory_ui.build(self,column)
 
-func terminate() -> void:
-	ledger.terminate();begin_on_foot()
+func terminate(reason:="ignored_calls") -> bool:
+	if not ledger.terminate(reason):return false
+	begin_on_foot()
+	return true
 
 func begin_on_foot() -> void:
 	if game.cargo.hunt:
@@ -202,10 +204,14 @@ func refresh_panel() -> void:
 		var state:String=ledger.contracts.get("market_recovery","")
 		heading.text="MARKET SHOP / INDEPENDENT WORK"
 		message.text="FedUp lost our parcel down the street. Find the gold box on foot and bring it back for $25. You can keep the stories about your last boss." if state.is_empty() else ("Walk over the marked parcel, then return here. The shop parcel is separate from FedUp cargo." if state=="accepted" else ("That's our parcel! Hand it over to receive your $25 payment." if state=="carrying" else "Thanks! Turkey Trail needs a finder too. Their bonus crates keep humming. Balance $%d." % ledger.money))
+		if state.is_empty() and ledger.dismissal=="h17_audit":
+			message.text="That H-17 stamp on your slip? Same as the farm's bonus crates. Find our missing gold parcel on foot and bring it here for $25. I'll point you toward Turkey Trail."
 		primary.text="ACCEPT JOB / $25" if state.is_empty() else ("HAND OVER PARCEL / COLLECT $25" if state=="carrying" else "CONTINUE EXPLORING")
 		secondary.text="NOT NOW";secondary.visible=state.is_empty();return
 	heading.text="OUT OF UNIFORM / ANOTHER BEGINNING"
 	message.text=("Return your uniform here. Your orb is humming in time with the scanner under the cardboard." if ledger.egg=="inventory" else "Leave your uniform here. Under the cardboard, something stamped H-17 is glowing through two layers of company policy.") if prompt=="uniform" else ("A black orb floats out of an H-17 carton. Violet hexagons pulse across it. The label says POWER SOURCE. The disposal slip says PAPER ONLY." if prompt=="egg" else "Your uniform is here. The H-17 paperwork gives a weight, a tracking number and absolutely no supplier.")
+	if prompt=="uniform" and ledger.dismissal=="h17_audit":
+		message.text="Your employee number is still on the H-17 carbon copy. Pocket the slip and leave the uniform. The Corner Market needs a finder."
 	primary.text="RETURN UNIFORM" if prompt=="uniform" else ("TAKE THE ORB" if prompt=="egg" else ("OPEN ORB INVENTORY" if ledger.egg=="inventory" else "CONTINUE ON FOOT"))
 	secondary.text="NOT YET" if prompt=="uniform" else "LEAVE ORB / KEEP EXPLORING";secondary.visible=prompt!="stored"
 

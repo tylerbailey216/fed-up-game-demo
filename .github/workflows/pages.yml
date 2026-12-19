@@ -39,6 +39,8 @@ jobs:
           Godot_v4.5.1-stable_linux.x86_64 --headless --fixed-fps 60 --quit-after 18000 -- --seasonal-test --winding
           Godot_v4.5.1-stable_linux.x86_64 --headless --fixed-fps 60 --quit-after 18000 -- --recovery-test
           Godot_v4.5.1-stable_linux.x86_64 --headless --fixed-fps 60 --quit-after 18000 -- --manifest-career-test
+          Godot_v4.5.1-stable_linux.x86_64 --headless --fixed-fps 60 --quit-after 18000 -- --manifest-career-test --cooperate
+          Godot_v4.5.1-stable_linux.x86_64 --headless --fixed-fps 60 --quit-after 18000 -- --manifest-career-test --defiant
           Godot_v4.5.1-stable_linux.x86_64 --headless --fixed-fps 60 --quit-after 2000 -- --boss-test
           Godot_v4.5.1-stable_linux.x86_64 --headless --fixed-fps 60 --quit-after 26000 -- --winding-test
           Godot_v4.5.1-stable_linux.x86_64 --headless --fixed-fps 60 -- --curb-return-test

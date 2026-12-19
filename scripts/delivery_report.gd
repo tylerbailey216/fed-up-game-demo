@@ -28,7 +28,8 @@ func _ready() -> void:
 			match game.incident.state:
 				"delivery":game.incident.begin_call();return
 				"harvest_report":game.seasonal.leave_dock();return
-				"report":pass
+				"report":
+					if game.incident.audit_due():game.incident.begin_audit();return
 				_:return
 		game.cargo.next_stage())
 	add_child(replay);hide()
@@ -82,6 +83,7 @@ func _process(delta:float) -> void:
 	replay.text="NEXT SHIFT" if game.recovery_mode else "DRIVE AGAIN" if compact else "ONE MORE DELIVERY"
 	if game.recovery_mode and game.incident:
 		if game.incident.state=="delivery":replay.text="DISPATCH"
+		if game.incident.state=="report" and game.incident.audit_due():replay.text="REVIEW"
 		if game.incident.state=="harvest_report":replay.text="RETURN TURKEY" if game.seasonal.completed() else "RETRY SAVE"
 	garage.position=Vector2(188,426) if compact else Vector2(398,368)
 	garage.size=Vector2(152,54) if compact else Vector2(186,62)
@@ -131,8 +133,11 @@ func recovery_verdict() -> String:
 	var hunt:Node=game.cargo.hunt
 	var medal:String=hunt.receipt.get("medal","")
 	if hunt.harvest:return medal+" / ONE ORB STORED" if game.seasonal.completed() else "RETRY TO SAVE YOUR ORB"
-	if game.incident and game.incident.state=="report":return medal+" / SIGNAL LOGGED"
+	if game.incident and game.incident.state=="report":
+		return medal+" / "+["","SIGNAL 1/3 LOGGED","SCANS 2/3 SAVED","EVIDENCE 3/3"][game.incident.investigation()]
 	if game.incident and game.incident.dispatch.review_pending:return medal+" / REVIEW PENDING"
+	if game.incident and game.incident.investigation()==1:return medal+" / DUPLICATE SCAN"
+	if game.incident and game.incident.investigation()==2:return medal+" / ID MATCH"
 	return medal+" / ALL EIGHT BACK"
 
 func _draw() -> void:

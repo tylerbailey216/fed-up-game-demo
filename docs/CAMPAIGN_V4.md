@@ -1,0 +1,27 @@
+# Misplaced Manifest | Campaign V4
+
+After docking, choose Dispatch. Answer / Investigate and Fast-forward both accept the investigation. Ignore / Next Search is available before answering. You can change course at each new call. The first branch to reach review determines why you lose the company van. Medals and driving damage never determine employment.
+
+## Cooperate with Dispatch
+
+| Shift | Drive into the gold marker | Evidence and consequence |
+| --- | --- | --- |
+| Misplaced Manifest | Public Lane at Cross Town | Store the intact power orb and log the ninth signal. |
+| Double Scan | Public Lane at Tower Row | Compare two scans of one barcode. A farm bonus appears on the second copy. Save both scans. |
+| Paper Trail | Depot Street at Cross Town | Match the signature to your employee number. File the timestamp that predates your hiring. |
+
+Each shift uses eight boxes from the existing approved sites. The second and third searches change the mix of sites and flag a clue during pickup. Each reader locks the grounded van automatically. Each completed log saves one step. The first two reports offer Next Shift. The third opens Review. Management dismisses the driver for copying a restricted manifest. The driver keeps the carbon copy as a story clue. No extra inventory item, money or duplicate orb is awarded for evidence.
+
+## Ignore Dispatch
+
+Finish Construction Cleanup, Rush Hour Recovery and Last Call. The third completed assignment triggers a disciplinary review for ignoring calls. This path remains available after one or two successful investigations. An existing orb stays in inventory. If you never logged the original signal, you can recover it after returning the uniform at the dumpster.
+
+## Independent career
+
+Both outcomes continue on foot. Return the uniform, complete the Market Shop recovery for $25 and investigate the transmitter with the original orb equipped. Market Shop also unlocks Turkey Trail. The audit route has additional dialogue about the copied manifest. The farm's single seasonal receipt still grants one separate orb. The supplier remains unknown.
+
+## Save and test coverage
+
+The career save retains its historical object keys and adds h17_logs and dismissal. Existing employed profiles with the original orb start at one logged signal. Completed careers remain independent. A reload after filing the third lead resumes review without replaying a credited shift. Ordinary in-progress searches can restart. Saving a lead and terminating employment roll back their in-memory changes on write failure so the player can retry.
+
+Run Godot with --headless --fixed-fps 60 -- --manifest-career-test for a mixed route. Append --cooperate or --defiant for each dedicated branch. The tests use positioned vehicles and ledger actions for parts of the on-foot sequence. The local browser capture exercises three cooperative calls and the transition to walking using mouse and emulated touch input.

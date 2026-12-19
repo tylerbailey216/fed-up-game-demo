@@ -85,6 +85,8 @@ def save(message,preview=False,preview_name='alien-egg-incident',local_only=Fals
     run([GODOT,'--headless','--path','.', '--fixed-fps','60','--quit-after','18000','--','--seasonal-test','--winding'],env)
     run([GODOT,'--headless','--path','.', '--fixed-fps','60','--quit-after','18000','--','--recovery-test'],env)
     run([GODOT,'--headless','--path','.', '--fixed-fps','60','--quit-after','18000','--','--manifest-career-test'],env)
+    run([GODOT,'--headless','--path','.', '--fixed-fps','60','--quit-after','18000','--','--manifest-career-test','--cooperate'],env)
+    run([GODOT,'--headless','--path','.', '--fixed-fps','60','--quit-after','18000','--','--manifest-career-test','--defiant'],env)
     run([GODOT,'--headless','--path','.', '--fixed-fps','60','--quit-after','2000','--','--boss-test'],env)
     run([GODOT,'--headless','--path','.', '--fixed-fps','60','--quit-after','26000','--','--winding-test'],env)
     run([GODOT,'--headless','--path','.', '--fixed-fps','60','--','--incident-test'],env)

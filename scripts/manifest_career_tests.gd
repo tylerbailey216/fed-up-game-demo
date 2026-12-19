@@ -18,7 +18,11 @@ func recover() -> void:
 		await frames(4)
 	check(c.recovered==c.quota,"pickup quota")
 	game.van.position=c.checkpoint_position+Vector3.UP*.1
-	await frames(125)
+	for tick in 420:
+		await frames(1)
+		if c.complete:break
+	check(c.complete,"dock "+str(c.hunt.mission)+" / "+str(c.hunt.hold)+" / "+str(game.van.position))
+	await frames(75)
 
 func click_button(button:Button) -> void:
 	for down in [true,false]:
@@ -46,6 +50,113 @@ func run(scene:Node) -> void:
 	check(game.van.dock_locked and story.state=="delivery","report holds dock")
 	await proceed()
 	check(story.state=="call","dispatch")
+	var defiant:bool="--defiant" in OS.get_cmdline_user_args()
+	if not defiant:await first_signal(story,ledger)
+	var cooperative:bool="--cooperate" in OS.get_cmdline_user_args()
+	if cooperative:
+		await investigate()
+		story=game.incident
+		ledger=game.career.ledger
+	else:
+		if not defiant:
+			await recover()
+			await proceed()
+		for i in 3:
+			story.ignore_call()
+			await frames(6)
+			check(story.state=="assignment" and game.cargo.hunt.visible,"assignment")
+			var hunt:Node=game.cargo.hunt
+			check(hunt.mission==i+1 and hunt.sites.size()==8,"job selection")
+			check(not story.dispatch.can_complete(),"no credit with missing cargo")
+			var before:int=game.fleet.deliveries
+			if i==0:
+				game.cargo.damage_hit(1);game.cargo.damage_hit(1)
+				story.dispatch.vehicles=7
+			elif i==1:game.cargo.damage_hit(1)
+			await recover()
+			check(game.fleet.recovery_records.get(hunt.title(),{}).get("best")==hunt.receipt.get("medal"),"record by assignment")
+			check(game.fleet.deliveries==before+1 and story.dispatch.history.back().get("medal")==["BRONZE","SILVER","GOLD"][i],"dock credit and medal %d" % i)
+			await proceed()
+		check(story.state=="disciplinary","review")
+		story.skip();story.advance()
+	check(ledger.dismissal==("h17_audit" if cooperative else "ignored_calls"),"dismissal reason")
+	await frames(10)
+	check(game.cargo.on_foot and game.career.active() and not game.van.dock_locked,"on foot")
+	check(ledger.deposit_uniform(),"return uniform")
+	if defiant:
+		check(ledger.h17_logs==0 and ledger.egg=="dumpster" and ledger.take_egg(),"find the original at the dumpster")
+	check(ledger.accept_civilian_job() and ledger.collect_civilian_parcel() and ledger.finish_civilian_job(),"market")
+	check(ledger.accept_farm_job(),"loan")
+	game.seasonal.reload_assignment()
+	await frames(120)
+	game=get_tree().current_scene
+	check(game.vehicle_id=="turkey" and game.cargo.quota==1 and game.cargo.hunt.visible,"resume harvest")
+	var deliveries:int=game.fleet.deliveries
+	await recover()
+	check(game.seasonal.completed() and game.fleet.deliveries==deliveries,"seasonal credit")
+	check(game.career.ledger.money==25 and game.career.ledger.seasonal_receipts.size()==1 and not game.career.ledger.complete_farm_job(game.cargo.hunt.receipt),"single bonus")
+	await proceed()
+	check(game.van.active and not game.van.dock_locked and not game.cargo.hunt.visible,"return drive")
+	game.van.position=game.seasonal.PARK
+	game.van.speed=0
+	game.cargo.toggle_foot()
+	game.cargo.actor.position=game.seasonal.FARM+Vector3.UP*.2
+	game.cargo.interact()
+	check(game.seasonal.prompt=="return","inspect farm desk")
+	game.seasonal.confirm()
+	await frames(140)
+	game=get_tree().current_scene
+	check(game.cargo.on_foot and not game.seasonal.borrowed() and game.seasonal.completed() and not game.cargo.hunt.visible,"back on foot")
+	check(game.career.ledger.orb_count()==2 and game.career.ledger.money==25,"original and seasonal orbs after return")
+	if not failed:print("MANIFEST CAREER PASS / ",game.career.ledger.dismissal)
+	get_tree().quit(1 if failed else 0)
+
+func reload_profile() -> void:
+	get_tree().set_meta("seasonal_snapshot",game.career.ledger.snapshot())
+	get_tree().reload_current_scene.call_deferred()
+	await frames(35)
+	game=get_tree().current_scene
+	game.start_drive()
+	await frames(6)
+
+func investigate() -> void:
+	var store:=preload("res://scripts/career_state.gd").new()
+	store.path="user://manifest_v4_test.cfg"
+	var old:=ConfigFile.new()
+	old.set_value("objects",store.EGG_ID,"inventory")
+	old.save(store.path)
+	store.load_progress()
+	check(store.h17_logs==1 and store.orb_count()==1,"migrate employed orb save")
+	check(store.log_signal(),"save second log")
+	var loaded:=preload("res://scripts/career_state.gd").new()
+	loaded.path=store.path;loaded.load_progress()
+	check(loaded.h17_logs==2 and loaded.orb_count()==1,"evidence survives save")
+	for stage in [1,2]:
+		check(game.cargo.hunt.mission==3+stage,"investigation shift")
+		await recover()
+		await proceed()
+		var story:Node=game.incident
+		check(story.state=="call" and story.investigation()==stage,"correct call")
+		if stage==1:story.skip()
+		else:
+			story.advance()
+			for i in story.conversation().size():story.advance()
+		check(story.recalling() and story.target==story.SIGNAL_SITES[stage],"new reader")
+		game.van.position=story.target+Vector3(0,.1,5)
+		await frames(465)
+		check(story.state=="revealed" and game.van.dock_locked,"reader stop")
+		await click_button(story.panel.next)
+		await frames(80)
+		check(story.state=="report" and story.investigation()==stage+1 and game.career.ledger.orb_count()==1,"one orb across logs")
+		await proceed()
+		if stage==2:check(story.state=="disciplinary" and story.dispatch.ignores==0,"cooperative review")
+		await reload_profile()
+	var audit:Node=game.incident
+	check(audit.state=="disciplinary" and audit.audit_due() and not game.cargo.hunt.visible,"resume pending review")
+	for i in audit.review_length():
+		await click_button(audit.panel.next)
+
+func first_signal(story:Node,ledger:RefCounted) -> void:
 	story.advance()
 	for line in story.conversation().size():story.advance()
 	check(story.recalling() and not game.van.dock_locked and not game.cargo.hunt.visible,"recall")
@@ -89,49 +200,3 @@ func run(scene:Node) -> void:
 		game.get_viewport().push_input(confirm,true)
 		await frames(3)
 	check(game.driving and game.van.active and not game.van.dock_locked and not game.cargo.complete and game.cargo.hunt.visible and game.cargo.recovered==0,"signal report next shift")
-	await recover()
-	await proceed()
-	for i in 3:
-		story.ignore_call()
-		await frames(6)
-		check(story.state=="assignment" and game.cargo.hunt.visible,"assignment")
-		var hunt:Node=game.cargo.hunt
-		check(hunt.mission==i+1 and hunt.sites.size()==8,"job selection")
-		check(not story.dispatch.can_complete(),"no credit with missing cargo")
-		var before:int=game.fleet.deliveries
-		if i==0:
-			game.cargo.damage_hit(1);game.cargo.damage_hit(1)
-			story.dispatch.vehicles=7
-		elif i==1:game.cargo.damage_hit(1)
-		await recover()
-		check(game.fleet.recovery_records.get(hunt.title(),{}).get("best")==hunt.receipt.get("medal"),"record by assignment")
-		check(game.fleet.deliveries==before+1 and story.dispatch.history.back().get("medal")==["BRONZE","SILVER","GOLD"][i],"dock credit and medal %d" % i)
-		await proceed()
-	check(story.state=="disciplinary","review")
-	story.skip();story.advance()
-	await frames(10)
-	check(game.cargo.on_foot and game.career.active() and not game.van.dock_locked,"on foot")
-	check(ledger.deposit_uniform() and ledger.accept_civilian_job() and ledger.collect_civilian_parcel() and ledger.finish_civilian_job(),"market")
-	check(ledger.accept_farm_job(),"loan")
-	game.seasonal.reload_assignment()
-	await frames(120)
-	game=get_tree().current_scene
-	check(game.vehicle_id=="turkey" and game.cargo.quota==1 and game.cargo.hunt.visible,"resume harvest")
-	var deliveries:int=game.fleet.deliveries
-	await recover()
-	check(game.seasonal.completed() and game.fleet.deliveries==deliveries,"seasonal credit")
-	check(game.career.ledger.money==25 and game.career.ledger.seasonal_receipts.size()==1 and not game.career.ledger.complete_farm_job(game.cargo.hunt.receipt),"single bonus")
-	await proceed()
-	check(game.van.active and not game.van.dock_locked and not game.cargo.hunt.visible,"return drive")
-	game.van.position=game.seasonal.PARK
-	game.van.speed=0
-	game.cargo.toggle_foot()
-	game.cargo.actor.position=game.seasonal.FARM+Vector3.UP*.2
-	game.cargo.interact()
-	check(game.seasonal.prompt=="return","inspect farm desk")
-	game.seasonal.confirm()
-	await frames(140)
-	game=get_tree().current_scene
-	check(game.cargo.on_foot and not game.seasonal.borrowed() and game.seasonal.completed() and not game.cargo.hunt.visible,"back on foot")
-	if not failed:print("MANIFEST CAREER PASS")
-	get_tree().quit(1 if failed else 0)

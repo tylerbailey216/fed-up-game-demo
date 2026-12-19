@@ -49,19 +49,31 @@ func _process(_delta:float) -> void:
 		message.text=lines[story.line][1];next.text="ACCEPT RECALL" if story.line==lines.size()-1 else "NEXT"
 		if story.dispatch and not story.answered:
 			heading.text="INCOMING CALL / FEDUP DISPATCH";next.text="ANSWER DISPATCH"
+			if story.game.cargo.hunt:
+				heading.text="H-17 / LEAD %d OF 3" % (story.investigation()+1)
+				next.text="ANSWER / INVESTIGATE"
 			message.text=story.dispatch.call_message()
 	elif story.state=="disciplinary":
-		heading.text="MANDATORY DISPATCH / FINAL EMPLOYMENT REVIEW"
-		message.text=story.DISCIPLINARY_LINES[story.line];next.text="NEXT" if story.line<story.DISCIPLINARY_LINES.size()-1 else "FINISH REVIEW PREVIEW"
-		if story.game.career and story.line==story.DISCIPLINARY_LINES.size()-1:
-			message.text="We need the van back. Take the uniform to the marked dumpster. If the bin starts humming, that is officially outside your job description.";next.text="CONTINUE ON FOOT"
+		var last:bool=story.line==story.review_length()-1
+		if story.audit_due():
+			heading.text="H-17 REVIEW / "+story.AUDIT[story.line][0]
+			message.text=story.AUDIT[story.line][1]
+		else:
+			heading.text="MANDATORY DISPATCH / FINAL EMPLOYMENT REVIEW"
+			message.text=story.DISCIPLINARY_LINES[story.line]
+			if story.game.career and last:
+				message.text="We need the van back. Take the uniform to the marked dumpster. If the bin starts humming, that is officially outside your job description."
+		next.text=("CONTINUE ON FOOT" if story.game.career else "FINISH REVIEW PREVIEW") if last else "NEXT"
+		if story.save_failed:message.text="Could not save your career. Check storage and retry.";next.text="RETRY SAVE"
 	elif story.state=="assignment_failed":
 		heading.text="PERFORMANCE REVIEW / RETRY ASSIGNMENT";message.text=story.dispatch.summary()+"\nNo delivery credit awarded. Retry keeps the same ignored call.";next.text="RETRY THIS ASSIGNMENT"
 	else:
 		heading.text="H-17 / ORB ACTIVATION" if story.state=="hatching" else "THE SIGNAL ANSWERS"
 		message.text=story.reveal_caption() if story.state=="hatching" else story.activation_message()
-		next.text="LOG SIGNAL" if story.tracking_signal() else "STORE ORB / LOG SIGNAL"
-	next.visible=story.state!="hatching";skip_button.visible=story.state=="call" or (story.state=="disciplinary" and story.line<story.DISCIPLINARY_LINES.size()-1)
+		next.text=["STORE ORB / LOG SIGNAL","SAVE BOTH SCANS","FILE EVIDENCE"][mini(story.investigation(),2)]
+		if story.tracking_signal():heading.text="H-17 / "+("DUPLICATE SCAN" if story.investigation()==1 else "THE SIGNATURE")
+		if story.save_failed:next.text="RETRY SAVE"
+	next.visible=story.state!="hatching";skip_button.visible=story.state=="call" or (story.state=="disciplinary" and not story.audit_due() and story.line<story.DISCIPLINARY_LINES.size()-1)
 	skip_button.text="FAST-FORWARD / FINAL REVIEW" if story.state=="disciplinary" else "FAST-FORWARD / ACCEPT RECALL"
 	ignore_button.visible=story.state=="call" and story.dispatch!=null and not story.answered and story.dispatch.ignores<3 and not story.dispatch.review_pending
 	card.size.y=0;card.position=Vector2((viewport_size.x-width)*.5,viewport_size.y-card.get_combined_minimum_size().y-20)

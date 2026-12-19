@@ -35,7 +35,9 @@ const JOBS:=[
 	{"title":"MISPLACED MANIFEST","mix":MIX},
 	{"title":"CONSTRUCTION CLEANUP","mix":[1,4,3]},
 	{"title":"RUSH HOUR RECOVERY","mix":[6,1,1]},
-	{"title":"LAST CALL / CITY SWEEP","mix":[2,3,3]}]
+	{"title":"LAST CALL / CITY SWEEP","mix":[2,3,3]},
+	{"title":"H-17 / DOUBLE SCAN","mix":[4,3,1]},
+	{"title":"H-17 / PAPER TRAIL","mix":[3,3,2]}]
 var mission:=0
 
 func title() -> String:
@@ -69,7 +71,10 @@ func reset(farm_job:="") -> void:
 	show()
 	harvest=not farm_job.is_empty()
 	var dispatch:RefCounted=game.incident.dispatch if game.incident else null
-	mission=dispatch.ignores if dispatch and dispatch.active and not harvest else 0
+	mission=0
+	if not harvest and dispatch:
+		if dispatch.active:mission=dispatch.ignores
+		elif game.career.ledger.h17_logs in [1,2]:mission=3+game.career.ledger.h17_logs
 	for node in parcels.values():node.queue_free()
 	parcels.clear()
 	phase=Phase.SEARCH
@@ -141,6 +146,9 @@ func capture_frame() -> void:
 		previous=van.position
 	var state:={"locked":game.van.dock_locked,"count":cargo.recovered,"secured":cargo.ledger.aboard(),"loose":cargo.ledger.unsecured_count(),"medal":receipt.get("medal",""),"story":game.incident.state if game.incident else "","done":cargo.complete,"cuts":game.highway.cutaway_count,"bearing":game.fixed_camera.bearing,"hold":hold,"flash":flash,"pos":[game.van.position.x,game.van.position.z]}
 	if game.incident:
+		state["logs"]=game.incident.investigation()
+		state["orbs"]=game.career.ledger.orb_count()
+		state["line"]=game.incident.line
 		for key in ["next","skip","replay","menu"]:
 			var button:Button={"next":game.incident.panel.next,"skip":game.incident.panel.skip_button,"replay":game.report.replay,"menu":game.report.garage}[key]
 			if button.is_visible_in_tree() and not button.disabled:
@@ -258,7 +266,10 @@ func guidance() -> Dictionary:
 	elif inside:
 		step.text="%d PACKAGES REMAINING" % (cargo.quota-cargo.recovered)
 		step.label="FIND THE HARVEST PARCEL" if harvest else "RETURN WITH ALL EIGHT"
-	elif flash>0:step.text="%d / %d SECURED" % [cargo.ledger.aboard(),cargo.quota]
+	elif flash>0:
+		step.text="%d / %d SECURED" % [cargo.ledger.aboard(),cargo.quota]
+		if mission==4 and cargo.recovered==4:step.label="DUPLICATE BARCODE"
+		if mission==5 and cargo.recovered==4:step.label="YOUR ID ON THE LABEL"
 	elif stronger() and not parcels.is_empty():
 		var best:=INF
 		for area in areas():
@@ -267,5 +278,5 @@ func guidance() -> Dictionary:
 	if phase==Phase.SEARCH and not cargo.on_foot and not cargo.ledger.ready() and not game.van.overturned and not game.van.wrecked:
 		if harvest:step.text="FIND THE HARVEST PARCEL"
 		elif cargo.recovered==0 and not inside:
-			step.text=["EIGHT MISSING / SEARCH DOWNTOWN","SEARCH THE ROADWORKS / 0 OF 8","HEAVY TRAFFIC / FIND EIGHT","FINAL SWEEP / FIND EIGHT"][mission]
+			step.text=["EIGHT MISSING / SEARCH DOWNTOWN","SEARCH THE ROADWORKS / 0 OF 8","HEAVY TRAFFIC / FIND EIGHT","FINAL SWEEP / FIND EIGHT","CHECK EIGHT LABELS / FIND BOXES","TRACE EIGHT H-17 BOXES"][mission]
 	return step

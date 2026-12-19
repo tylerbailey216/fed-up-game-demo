@@ -5,6 +5,8 @@ const UNIFORM_ID="driver-uniform-001"
 var path:="user://fedup_career_preview.cfg"
 var persistent:=true
 var employment:="fedup"
+var h17_logs:=0
+var dismissal:=""
 var uniform:="worn"
 var egg:="dumpster"
 var encounter_seen:=false
@@ -68,7 +70,7 @@ func cycle_orb() -> void:
 
 func snapshot() -> Dictionary:
 	var result:Dictionary={}
-	for field in ["employment","uniform","egg","orb_equipped","encounter_seen","occupation","money","contacts","contracts","reward_receipts","qualifications","personal_vehicles","vehicle_loans","orbs","selected_orb","seasonal_receipts"]:result[field]=get(field)
+	for field in ["employment","h17_logs","dismissal","uniform","egg","orb_equipped","encounter_seen","occupation","money","contacts","contracts","reward_receipts","qualifications","personal_vehicles","vehicle_loans","orbs","selected_orb","seasonal_receipts"]:result[field]=get(field)
 	return result.duplicate(true)
 
 func restore(value:Dictionary) -> void:
@@ -153,6 +155,10 @@ func load_progress() -> void:
 	if employment not in ["fedup","terminated"]:employment="fedup"
 	if uniform not in ["worn","dumpster"]:uniform="worn"
 	if egg not in ["dumpster","inventory","source"]:egg="dumpster"
+	# Before V4 the original orb was the only proof of a completed recall.
+	var prior:=1 if employment=="fedup" and egg=="inventory" else 0
+	h17_logs=clampi(int(file.get_value("career","h17_logs",prior)),0,3)
+	dismissal=str(file.get_value("career","dismissal","ignored_calls" if employment=="terminated" else ""))
 	occupation=str(file.get_value("profile","occupation","independent" if employment=="terminated" else "delivery_driver"))
 	money=maxi(0,int(file.get_value("profile","money",0)))
 	contacts=file.get_value("profile","contacts",[]);contracts=file.get_value("profile","contracts",{})
@@ -168,6 +174,8 @@ func save_progress() -> void:
 	sync_orbs()
 	file.set_value("career","schema",3);file.set_value("career","employment",employment)
 	file.set_value("career","encounter_seen",encounter_seen)
+	file.set_value("career","h17_logs",h17_logs)
+	file.set_value("career","dismissal",dismissal)
 	file.set_value("objects",UNIFORM_ID,uniform);file.set_value("objects",EGG_ID,egg)
 	file.set_value("objects","orb_equipped",orb_equipped)
 	file.set_value("orbs","items",orbs);file.set_value("orbs","selected",selected_orb);file.set_value("orbs","seasonal_receipts",seasonal_receipts)
@@ -181,9 +189,20 @@ func save_progress() -> void:
 	if error!=OK:push_error("Career preview save failed: "+str(error))
 	save_error=error
 
-func terminate() -> bool:
+func log_signal() -> bool:
+	if employment!="fedup" or h17_logs>=3:return false
+	var before:=snapshot()
+	if h17_logs==0 and egg=="dumpster":
+		egg="inventory"
+		sync_orbs()
+	h17_logs+=1
+	return commit_seasonal(before)
+
+func terminate(reason:="ignored_calls") -> bool:
 	if employment=="terminated":return false
-	employment="terminated";occupation="independent";vehicle_loans.clear();save_progress();return true
+	var before:=snapshot()
+	employment="terminated";dismissal=reason;occupation="independent";vehicle_loans.clear()
+	return commit_seasonal(before)
 
 func deposit_uniform() -> bool:
 	if employment!="terminated" or uniform!="worn":return false
