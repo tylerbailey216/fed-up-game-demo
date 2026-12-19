@@ -56,6 +56,7 @@ var legacy_test := false
 var city_life:Node3D
 var archive:Node
 var practice:Dictionary={}
+var winter:=false
 var town_clock:Node
 var zen_clock:Node
 var caught:=false
@@ -118,6 +119,8 @@ func _ready() -> void:
 	# their original story expectations unless explicitly testing dispatch.
 	if not automated_run and not qa_run and not progression_prototype and not package_prototype:dispatch_prototype=true;career_prototype=true
 	practice=get_tree().get_meta("practice",{})
+	if "--winter-test" in args:practice={"id":"winter"}
+	winter=practice.get("id")=="winter"
 	fleet.persistent=not automated_run and not "--fleet-qa" in args and not package_prototype
 	if dispatch_review:fleet.path="user://fedup_dispatch_fleet_preview.cfg";fleet.legacy_import_path="user://fedup_fleet.cfg"
 	if career_prototype and dispatch_review:fleet.path="user://fedup_career_fleet_preview.cfg"
@@ -145,11 +148,11 @@ func _ready() -> void:
 	if "--winding" in args:location="arcade"
 	if "--package-test" in args:location="arcade"
 	if "--progression-test" in args:location="arcade"
-	if "--manifest-career-test" in args:dispatch_prototype=true;career_prototype=true
+	if winter or "--manifest-career-test" in args:dispatch_prototype=true;career_prototype=true
 	if dispatch_prototype and validation_run:location="arcade"
 	outerbelt=location=="motorway";arcade=location=="arcade" and not legacy_test
 	var regular:bool=not automated_run and not qa_run and not package_prototype and not progression_prototype and not dispatch_review and not "--incident" in args
-	recovery_mode=arcade and ("--recovery-test" in args or "--manifest-career-test" in args or regular)
+	recovery_mode=arcade and (winter or "--recovery-test" in args or "--manifest-career-test" in args or regular)
 	if recovery_mode:
 		vehicle_id="truck"
 		# Do not grant saved deliveries from the local screenshot fixture.
@@ -165,6 +168,7 @@ func _ready() -> void:
 		assignment_active=assignment.employment=="terminated"
 		if not assignment_active:case_progress=assignment.h17_logs
 		vehicle_id="turkey" if assignment.vehicle_loans.has("turkey") or practice.get("id")=="free_turkey" else "truck"
+	if winter:vehicle_id="sleigh"
 	if progression_prototype and arcade and not fleet.active_contract.is_empty():package_prototype=true;fleet.selected="truck";vehicle_id="truck"
 	zen=not arcade and not legacy_test and (str(get_tree().get_meta("game_mode",""))=="zen" or not validation_run or "--zen" in args or "--zen-test" in args or "--zen-switch-test" in args or "--location-switch-test" in args)
 	if "--city-curb-return-test" in args or "--city-curb-return-capture" in args:zen=true
@@ -287,6 +291,9 @@ func _ready() -> void:
 	if arcade and incident and ((not automated_run and not qa_run) or "--boss-test" in args or "--boss-qa" in args):
 		alien_encounter=preload("res://scripts/alien_encounter.gd").new();alien_encounter.game=self;add_child(alien_encounter)
 	action_prompt=preload("res://scripts/action_prompt.gd").new();action_prompt.game=self;hud.add_child(action_prompt)
+	if "--winter-test" in args:
+		var winter_test:=preload("res://scripts/winter_tests.gd").new()
+		add_child(winter_test);await winter_test.run(self);return
 	if "--seasonal-test" in args:
 		var tests:=preload("res://scripts/seasonal_tests.gd").new();add_child(tests);await tests.run(self);return
 	if "--boss-test" in args:
@@ -1252,15 +1259,27 @@ func _process(_delta:float) -> void:
 	if farm_return_button:farm_return_button.visible=seasonal!=null and seasonal.borrowed()
 	if not flight_button and hud:
 		flight_button=Button.new();flight_button.theme=menu.theme;flight_button.custom_minimum_size=Vector2(150,52)
-		flight_button.pressed.connect(flight.toggle);hud.add_child(flight_button)
+		flight_button.pressed.connect(func():
+			if winter or vehicle_id=="sleigh":flight.toggle()
+			elif gate_available():archive.begin("winter"))
+		hud.add_child(flight_button)
 	if flight_button:
 		var ratio:=hud.size.y/maxf(1,get_window().size.y)
 		flight_button.custom_minimum_size.y=maxf(52,44*ratio)
 		flight_button.add_theme_font_size_override("font_size",maxi(21,roundi(16*ratio)))
 		flight_button.visible=vehicle_id=="sleigh" and driving and not paused and not options.visible and not van.driver_on_foot and not van.wrecked and not van.delivery_complete
+		if winter:flight_button.visible=flight_button.visible and (flight.enabled or flight.landing)
 		flight_button.disabled=flight.landing
 		flight_button.text="LANDING" if flight.landing else (("LAND" if flight.enabled else "FLY")+("" if dashboard.touch_input() else " [V]"))
 		flight_button.position=Vector2(hud.size.x-flight_button.size.x-16,hud.size.y*.42)
+
+		if gate_available():
+			flight_button.text="SWITCH TO WINTER / END SHIFT" if cargo.recovered>0 else "START WINTER JOB"
+			flight_button.visible=true
+			flight_button.position=Vector2((hud.size.x-flight_button.size.x)*.5,hud.size.y*.58)
+
+func gate_available() -> bool:
+	return recovery_mode and career!=null and seasonal!=null and incident!=null and archive!=null and practice.is_empty() and driving and not paused and not options.visible and not van.dock_locked and not van.wrecked and not cargo.complete and not career.panel.visible and not seasonal.panel.visible and incident.state=="delivery" and (cargo.on_foot or absf(van.speed)<1) and cargo.player_position().distance_to(Vector3(-113,0,96.45))<10
 
 func update_case_briefing() -> void:
 	if not case_briefing:return

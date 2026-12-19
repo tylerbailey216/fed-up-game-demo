@@ -178,7 +178,7 @@ func label(at:Vector3,text:String,root:Node3D) -> Label3D:
 	var sign:=Label3D.new();sign.font=preload("res://assets/fonts/Bangers-Regular.ttf");sign.text=text;sign.font_size=40;sign.pixel_size=.014;sign.modulate=Color("ffd044");sign.outline_size=8;sign.billboard=BaseMaterial3D.BILLBOARD_ENABLED;root.add_child(sign);sign.position=at;return sign
 
 func build_winter_gate(m:RefCounted) -> void:
-	# The fenced paddock is a preview. Never advertise an open transfer.
+	# Snow falls year-round at the winter paddock.
 	var base:=Vector3(-113,0,96.45)
 	var ink:=Color("221b39")
 	var ice:=Color("bbf5fc")
@@ -198,10 +198,10 @@ func build_winter_gate(m:RefCounted) -> void:
 	m.box(base+Vector3.UP*4.49,Vector3(9.3,.18,.6),ice)
 	for k in 15:m.ball(base+Vector3(-3.92+k*.56,2.88,-.27),Vector3.ONE*.23,[ice,m.GOLD,Color("ff5577")][k%3])
 	m.batch()
-	var banner:=label(base+Vector3(0,5.75,0),"WINTER WONDERLAND",self)
-	banner.modulate=ice;banner.pixel_size=.017;banner.no_depth_test=true
-	var soon:=label(base+Vector3(0,4.88,0),"COMING SOON",self)
-	soon.pixel_size=.013;soon.no_depth_test=true
+	var banner:=label(base+Vector3(0,6.55,0),"WINTER WONDERLAND",self)
+	banner.modulate=ice;banner.pixel_size=.026;banner.no_depth_test=true
+	var soon:=label(base+Vector3(0,4.88,0),"OPEN / MISSION ARCHIVE",self)
+	soon.pixel_size=.019;soon.no_depth_test=true
 	var snow:=CPUParticles3D.new()
 	snow.position=base+Vector3.UP*6
 	snow.amount=96;snow.lifetime=4.0;snow.preprocess=3.0

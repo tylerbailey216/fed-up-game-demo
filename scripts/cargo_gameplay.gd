@@ -162,6 +162,12 @@ func damage_hit(level:float) -> void:
 	if arcade_run:arcade_run.energy_used+=damage-before
 	if damage>=100:
 		game.van.wrecked=true;game.van.engine_on=false;game.van.cruise=false
+		if game.winter:
+			# A roof wreck would strand both the repair prompt and loose cargo.
+			if game.van.position.y>2 and not game.van.stunts.active:
+				game.van.recover_to_road()
+			game.flight.cancel()
+			hunt.winter_job.scatter()
 		if not spilled:spill()
 		else:game.van.notify_driver("TRUCK DISABLED / CARGO SECURED / EXIT AND REPAIR BESIDE VEHICLE")
 	elif hunt and level<.35:return
@@ -198,6 +204,7 @@ func next_stage() -> void:
 	else:game.van.notify_driver("STAGE %d / %s / %d PACKAGES" % [stage_index+1,stages[stage_index].name,quota])
 
 func can_repair_truck() -> bool:
+	if game.winter and not hunt.winter_job.loose.is_empty():return false
 	return not zen_drive and not complete and spilled and load_restored and ledger.secured() and on_foot and game.van.wrecked and damage>=100 and actor.position.distance_to(game.van.position)<=5 and not game.van.stunts.active and (not game.van.overturned or game.van.roll_settled)
 
 func can_enter_truck() -> bool:
@@ -209,6 +216,8 @@ func entry_instruction(touch:=false) -> String:
 	if game.seasonal and game.seasonal.borrowed():return game.seasonal.objective()
 	if game.career and game.career.active():return game.career.objective()
 	if not on_foot:return ""
+	if game.winter and not hunt.winter_job.loose.is_empty():
+		return "FIND THE REINDEER / %d STILL MISSING" % hunt.winter_job.loose.size()
 	if game.van.wrecked and load_restored:
 		return preload("res://scripts/vehicle_access.gd").instruction(game,"REPAIR "+preload("res://scripts/vehicle_access.gd").name_for(game)) if can_repair_truck() else "RETURN BESIDE VEHICLE / REPAIR SECURED LOAD"
 	if game.van.wrecked:return "COLLECT %d PACKAGES TO REPAIR TRUCK" % remaining_packages()
@@ -225,6 +234,7 @@ func toggle_foot() -> void:
 		game.van.notify_driver("WAIT UNTIL THE TRUCK LANDS");return
 	if on_foot:
 		if game.van.wrecked:
+			if game.winter:show_popup(entry_instruction());return
 			show_popup("TRUCK DISABLED / %d PACKAGES LEFT" % remaining_packages() if remaining_packages()>0 else "PACKAGES RETURNING / PLEASE WAIT")
 			return
 		if not can_enter_truck():game.van.notify_driver(entry_instruction(game.dashboard.touch_input()));return
@@ -293,6 +303,11 @@ func recover_package(item:Dictionary) -> void:
 	var effect:=preload("res://scripts/package_return.gd").new();effect.cargo=self;effect.item=item;add_child(effect)
 
 func restore_load(roadside:=false) -> void:
+	if game.winter:
+		if not hunt.winter_job.loose.is_empty() or not ledger.secured():return
+		for id in ledger.manifest:
+			if ledger.manifest[id]=="recovered":ledger.manifest[id]="aboard"
+		ledger.load_lost=false;spawned=0;spilled=false
 	load_restored=true;damage=0
 	var van:Node=game.van
 	if van.overturned:van.recover_upright()
@@ -300,7 +315,7 @@ func restore_load(roadside:=false) -> void:
 	van.cargo_open=false;van.speed=0;van.velocity=Vector3.ZERO;van.planar_velocity=Vector3.ZERO
 	van.crash_contact_active=true;van.crash_origin=van.position;van.crash_clear_time=0
 	if hunt:
-		show_popup("REPAIR COMPLETE / RETURN TO THE VAN")
+		show_popup("TEAM READY / ENTER THE SLEIGH" if game.winter else "REPAIR COMPLETE / RETURN TO THE VAN")
 		return
 	show_popup("ROADSIDE REPAIR COMPLETE / CARGO SECURED\nENTER VEHICLE TO CONTINUE" if roadside else "ALL %d SECURED / TRUCK READY\nENTER TRUCK, THEN STOP AT COLLECTION" % quota)
 
@@ -386,7 +401,9 @@ func _physics_process(delta:float) -> void:
 		var near:=Geometry2D.get_closest_point_to_segment(Vector2(body.global_position.x,body.global_position.z),Vector2(start.x,start.z),Vector2(at.x,at.z))
 		if on_foot and near.distance_to(Vector2(body.global_position.x,body.global_position.z))<1.15 and absf(at.y-body.global_position.y)<1.8:recover_package(item)
 	pickup_previous=at
-	if spilled and ledger.secured() and not load_restored:restore_load()
+	if spilled and ledger.secured() and not load_restored:
+		if game.winter:load_restored=true
+		else:restore_load()
 	if hunt:
 		if hunt.visible:hunt.tick(delta)
 		return

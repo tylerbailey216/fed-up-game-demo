@@ -14,8 +14,18 @@ func frames(n:int) -> void:
 func recover() -> void:
 	var c:Node=game.cargo
 	for at in c.hunt.sites:
-		game.van.position=at-Vector3.UP*.7
-		await frames(4)
+		if at.y>2:
+			game.van.position=at*Vector3(1,0,1)+Vector3(0,.1,5)
+			game.van.speed=0;game.van.planar_velocity=Vector3.ZERO
+			c.toggle_foot()
+			check(c.on_foot,"leave van for elevated pickup")
+			c.actor.position=at
+			await frames(4)
+			c.actor.position=game.van.position+Vector3.RIGHT*3
+			c.toggle_foot()
+		else:
+			game.van.position=at-Vector3.UP*.7
+			await frames(4)
 	check(c.recovered==c.quota,"pickup quota")
 	game.van.position=c.checkpoint_position+Vector3.UP*.1
 	for tick in 420:

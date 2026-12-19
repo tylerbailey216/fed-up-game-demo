@@ -46,3 +46,13 @@ With neither objective active, the HUD offers inventory and free exploration. No
 
 The native seasonal test checks the completed route with the original source returned.
 The browser test equips the original orb before the handoff back to the farm and checks the visible objective.
+
+## Winter Wonderland
+
+Enter from Mission Archive or stop by the snow gate near Turkey Trail. Starting another job replaces an unfinished run. The winter loan and mission use an isolated snapshot. The player can return to their saved story through Exit Replay. The six reindeer and Santa's sleigh stay with this job.
+
+Recover four ground packages, three roofs (including the house above Market Row) and one striped awning. Fly over the roof boxes. Approach the awning on foot and use Jump / Climb. Later Mayhem assignments also use the awning pickup. The opening assignment stays on the street.
+
+Line up with a street ramp and hold Gas. Skewed launches use stunt physics. Straight launches cruise at 16 m. Land with V or Land over an open street. The harness keeps moving in flight. The white flakes, blue light and supplied bells follow the occupied sleigh. The gate has its own year-round snowfall.
+
+At zero energy, follow the named markers to all six deer, walk over loose boxes and repair beside the stopped sleigh. Only cargo already secured spills. Return to the depot with the full manifest. The winter regression covers both ramp angles, roof passes, landing, breakdown, recovery, climbing and the final receipt.

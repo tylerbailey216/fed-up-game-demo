@@ -20,6 +20,7 @@ var seen_curb:=0
 var curb_heave:=0.0
 var curb_velocity:=0.0
 var reindeer_legs:Array[Node]=[]
+var air_stride:=0.0
 var turkey_legs:Array[Node]=[]
 var organic_mount:=false
 var turkey_rider:Node3D
@@ -138,10 +139,11 @@ func _physics_process(delta: float) -> void:
 		leg.rotation.x=lerpf(leg.rotation.x,-.48 if tucked else gait*.55*moving,minf(1,delta*12))
 		leg.get_node("Knee").rotation.x=lerpf(leg.get_node("Knee").rotation.x,1.1 if tucked else maxf(0,-gait)*.85*moving,minf(1,delta*12))
 	var flying:bool=van.fleet_flight and (van.fleet_flight.enabled or van.fleet_flight.landing)
+	if flying:air_stride=fmod(air_stride+delta*11,TAU)
 	for leg in reindeer_legs:
-		var gait:=sin(van.wheel_distance*2.5+float(leg.get_meta("gait_phase")))
-		leg.rotation.x=lerpf(leg.rotation.x,(-.45+gait*.08) if flying else gait*.45*minf(1,absf(van.speed)),minf(1,delta*12))
-		leg.get_node("Knee").rotation.x=.85 if flying else maxf(0,-gait)*.65*minf(1,absf(van.speed))
+		var gait:=sin((air_stride if flying else van.wheel_distance*2.5)+float(leg.get_meta("gait_phase")))
+		leg.rotation.x=lerpf(leg.rotation.x,gait*.48 if flying else gait*.45*minf(1,absf(van.speed)),minf(1,delta*12))
+		leg.get_node("Knee").rotation.x=maxf(0,-gait)*.72 if flying else maxf(0,-gait)*.65*minf(1,absf(van.speed))
 	for wheel in wheels:
 		if wheel.has_meta("fleet_base"):
 			var base:Vector3=wheel.get_meta("fleet_base")

@@ -29,6 +29,10 @@ func open() -> void:
 	add_child(game.text_label("MISSION ARCHIVE",34))
 	add_child(game.text_label("Try a different choice. Only best times and\nmedals carry back to your story.",21))
 	var close:=option("BACK TO MAIN MENU",back)
+	var winter_best:Dictionary=game.fleet.recovery_records.get("WINTER WONDERLAND",{})
+	var winter_text:="WINTER WONDERLAND / SLEIGH"
+	if not winter_best.is_empty():winter_text+=" / "+str(winter_best.get("best",""))
+	option(winter_text,begin.bind("winter"))
 	var harder:=option("RECOVERY / NORMAL")
 	harder.text="RECOVERY / HARD" if tough else "RECOVERY / NORMAL"
 	harder.pressed.connect(func():
@@ -54,7 +58,7 @@ func open() -> void:
 		option("THE FINAL MANIFEST",begin.bind("ending"))
 		option("FREE PLAY / VAN",begin.bind("free_van"))
 		option("FREE PLAY / TURKEY",begin.bind("free_turkey"))
-		add_child(game.text_label("WINTER WONDERLAND / COMING SOON",21))
+
 	elif count==0:add_child(game.text_label("Finish your first shift to unlock replays.",21))
 	close.grab_focus()
 

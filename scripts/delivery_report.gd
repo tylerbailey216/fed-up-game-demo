@@ -24,6 +24,7 @@ func _ready() -> void:
 	replay.add_theme_font_override("font",LOGO);replay.add_theme_font_size_override("font_size",28)
 	replay.pressed.connect(func():
 		game.touch_controls.release_inputs()
+		if game.winter:game.archive.leave();return
 		if game.recovery_mode and game.incident:
 			match game.incident.state:
 				"delivery":game.incident.begin_call();return
@@ -82,7 +83,7 @@ func _process(delta:float) -> void:
 	replay.size=Vector2(152,54) if compact else Vector2(350,62)
 	replay.text="NEXT SHIFT" if game.recovery_mode else "DRIVE AGAIN" if compact else "ONE MORE DELIVERY"
 	if game.recovery_mode and game.incident:
-		if game.incident.state=="delivery":replay.text="DISPATCH"
+		if game.incident.state=="delivery":replay.text="FINISH WINTER JOB" if game.winter else "DISPATCH"
 		if game.incident.state=="report" and game.incident.audit_due():replay.text="REVIEW"
 		if game.incident.state=="harvest_report":replay.text="RETURN TURKEY" if game.seasonal.completed() else "RETRY SAVE"
 	garage.position=Vector2(188,426) if compact else Vector2(398,368)

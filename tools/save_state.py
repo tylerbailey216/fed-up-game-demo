@@ -87,6 +87,8 @@ def save(message,preview=False,preview_name='alien-egg-incident',local_only=Fals
     run([GODOT,'--headless','--path','.', '--fixed-fps','60','--quit-after','18000','--','--manifest-career-test'],env)
     run([GODOT,'--headless','--path','.', '--fixed-fps','60','--quit-after','18000','--','--manifest-career-test','--cooperate'],env)
     run([GODOT,'--headless','--path','.', '--fixed-fps','60','--quit-after','18000','--','--manifest-career-test','--defiant'],env)
+    if 'WINTER PASS' not in run([GODOT,'--headless','--path','.', '--fixed-fps','60','--quit-after','2000','--','--winter-test'],env):
+        raise RuntimeError('Winter recovery did not reach the depot')
     run([GODOT,'--headless','--path','.', '--fixed-fps','60','--quit-after','2000','--','--boss-test'],env)
     run([GODOT,'--headless','--path','.', '--fixed-fps','60','--quit-after','26000','--','--winding-test'],env)
     run([GODOT,'--headless','--path','.', '--fixed-fps','60','--','--incident-test'],env)

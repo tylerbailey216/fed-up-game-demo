@@ -51,6 +51,7 @@ func scan_curb(delta:float) -> void:
 	if not best.is_empty():launch(float(best.rise),crossing,side_sum/maxi(1,hits))
 
 func launch(rise:float,crossing:float,side:float,ramp:=false) -> bool:
+	if not ramp and van.get_parent().get("winter"):return false
 	if active or van.overturned or van.wrecked or van.driver_on_foot or van.speed<(7.0 if ramp else MIN_SPEED) or crossing<(7.0 if ramp else MIN_CROSSING_SPEED):return false
 	var incoming:Vector3=van.planar_velocity
 	arcade_ramp=ramp and van.location_world and van.location_world.get("manual_arcade")==true

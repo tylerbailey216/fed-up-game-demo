@@ -115,8 +115,8 @@ func make_ramp(at:Vector3,yaw:float) -> void:
 	for n in 5:
 		for side in [-1,1]:
 			var stripe:=block(root,Vector3(side*.58,.025+(n*1.8+2)*.11,-4+n*1.8),Vector3(.17,.025,1.55),Color("ffd044"))
-			stripe.rotation=Vector3(-atan2(1.2,12),side*.6,0)
-	var label:=Label3D.new();label.font=preload("res://assets/fonts/Bangers-Regular.ttf");label.text="EXPRESS RAMP / HOLD GAS\nOPTIONAL / ROAD BYPASS";label.position=Vector3(0,2,-6);label.billboard=BaseMaterial3D.BILLBOARD_ENABLED;label.font_size=35;label.pixel_size=.014;label.modulate=Color("ffd044");root.add_child(label)
+			stripe.rotation=Vector3(-atan2(1.2,12),-side*.6,0)
+	var label:=Label3D.new();label.font=preload("res://assets/fonts/Bangers-Regular.ttf");label.text="FLY / HOLD GAS" if game and game.winter else "EXPRESS RAMP / HOLD GAS\nOPTIONAL / ROAD BYPASS";label.position=Vector3(0,2,-6);label.billboard=BaseMaterial3D.BILLBOARD_ENABLED;label.font_size=35;label.pixel_size=.029 if game and game.winter else .014;label.modulate=Color("ffd044");root.add_child(label)
 func _physics_process(delta:float) -> void:
 	if not game or not game.driving or not game.van.active:return
 	var van:Node=game.van
@@ -125,7 +125,8 @@ func _physics_process(delta:float) -> void:
 		if absf(at.x)<1.5 and at.z>-4 and at.z<2 and van.is_on_floor() and not van.stunts.active and van.speed>5.5 and van.planar_velocity.dot(ramp.global_basis.z)>5.5 and Input.is_action_pressed("arcade_gas") and not Input.is_action_pressed("arcade_brake"):
 			van.speed+=delta*18;van.planar_velocity=ramp.global_basis.z*van.speed
 		if absf(at.x)<1.5 and at.z>3 and at.z<6 and at.y>.45 and van.planar_velocity.dot(ramp.global_basis.z)>7 and van.stunts.cooldown<=0:
-			van.stunts.launch(1.2,van.speed,0,true)
+			if game.winter:game.flight.take_ramp(ramp,at.x)
+			else:van.stunts.launch(1.2,van.speed,0,true)
 func map_point(at:Vector3,rect:Rect2) -> Vector2:
 	if recovery_fade and rect.size.y<84:
 		# Preserve vertical separation between streets on short phone screens.
