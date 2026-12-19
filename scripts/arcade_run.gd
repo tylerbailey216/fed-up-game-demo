@@ -36,6 +36,7 @@ func route_finished() -> bool:
 
 func refresh_marker() -> void:
 	zone_trigger.reset()
+	if cargo.get("hunt"):marker.hide();return
 	marker.visible=not route_finished()
 	if not marker.visible:return
 	marker.position=target();route_label.text="CHECKPOINT %d/%d" % [route_index+1,cargo.game.highway.route_points.size()]
@@ -73,6 +74,7 @@ func time_text() -> String:
 	return "%d:%02d" % [seconds/60,seconds%60]
 
 func verdict() -> String:
+	if cargo.get("hunt"):return "MISPLACED MANIFEST / SHIFT COMPLETE"
 	if cargo.spilled:return "SPECIAL DELIVERY. EXTRA MILEAGE."
 	if energy_used>0:return "A FEW DENTS. EVERY BOX DELIVERED."
 	return "SIGNED. SEALED. SUSPICIOUSLY INTACT."

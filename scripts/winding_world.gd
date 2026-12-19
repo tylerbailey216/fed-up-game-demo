@@ -52,7 +52,7 @@ func _ready() -> void:
 	# The construction stack occupies a shoulder, leaving a full truck-width bypass.
 	block(self,Vector3(143,.6,12),Vector3(3,1.2,5),Color("d5a359"),true)
 	sign_at(Vector3(153,4,-2),"ROAD WORK / KEEP LEFT",0)
-	sign_at(Vector3(101,4,98),"101 PARCEL AVE / DELIVERY 01",0)
+	sign_at(Vector3(101,4,98),"101 PARCEL AVE / LOADING" if recovery_fade else "101 PARCEL AVE / DELIVERY 01",0)
 	make_ramp(Vector3(76,0,77),PI/2)
 	make_ramp(Vector3(82,0,-14),-PI/2)
 	randomize_route()
@@ -88,6 +88,23 @@ func populate() -> void:
 	game.traffic.spawn_reference_car("pickup",traffic_route,8,.4,4.7)
 func make_ramp(at:Vector3,yaw:float) -> void:
 	var root:=Node3D.new();add_child(root);root.position=at;root.rotation.y=yaw;ramps.append(root)
+	if recovery_fade:
+		# Props stay on the work shoulder opposite the open bypass.
+		var edge:=1 if at.z>0 else -1
+		for i in 5:
+			var base:=Vector3(edge*4.0,0,-6+3*i)
+			block(root,base+Vector3.UP*.1,Vector3(.72,.15,.72),Color("231f30"))
+			for j in 3:
+				var w:=.53-j*.14
+				block(root,base+Vector3.UP*(.29+.24*j),Vector3(w,.24,w),Color("fff1d2") if j==1 else Color("ff691b"))
+		for j in 3:
+			block(root,Vector3(edge*5.8,.15+j*.3,1),Vector3(1.65,.22,3),Color("cc8744"))
+		for z in [-2,4]:
+			block(root,Vector3(edge*5.8,.58,z),Vector3(.22,1.15,.22),Color("272034"))
+		block(root,Vector3(edge*5.8,1.18,1),Vector3(.32,.42,6.4),Color("ff8525"))
+		for j in 6:
+			var stripe:=block(root,Vector3(edge*5.8,1.18,j-1.5),Vector3(.36,.43,.36),Color("fff1d2"))
+			stripe.rotation.x=.35
 	var mesh:=SurfaceTool.new();mesh.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var a:=Vector3(-2.2,-.12,-6);var b:=Vector3(2.2,-.12,-6);var c:=Vector3(2.2,1.2,6);var d:=Vector3(-2.2,1.2,6)
 	for p in [a,c,d,a,b,c]:mesh.add_vertex(p)
@@ -110,6 +127,9 @@ func _physics_process(delta:float) -> void:
 		if absf(at.x)<1.5 and at.z>3 and at.z<6 and at.y>.45 and van.planar_velocity.dot(ramp.global_basis.z)>7 and van.stunts.cooldown<=0:
 			van.stunts.launch(1.2,van.speed,0,true)
 func map_point(at:Vector3,rect:Rect2) -> Vector2:
+	if recovery_fade and rect.size.y<84:
+		# Preserve vertical separation between streets on short phone screens.
+		return rect.position+Vector2(5,11)+(Vector2(at.x,at.z)+Vector2(66,69))/Vector2(246,180)*(rect.size-Vector2(10,20))
 	return rect.position+Vector2(12,28)+(Vector2(at.x,at.z)+Vector2(75,75))/Vector2(260,205)*(rect.size-Vector2(24,45))
 func strip(points:Array[Vector3],offsets:Array,heights:Array,tone:Color,kind:String,neighbors:Array=[])->void:
 	var tool:=SurfaceTool.new();tool.begin(Mesh.PRIMITIVE_TRIANGLES)

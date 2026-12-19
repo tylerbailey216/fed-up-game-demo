@@ -29,6 +29,7 @@ var popup_time:=0.0
 var popup_last_at:=-10000
 var safety:=preload("res://scripts/package_safety.gd").new()
 var pickup_previous:=Vector3.ZERO
+var hunt:Node3D
 var arcade_run:Node3D
 var zen_drive:RefCounted
 var ledger:=preload("res://scripts/delivery_ledger.gd").new()
@@ -51,8 +52,13 @@ func _ready() -> void:
 		zen_drive=preload("res://scripts/zen_drive.gd").new();zen_drive.cargo=self
 		return
 	build_checkpoint()
+	if game.get("recovery_mode")==true:
+		ledger=preload("res://scripts/recovery_manifest.gd").new()
+		hunt=preload("res://scripts/lost_package_recovery.gd").new()
+		hunt.cargo=self
 	if game.arcade:
 		arcade_run=preload("res://scripts/arcade_run.gd").new();arcade_run.cargo=self;add_child(arcade_run)
+		if hunt:add_child(hunt)
 
 func build_checkpoint() -> void:
 	if game.get("zen")==true:return
@@ -78,7 +84,7 @@ func build_checkpoint() -> void:
 			art.block(checkpoint,Vector3(side*5.8,2.55,z),Vector3(.36,.2,.36),Color("ffd044"))
 	for z in [-7,7]:
 		art.block(checkpoint,Vector3(0,.06,z),Vector3(11.5,.05,.35),Color("fff1d2"))
-	var sign:=Label3D.new();sign.text="DEPOT / FINISH YOUR RUN\nDELIVER PARCELS, THEN STOP HERE";sign.font_size=56;sign.font=preload("res://assets/fonts/BarlowCondensed-Bold.ttf")
+	var sign:=Label3D.new();sign.text="FEDUP / DOCKING BAY" if game.get("recovery_mode")==true else "DEPOT / FINISH YOUR RUN\nDELIVER PARCELS, THEN STOP HERE";sign.font_size=56;sign.font=preload("res://assets/fonts/BarlowCondensed-Bold.ttf")
 	sign.pixel_size=.009;sign.outline_size=10;sign.modulate=Color("ffd044")
 	sign.billboard=BaseMaterial3D.BILLBOARD_ENABLED;sign.position=Vector3(0,4.8,0);checkpoint.add_child(sign)
 
@@ -89,7 +95,7 @@ func show_popup(message:String) -> void:
 
 func remaining_packages() -> int:
 	if zen_drive:return 0
-	if game.package_launch:return ledger.unsecured_count()
+	if hunt or game.package_launch:return ledger.unsecured_count()
 	if arcade_run and not spilled:return 0 # The untouched manifest is already aboard.
 	var count:=0
 	for item in packages:
@@ -104,8 +110,14 @@ func spill() -> void:
 	if spilled or damage<100:return
 	spilled=true;game.van.cargo_open=true
 	ledger.lose_load()
+	if hunt:
+		recovered=0
+		game.gameplay_feedback.last_pickup_count=0
 	if game.package_launch:recovered=quota-ledger.unsecured_count()
 	for i in quota:drop_package()
+	if hunt and ledger.unsecured_count()==0:
+		load_restored=true;game.van.cargo_open=false
+		return
 	game.van.notify_driver("TRUCK DISABLED / Recover %d packages" % ledger.unsecured_count())
 
 func drop_package() -> void:
@@ -172,7 +184,9 @@ func next_stage() -> void:
 	game.van.active=true
 	if is_instance_valid(game.get("gameplay_feedback")):game.gameplay_feedback.reset()
 	if arcade_run:
-		arcade_run.reset();game.van.notify_driver("NEW DELIVERY / FOLLOW PURPLE MARKERS / STOP AT GOLD BAY")
+		arcade_run.reset()
+		if hunt:hunt.reset();return
+		game.van.notify_driver("NEW DELIVERY / FOLLOW PURPLE MARKERS / STOP AT GOLD BAY")
 	else:game.van.notify_driver("STAGE %d / %s / %d PACKAGES" % [stage_index+1,stages[stage_index].name,quota])
 
 func can_repair_truck() -> bool:
@@ -258,8 +272,9 @@ func secure_package(item:Dictionary,target:String) -> void:
 
 func recover_package(item:Dictionary) -> void:
 	if item.state!="loose":return
+	var credited:bool=ledger.recover(int(item.id))
+	if hunt and not credited:return
 	item.state="returning"
-	ledger.recover(int(item.id))
 	# Credit contact immediately. The star flight is presentation, never a
 	# second pickup or a requirement to approach the rear of the truck.
 	recovered+=1
@@ -274,6 +289,9 @@ func restore_load(roadside:=false) -> void:
 	van.wrecked=false;van.flip_count=0;van.engine_on=not on_foot;van.cruise=false
 	van.cargo_open=false;van.speed=0;van.velocity=Vector3.ZERO;van.planar_velocity=Vector3.ZERO
 	van.crash_contact_active=true;van.crash_origin=van.position;van.crash_clear_time=0
+	if hunt:
+		show_popup("REPAIR COMPLETE / RETURN TO THE VAN")
+		return
 	show_popup("ROADSIDE REPAIR COMPLETE / CARGO SECURED\nENTER VEHICLE TO CONTINUE" if roadside else "ALL %d SECURED / TRUCK READY\nENTER TRUCK, THEN STOP AT COLLECTION" % quota)
 
 func update_checkpoint(delta:float) -> void:
@@ -318,12 +336,14 @@ func update_checkpoint(delta:float) -> void:
 		if game.incident and game.incident.dispatch:game.incident.dispatch.completed()
 
 func delivery_ready() -> bool:
+	if hunt:return ledger.ready()
 	if zen_drive:return false
 	if arcade_run:return arcade_run.route_finished() and (not spilled or load_restored) and ledger.ready()
 	return load_restored
 
 func _physics_process(delta:float) -> void:
 	if not game.driving:return
+	if hunt and complete:hunt.lock_vehicle();return
 	if game.career and game.career.active():
 		if on_foot and actor.is_on_floor():safe_foot_position=actor.position
 		safety.update(delta);return
@@ -353,10 +373,12 @@ func _physics_process(delta:float) -> void:
 		if on_foot and near.distance_to(Vector2(body.global_position.x,body.global_position.z))<1.15 and absf(at.y-body.global_position.y)<1.8:recover_package(item)
 	pickup_previous=at
 	if spilled and ledger.secured() and not load_restored:restore_load()
+	if hunt:hunt.tick(delta);return
 	if arcade_run:arcade_run.update(delta)
 	update_checkpoint(delta)
 
 func objective() -> String:
+	if hunt:return hunt.guidance().text
 	if game.highway.get("manual_arcade")==true:return preload("res://scripts/player_guidance.gd").step(self).text
 	if game.career and game.career.active():return game.career.objective()
 	if game.arcade and game.fleet.opportunities_enabled and game.fleet.current_mission=="freight_orientation" and not complete:return "FREIGHT ORIENTATION / LOAN SEMI / "+arcade_run.guidance()

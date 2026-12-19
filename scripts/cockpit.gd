@@ -73,6 +73,7 @@ func _process(delta:float) -> void:
 		pickup_pulse=maxf(0,pickup_pulse-delta);queue_redraw()
 
 func package_counter_text() -> String:
+	if cargo.hunt:return "%d / 8 RECOVERED" % cargo.recovered
 	if not cargo.spilled and cargo.game.package_launch:
 		var delivered:=0
 		for target in cargo.game.package_launch.targets:
@@ -190,7 +191,7 @@ func _draw() -> void:
 		if not zen_mode() and not (cargo.game.career and cargo.game.career.active()):
 			panel(Rect2(1012,533,242,64),PANEL,GOLD if pickup_pulse>0 else PURPLE,2)
 			caption(Vector2(1026,557),package_counter_text(),22,package_counter_color(),true)
-			caption(Vector2(1028,580),"AUTO RETURN / +%d" % pickup_increment if pickup_pulse>0 else "WALK OVER LOOSE PACKAGES",11,CYAN)
+			caption(Vector2(1028,580),"AUTO RETURN / +%d" % pickup_increment if pickup_pulse>0 else "RETURN TO VAN" if cargo.hunt and cargo.ledger.secured() else "WALK OVER LOOSE PACKAGES",11,CYAN)
 		caption(Vector2(278,701),"X INSPECT NEARBY / WASD MOVE / SHIFT RUN / C VIEW" if cargo.game.career and cargo.game.career.active() else ("X ENTER TRUCK / WASD SCREEN MOVE / SHIFT RUN / C OVERVIEW" if cargo.arcade_run else "X ENTER TRUCK WHEN NEAR / WASD WALK / SHIFT RUN / DRAG LOOK / G RECENTER"),14,CREAM,true)
 		if cargo.can_enter_truck():
 			preload("res://scripts/dashboard_ink.gd").plate(self,Rect2(1004,606,252,54),false,true)
@@ -273,6 +274,7 @@ func draw_package_guide() -> void:
 		draw_navigation_marker(checkpoint,"PURPLE ROUTE %d/%d" % [cargo.arcade_run.route_index+1,cargo.game.highway.route_points.size()],Color("c995ff"),badge)
 
 func route_hint_active() -> bool:
+	if cargo and cargo.hunt:return false
 	if cargo and not preload("res://scripts/delivery_instructions.gd").arrival(cargo).is_empty():return false
 	return cargo and cargo.arcade_run and not cargo.complete and not cargo.arcade_run.route_finished() and not (cargo.game.career and cargo.game.career.active()) and (not cargo.game.incident or cargo.game.incident.state in ["delivery","assignment"])
 
@@ -350,6 +352,12 @@ func message_time() -> float:
 func objective_presentation() -> Dictionary:
 	var info:Dictionary={"title":"NEXT ACTION","text":status_message() if cargo and vehicle else "","urgent":false}
 	if not cargo:return info
+	if cargo.hunt:
+		var job:Dictionary=cargo.hunt.guidance()
+		info.title="MISPLACED MANIFEST" if job.text.contains("/ 8") else "MISPLACED MANIFEST    %d / 8" % cargo.recovered
+		info.text=job.text;info.detail=job.label
+		if job.navigate:info.detail+=" / %d m" % roundi(cargo.player_position().distance_to(job.target))
+		return info
 	if cargo.arcade_run:
 		var step:Dictionary=preload("res://scripts/player_guidance.gd").step(cargo)
 		info.text=preload("res://scripts/guidance_copy.gd").objective(str(step.text))
@@ -408,6 +416,13 @@ func location_name() -> String:
 
 func draw_packages(rect:Rect2) -> void:
 	if not cargo or not vehicle.location_world:return
+	if cargo.hunt and not cargo.on_foot:
+		for area in cargo.hunt.areas():
+			var center:Vector2=vehicle.location_world.map_point(area,rect)
+			draw_circle(center,clampf(rect.size.x*.04,3,15),Color(1,.74,.1,.48))
+		var bay:Vector2=vehicle.location_world.map_point(cargo.checkpoint_position,rect)
+		draw_rect(Rect2(bay-Vector2(4,4),Vector2(8,8)),GOLD if cargo.ledger.ready() else CREAM,false,2)
+		if not cargo.hunt.stronger() and not cargo.ledger.ready():return
 	if zen_mode():
 		var connections:Node=cargo.game.zen_connections
 		if connections:
@@ -472,7 +487,7 @@ func draw_brand() -> void:
 	draw_string(LOGO_FACE,Vector2(37,46),"FedUp",HORIZONTAL_ALIGNMENT_LEFT,-1,30,CREAM)
 	var mayhem:bool=cargo and cargo.arcade_run!=null
 	caption(Vector2(130,45),"ZEN DRIVE" if zen_mode() else ("DELIVERY MAYHEM" if mayhem else "DRIVING SIMULATOR"),19,GOLD,true)
-	caption(Vector2(36,85),location_name() if zen_mode() else ("DRIVE / TOSS / DELIVER" if mayhem else "DOWNTOWN / CLEVELAND" if vehicle.location_world and vehicle.location_world.get("is_downtown") else ("I-480 / I-77 / OHIO" if vehicle.location_world else "TRAINING / CITY EXIT AHEAD")),15,GOLD,true)
+	caption(Vector2(36,85),location_name() if zen_mode() else ("LOST PACKAGE RECOVERY" if cargo and cargo.hunt else "DRIVE / TOSS / DELIVER" if mayhem else "DOWNTOWN / CLEVELAND" if vehicle.location_world and vehicle.location_world.get("is_downtown") else ("I-480 / I-77 / OHIO" if vehicle.location_world else "TRAINING / CITY EXIT AHEAD")),15,GOLD,true)
 	panel(Rect2(1100,20,153,34),PANEL,GOLD,2)
 	var view_label:="C  SWITCH VIEW"
 	if cargo and cargo.arcade_run and is_instance_valid(cargo.game.fixed_camera):view_label="C  CLOSER VIEW" if cargo.game.fixed_camera.preset==1 else "C  OVERVIEW"
@@ -492,7 +507,7 @@ func draw_route() -> void:
 		vehicle.location_world.draw_map(self,rect,cargo.player_position() if cargo else vehicle.position)
 		draw_packages(rect)
 		caption(rect.position+Vector2(12,20),"GPS / NEXT ACTION" if desktop_arcade() else location_name(),14 if desktop_arcade() else 11,GOLD,true)
-		caption(rect.position+Vector2(12,rect.size.y-10),"FREE ROAM" if cargo and cargo.game.seasonal and cargo.game.seasonal.exploring() else "FOLLOW HIGHLIGHTED DOT" if desktop_arcade() else ("PURPLE: ROUTE / BLUE: STOP" if cargo and cargo.arcade_run else "© OpenStreetMap contributors"),12 if desktop_arcade() else 10,CREAM)
+		caption(rect.position+Vector2(12,rect.size.y-10),"GOLD AREAS / WHITE BAY" if cargo and cargo.hunt else "FREE ROAM" if cargo and cargo.game.seasonal and cargo.game.seasonal.exploring() else "FOLLOW HIGHLIGHTED DOT" if desktop_arcade() else ("PURPLE: ROUTE / BLUE: STOP" if cargo and cargo.arcade_run else "© OpenStreetMap contributors"),12 if desktop_arcade() else 10,CREAM)
 		return
 	if traffic and traffic.in_city(vehicle.position):
 		caption(rect.position+Vector2(12,22),"LIVE CITY / FREE ROAM",12,GOLD,true)

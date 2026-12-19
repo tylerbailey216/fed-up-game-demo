@@ -16,6 +16,31 @@ var cutaway_buildings:Array[Dictionary]=[]
 var cutaway_count:=0
 var facade_material:ShaderMaterial
 var cutaway_clock:=0.0
+var reveal_points:Array=[]
+var recovery_fade:=false
+
+# The Compatibility renderer cannot rely on GeometryInstance3D.transparency.
+# A shared translucent proxy material per building keeps the physics untouched.
+func fade_cover(cover:Dictionary,amount:float) -> void:
+	if amount==0 and not cover.has("glass"):return
+	if not cover.has("glass"):
+		var glass:=StandardMaterial3D.new()
+		glass.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA
+		glass.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
+		glass.vertex_color_use_as_albedo=true
+		cover.glass=glass
+		cover.visuals=[]
+		if cover.root is GeometryInstance3D:cover.visuals.append([cover.root,cover.root.material_override])
+		for mesh in cover.root.find_children("*","MeshInstance3D",true,false):
+			cover.visuals.append([mesh,mesh.material_override])
+		cover.signs=cover.root.find_children("*","Label3D",true,false)
+	if amount>0:
+		cover.glass.albedo_color=Color(.73,.8,.97,lerpf(.85,.09,amount))
+	for pair in cover.visuals:
+		if is_instance_valid(pair[0]):pair[0].material_override=cover.glass if amount>0 else pair[1]
+	for sign in cover.signs:sign.visible=amount<.4
+	cover.fade=amount
+
 var cutaway_audit_us:=0
 var radial_probes:Array[Vector3]=[]
 
@@ -187,10 +212,13 @@ func update_cutaways(camera:Camera3D,focus:Vector3,walking:bool,delta:=.016) -> 
 	var started:=Time.get_ticks_usec()
 	if radial_probes.is_empty():
 		for i in 8:radial_probes.append(Vector3(cos(i*TAU/8),0,sin(i*TAU/8)))
-	var radius:float=6 if walking else 9
+	var radius:float=(1.0 if walking else 2.6) if recovery_fade else (6 if walking else 9)
 	var samples:Array[Vector3]=[focus,Vector3(focus.x,.2,focus.z)]
 	for probe in radial_probes:samples.append(Vector3(focus.x,.4,focus.z)+probe*radius)
+	if recovery_fade:
+		for point in reveal_points:samples.append(point)
 	var from:=camera.global_position
+	if recovery_fade:radius=22
 	var low:=Vector3(minf(from.x,focus.x-radius),-100,minf(from.z,focus.z-radius))
 	var high:=Vector3(maxf(from.x,focus.x+radius),100,maxf(from.z,focus.z+radius))
 	cutaway_count=0
@@ -203,12 +231,17 @@ func update_cutaways(camera:Camera3D,focus:Vector3,walking:bool,delta:=.016) -> 
 				if sample.x>cover.low.x and sample.x<cover.high.x and sample.z>cover.low.z and sample.z<cover.high.z:continue
 				if bounds.intersects_segment(from,sample)!=null:blocks=true;break
 		cover.hold=.3 if blocks else maxf(0,float(cover.hold)-elapsed)
-		cover.root.visible=true # Keep the complete neighborhood stable; player uses a readable foreground sprite.
+		if recovery_fade:
+			var amount:=move_toward(float(cover.get("fade",0)),1.0 if cover.hold>0 else 0.0,elapsed*(8 if blocks else 4))
+			if amount!=float(cover.get("fade",0)):fade_cover(cover,amount)
+			if amount>0:cutaway_count+=1
+		cover.root.visible=true
 		if not cover.root.visible:cutaway_count+=1
 	cutaway_audit_us=Time.get_ticks_usec()-started
 
 func restore_cutaways() -> void:
-	for cover in cutaway_buildings:cover.root.show();cover.hold=0
+	for cover in cutaway_buildings:
+		cover.root.show();cover.hold=0;fade_cover(cover,0)
 	cutaway_count=0
 
 func sign_at(at:Vector3,value:String,yaw:float) -> void:

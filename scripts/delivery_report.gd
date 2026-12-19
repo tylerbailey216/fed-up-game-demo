@@ -28,8 +28,8 @@ func _ready() -> void:
 	garage.add_theme_font_override("font",LOGO);garage.add_theme_font_size_override("font_size",20)
 	garage.pressed.connect(func():
 		game.return_to_menu()
-		if not game.seasonal_enabled:game.open_garage());add_child(garage)
-	if game.seasonal_enabled:garage.text="MAIN MENU"
+		if not game.seasonal_enabled and not game.recovery_mode:game.open_garage());add_child(garage)
+	if game.seasonal_enabled or game.recovery_mode:garage.text="MAIN MENU"
 
 func _process(delta:float) -> void:
 	if not game.cargo.complete:
@@ -57,7 +57,7 @@ func _process(delta:float) -> void:
 	modulate=Color(1,1,1,.82+.18*settle)
 	replay.position=Vector2(24,426) if compact else Vector2(36,368)
 	replay.size=Vector2(152,54) if compact else Vector2(350,62)
-	replay.text="DRIVE AGAIN" if compact else "ONE MORE DELIVERY"
+	replay.text="NEXT SHIFT" if game.recovery_mode else "DRIVE AGAIN" if compact else "ONE MORE DELIVERY"
 	garage.position=Vector2(188,426) if compact else Vector2(398,368)
 	garage.size=Vector2(152,54) if compact else Vector2(186,62)
 	# The completion button is live from the first frame. Results never impose
@@ -112,10 +112,13 @@ func _draw() -> void:
 	draw_rect(Rect2(14,14,design.x-28,83),Color("48265f"))
 	Ink.hatch(self,Rect2(14,14,design.x-28,9))
 	words(Vector2(left,57),"FedUp / DISPATCH REPORT",28 if compact else 38,Color("ffd044"),LOGO)
-	words(Vector2(left,83),"DELIVERY MAYHEM / ROUND COMPLETE",15 if compact else 18,Color("d9c0e4"))
+	words(Vector2(left,83),"FEDUP / DOCKED" if game.recovery_mode else "DELIVERY MAYHEM / ROUND COMPLETE",15 if compact else 18,Color("d9c0e4"))
 	wrapped(Vector2(left,129 if compact else 137),run.verdict(),22 if compact else 26,design.x-left*2,Color("ffd044"),LOGO)
 	var time_value:="%d:%02d" % [displayed_seconds/60,displayed_seconds%60]
 	var rows:Array=[["MANIFEST","%02d / %02d DELIVERED" % [displayed_manifest,game.cargo.quota]],["ROUND TIME",time_value+" / NO DEADLINE"],["TRUCK ENERGY USED","%d%%" % displayed_energy],["PACKAGE SCRAMBLE","%02d AUTO-COLLECTED" % displayed_recovered if game.cargo.spilled else "LOAD STAYED SECURED"]]
+	if game.recovery_mode:
+		rows[0][1]="%d / 8 RECOVERED" % displayed_manifest
+		rows[3]=["COLLISIONS","%d   /   %d SPILLED" % [game.cargo.collision_count,game.cargo.packages.size()]]
 	for i in rows.size():
 		var y:float=(179+i*54) if compact else (180+i*40)
 		var tone:=Color("f3ebd8");tone.a=.5+.5*row_progress(i)

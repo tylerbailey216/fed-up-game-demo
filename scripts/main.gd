@@ -55,6 +55,7 @@ var flight:=preload("res://scripts/sleigh_flight.gd").new()
 var flight_button:Button
 var sleigh_snow:MultiMeshInstance3D
 var automated_run:=false
+var recovery_mode:=false
 var has_started:=false
 var incident:Node3D
 var package_launch:Node3D
@@ -122,12 +123,20 @@ func _ready() -> void:
 	if "--fleet-test" in args:location="arcade"
 	if "--incident-test" in args:location="arcade"
 	if "--boss-test" in args:location="arcade"
+	if "--recovery-test" in args:location="arcade"
 	if "--winding-test" in args:location="arcade"
 	if "--winding" in args:location="arcade"
 	if "--package-test" in args:location="arcade"
 	if "--progression-test" in args:location="arcade"
 	if dispatch_prototype and validation_run:location="arcade"
 	outerbelt=location=="motorway";arcade=location=="arcade" and not legacy_test
+	var preview:bool="--recovery" in args or "--recovery-test" in args
+	if OS.has_feature("web"):preview=bool(JavaScriptBridge.eval("new URLSearchParams(location.search).has('recovery')"))
+	recovery_mode=arcade and preview
+	if recovery_mode:
+		dispatch_prototype=false;career_prototype=false;vehicle_id="truck"
+		# Isolated prototype ledger. Never write real career or fleet records.
+		fleet.persistent=false
 	seasonal_enabled=arcade and career_prototype and ((not automated_run and not qa_run) or "--seasonal-test" in args or "--seasonal-qa" in args)
 	if seasonal_enabled:
 		var assignment:=preload("res://scripts/career_state.gd").new();assignment.path="user://fedup_career.cfg" if not dispatch_review else "user://fedup_career_preview.cfg"
@@ -140,9 +149,10 @@ func _ready() -> void:
 	if "--city-curb-return-test" in args or "--city-curb-return-capture" in args:zen=true
 	if "--scenery-test" in args:zen=true
 	highway = preload("res://scripts/arcade_world.gd").new() if arcade else (preload("res://scripts/independence.gd").new() if outerbelt else (Highway.new() if legacy_test else preload("res://scripts/downtown.gd").new()))
-	if arcade and ((not automated_run and not qa_run and not package_prototype and not progression_prototype) or "--winding-test" in args or "--winding" in args):
+	if arcade and (recovery_mode or (not automated_run and not qa_run and not package_prototype and not progression_prototype) or "--winding-test" in args or "--winding" in args):
 		highway.free()
 		highway=preload("res://scripts/winding_world.gd").new();highway.game=self
+		highway.recovery_fade=recovery_mode
 	if outerbelt:highway.zen_expanded=zen
 	add_child(highway)
 	if outerbelt:preload("res://scripts/terrain_surface.gd").motorway_index(highway)
@@ -234,9 +244,9 @@ func _ready() -> void:
 	# isolated; the incident QA fixture exercises the default player path.
 	var incident_enabled:bool=dispatch_prototype or (not automated_run and (not "--fleet-qa" in args or "--incident-qa" in args)) or "--incident" in args or "--incident-test" in args or "--package-test" in args or "--boss-test" in args
 	if progression_prototype and fleet.current_mission=="freight_orientation":incident_enabled=false
-	if arcade and incident_enabled:
+	if arcade and incident_enabled and not recovery_mode:
 		incident=preload("res://scripts/alien_incident.gd").new();incident.game=self;add_child(incident)
-	if arcade and (package_prototype or highway.get("manual_arcade")==true):
+	if arcade and not recovery_mode and (package_prototype or highway.get("manual_arcade")==true):
 		package_launch=preload("res://scripts/package_launch_prototype.gd").new();package_launch.game=self;add_child(package_launch)
 	if arcade and career_prototype:
 		career=preload("res://scripts/career_story.gd").new();career.game=self;add_child(career)
@@ -249,6 +259,9 @@ func _ready() -> void:
 		var tests:=preload("res://scripts/seasonal_tests.gd").new();add_child(tests);await tests.run(self);return
 	if "--boss-test" in args:
 		var tests:=preload("res://scripts/alien_encounter_tests.gd").new();add_child(tests);await tests.run(self);return
+	if "--recovery-test" in args:
+		var test:=preload("res://scripts/recovery_tests.gd").new()
+		add_child(test);await test.run(self);return
 	if "--winding-test" in args:
 		var tests:=preload("res://scripts/winding_tests.gd").new();add_child(tests);await tests.run(self);return
 	if "--winding-qa" in args:
@@ -670,6 +683,7 @@ func build_ui() -> void:
 	menu_art = preload("res://scripts/menu_art.gd").new()
 	menu_art.outerbelt = outerbelt
 	menu_art.arcade=arcade
+	menu_art.recovery=recovery_mode
 	menu_art.zen=zen
 	layer.add_child(menu_art)
 	menu_art.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -692,14 +706,18 @@ func build_ui() -> void:
 	var choices := VBoxContainer.new()
 	choices.add_theme_constant_override("separation",8)
 	margin.add_child(choices)
-	menu_title = text_label("TAKE THE LONG WAY." if zen else "LET'S DELIVER.",40)
+	menu_title = text_label("TAKE THE LONG WAY." if zen else ("LOST PACKAGE RECOVERY" if recovery_mode else "LET'S DELIVER."),40)
 	menu_title.add_theme_font_override("font",preload("res://assets/fonts/Bangers-Regular.ttf"))
 	choices.add_child(menu_title)
-	choices.add_child(text_label("ZEN DRIVE\nCITY STREETS / OPEN ROAD" if zen else "DELIVERY MAYHEM\nDRIVE. TOSS. DELIVER.",24))
+	choices.add_child(text_label("ZEN DRIVE\nCITY STREETS / OPEN ROAD" if zen else ("MISPLACED MANIFEST / 8 BOXES" if recovery_mode else "DELIVERY MAYHEM\nDRIVE. TOSS. DELIVER."),24))
 	start_button = button("Start Zen Drive" if zen else "Start Route",request_start,choices)
 	if seasonal_enabled:start_button.text="START ASSIGNED VAN ROUTE"
-	if arcade:choices.add_child(text_label("Stop at addresses. Exit, take & aim, then throw.\nLand both in orange targets. Finish at gold depot."+("\nDrag scene to look around. G / hold VIEW: reset." if highway.get("manual_arcade")==true else ""),24))
+	if recovery_mode:
+		start_button.text="START RECOVERY"
+		choices.add_child(text_label("Search gold areas in any order. Drive near boxes.\nStop in the FedUp bay with all eight. No timer.\nDrag to rotate. G / hold VIEW to reset.",24))
+	elif arcade:choices.add_child(text_label("Stop at addresses. Exit, take & aim, then throw.\nLand both in orange targets. Finish at gold depot."+("\nDrag scene to look around. G / hold VIEW: reset." if highway.get("manual_arcade")==true else ""),24))
 	garage_button=button("Vehicle garage",open_garage,choices)
+	if recovery_mode:garage_button.hide()
 	var primary:=StyleBoxFlat.new();primary.bg_color=Color("ffcb47");primary.border_color=Color("130d1b");primary.set_border_width_all(3);primary.set_corner_radius_all(3);primary.shadow_color=Color("130d1b");primary.shadow_size=3
 	for state in ["normal","hover","pressed","focus"]:start_button.add_theme_stylebox_override(state,primary)
 	start_button.add_theme_color_override("font_color",Color("23152f"));start_button.add_theme_color_override("font_hover_color",Color("23152f"));start_button.add_theme_color_override("font_focus_color",Color("23152f"))
@@ -710,10 +728,10 @@ func build_ui() -> void:
 	if seasonal_enabled:
 		farm_return_button=button("Return to farm / retry borrowed vehicle",func():
 			if seasonal:seasonal.return_early(),choices)
-	if arcade:
+	if arcade and not recovery_mode:
 		button("Orb inventory / effects",func():
 			if career:career.open_inventory(),choices)
-	button("Start over / delete saved progress",confirm_new_game,choices)
+	if not recovery_mode:button("Start over / delete saved progress",confirm_new_game,choices)
 	if not legacy_test and not arcade:
 		var credit := LinkButton.new()
 		credit.text = "Map data: © OpenStreetMap contributors / ODbL"
@@ -723,7 +741,7 @@ func build_ui() -> void:
 	choices.add_child(text_label(("WASD / arrows: direction / SPACE: accelerator / SHIFT: brake\nTouch: direction stick + GAS / BRAKE / X enter or exit" if highway.get("manual_arcade")==true else "WASD / arrows or thumbstick: point to drive\nRelease to stop / X enter or exit / C or VIEW distance") if arcade else "WASD drive / X exit or re-enter truck / C camera\nTouch: landscape recommended / portrait supported",18))
 	if FileAccess.file_exists("res://data/build_version.json"):
 		var version:Dictionary=JSON.parse_string(FileAccess.get_file_as_string("res://data/build_version.json"))
-		choices.add_child(text_label("BUILD "+str(version.state_id),14))
+		choices.add_child(text_label("LOCAL PROTOTYPE / PHASE 1" if recovery_mode else "BUILD "+str(version.state_id),14))
 	hud.hide()
 	start_button.grab_focus()
 	if DisplayServer.get_name() != "headless":
@@ -740,7 +758,7 @@ func build_ui() -> void:
 	shortcuts.theme = menu.theme
 	shortcuts.position = Vector2(540,18)
 	hud.add_child(shortcuts)
-	for entry in ([["I  Inventory",func(): open_inventory()]] if arcade else [])+[["M  GPS",func(): dashboard_key(KEY_M)],["N  Destination",func(): navigation.next_target()],["Tab  Dashboard",toggle_options]]:
+	for entry in ([["I  Inventory",func(): open_inventory()]] if arcade and not recovery_mode else [])+[["M  GPS",func(): dashboard_key(KEY_M)],["N  Destination",func(): navigation.next_target()],["Tab  Dashboard",toggle_options]]:
 		if not legacy_test and entry[0]=="N  Destination": entry[0]="N  Road info"
 		var shortcut := Button.new()
 		shortcut.text = entry[0]
@@ -1015,6 +1033,7 @@ func start_drive() -> void:
 		fixed_camera.preset=0;van.set_view(false);fixed_camera.update_camera(0)
 	else:van.set_view(true if entering else van.cockpit)
 	if cargo:
+		if recovery_mode and cargo.complete:cargo.next_stage()
 		cargo.pause_packages(false)
 		if cargo.on_foot: cargo.actor.camera.make_current()
 	hud.show()
@@ -1063,7 +1082,7 @@ func erase_progress_paths(paths:Array) -> Error:
 	return OK
 
 func open_garage() -> void:
-	if seasonal_enabled:van.notify_driver("WORK VEHICLES ARE ISSUED BY EMPLOYERS / DISCOVER JOBS IN TOWN");return
+	if recovery_mode or seasonal_enabled:van.notify_driver("WORK VEHICLES ARE ISSUED BY EMPLOYERS / DISCOVER JOBS IN TOWN");return
 	if career and career.active():van.notify_driver("COMPANY VEHICLES RECLAIMED / CONTINUE ON FOOT");return
 	if incident and (incident.state in ["call","recall","hatching","revealed","containment","disciplinary","assignment_failed"] or (incident.state=="delivery" and cargo.complete)):
 		van.notify_driver("FINISH THIS DISPATCH ASSIGNMENT OR REVIEW BEFORE CHANGING VEHICLES");return
@@ -1087,7 +1106,7 @@ func _process(_delta:float) -> void:
 		if career and career.active():garage_button.disabled=true;garage_button.text="Company vehicles reclaimed / on foot"
 		garage_button.text="Vehicle garage / finish dispatch first" if recall_busy and dispatch_prototype else ("Vehicle garage / finish recall first" if recall_busy else ("Vehicle garage / finish route first" if route_busy else "Vehicle garage"))
 		if career and career.active():garage_button.text="Company vehicles reclaimed / on foot"
-		if seasonal_enabled:garage_button.disabled=true;garage_button.text="Work vehicles / issued by employers"
+		if recovery_mode or seasonal_enabled:garage_button.disabled=true;garage_button.text="Work vehicles / issued by employers"
 	if farm_return_button:farm_return_button.visible=seasonal!=null and seasonal.borrowed()
 	if not flight_button and hud:
 		flight_button=Button.new();flight_button.theme=menu.theme;flight_button.custom_minimum_size=Vector2(150,52)
@@ -1118,7 +1137,7 @@ func return_to_menu() -> void:
 	menu_art.show()
 	set_menu_camera()
 	menu_title.text = "TAKE YOUR TIME." if zen else "LET'S DRIVE."
-	start_button.text = "Resume drive" if has_started else ("Start Zen Drive" if zen else "Start Route")
+	start_button.text = "NEW SHIFT" if recovery_mode and cargo.complete else "Resume drive" if has_started else ("Start Zen Drive" if zen else "Start Route")
 	start_button.grab_focus()
 
 func reset_van() -> void:

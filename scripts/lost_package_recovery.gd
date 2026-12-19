@@ -1,0 +1,209 @@
+extends Node3D
+## The actor, damage model, roadside boxes and receipt sink remain shared.
+const COUNT:=8
+# Surveyed curb and loading apron coordinates. Each row is a difficulty band.
+const POOLS:=[
+	[Vector2(-28,44),Vector2(24,59),Vector2(38,25),Vector2(-38,22),
+	Vector2(-54,-22),Vector2(-20,-44),Vector2(23,-59),Vector2(38,-20),
+	Vector2(8,22),Vector2(-8,-26),Vector2(24,8),Vector2(-22,-8)],
+	[Vector2(35,68),Vector2(67,94),Vector2(98,91),Vector2(155,42),
+	Vector2(118,-6),Vector2(93,0),Vector2(63,0),Vector2(131,34)],
+	[Vector2(68,69),Vector2(92,-22),Vector2(158,27),Vector2(116,84)]]
+const MIX:=[5,2,1]
+enum Phase { SEARCH, DOCKING, DOCKED }
+var phase:=Phase.SEARCH
+var cargo:Node
+var game:Node
+var sites:Array[Vector3]=[]
+var parcels:Dictionary={}
+var idle:=0.0
+var hold:=0.0
+var previous:Vector3
+var flash:=0.0
+var receipt:Dictionary={}
+var pose:Transform3D
+var inside:=false
+var picked:=0
+var capture:=false
+
+func _ready() -> void:
+	game=cargo.game
+	capture=OS.has_feature("web") and bool(JavaScriptBridge.eval("location.hostname==='127.0.0.1' && new URLSearchParams(location.search).has('capture')"))
+	reset()
+
+func selection(seed_value:int) -> Array[Vector3]:
+	var rng:=RandomNumberGenerator.new()
+	rng.seed=seed_value
+	var chosen:Array[Vector3]=[]
+	for tier in MIX.size():
+		var pool:Array=POOLS[tier].duplicate()
+		for i in MIX[tier]:
+			var pin:Vector2=pool.pop_at(rng.randi_range(0,pool.size()-1))
+			chosen.append(Vector3(pin.x,.78,pin.y))
+	return chosen
+
+func reset() -> void:
+	for node in parcels.values():node.queue_free()
+	parcels.clear()
+	phase=Phase.SEARCH
+	hold=0;idle=0;flash=0;picked=0;inside=false;receipt={}
+	var next:=selection(712 if (game.automated_run or capture) and sites.is_empty() else randi())
+	if game.automated_run and not sites.is_empty():next=selection(713)
+	while next==sites:next=selection(randi())
+	sites=next
+	cargo.quota=COUNT
+	cargo.ledger.assign(COUNT)
+	cargo.arcade_run.marker.hide()
+	previous=game.van.position
+	for id in COUNT:
+		var box:=Node3D.new()
+		add_child(box);box.position=sites[id];parcels[id]=box
+		preload("res://scripts/package_visual.gd").build(box,1.25,game.highway.art)
+		var ring:=MeshInstance3D.new()
+		var mesh:=TorusMesh.new()
+		mesh.inner_radius=1.12;mesh.outer_radius=1.26;mesh.rings=24;mesh.ring_segments=6
+		ring.mesh=mesh;ring.material_override=game.highway.art.material(Color("ffc633"),true)
+		box.add_child(ring);ring.position.y=-.48
+		var tag:=Label3D.new()
+		tag.text="PICKUP";tag.font=preload("res://assets/fonts/Bangers-Regular.ttf")
+		tag.font_size=46;tag.outline_size=10;tag.pixel_size=.018
+		tag.position.y=1.65;tag.modulate=Color("ffd044")
+		tag.billboard=BaseMaterial3D.BILLBOARD_ENABLED
+		box.add_child(tag);tag.visible=false
+
+func nearby_points(focus:Vector3) -> Array:
+	var result:=[]
+	for id in parcels:
+		if focus.distance_squared_to(sites[id])<400:result.append(sites[id])
+	for item in cargo.packages:
+		if item.state=="loose" and is_instance_valid(item.body) and focus.distance_to(item.body.position)<18:result.append(item.body.position)
+	return result
+
+func collect(id:int) -> bool:
+	if not cargo.ledger.collect(id):return false
+	var box:Node3D=parcels[id]
+	parcels.erase(id)
+	cargo.recovered=cargo.ledger.aboard()
+	picked+=1;flash=1.1;idle=0
+	game.gameplay_feedback.pickup(box.position,picked,COUNT)
+	var tween:=box.create_tween().set_parallel()
+	tween.tween_property(box,"position",game.van.position+Vector3.UP*2,.21)
+	tween.tween_property(box,"scale",Vector3.ONE*.03,.21)
+	tween.chain().tween_callback(box.queue_free)
+	return true
+
+# Local browser captures reposition only the van. Collection, dock and
+# reward still use ordinary physics ticks. Disabled on public hosts.
+func capture_frame() -> void:
+	var command:String=str(JavaScriptBridge.eval("window.recoveryMove || ''"))
+	if command!="":
+		JavaScriptBridge.eval("window.recoveryMove=''")
+		var van:Node=game.van
+		if command=="dock":van.position=cargo.checkpoint_position+Vector3.UP*.08
+		elif command=="works":
+			van.position=Vector3(67,.1,83)
+		elif command=="tower":
+			van.position=Vector3(-24,.1,-51.5)
+			game.fixed_camera.requested=PI
+		elif command=="near" and not parcels.is_empty():van.position=sites[parcels.keys()[0]]+Vector3(-7,-.7,0)
+		elif command=="box" and not parcels.is_empty():van.position=sites[parcels.keys()[0]]-Vector3.UP*.7
+		van.speed=0;van.planar_velocity=Vector3.ZERO;van.velocity=Vector3.ZERO
+		previous=van.position
+	var state:={"count":cargo.recovered,"done":cargo.complete,"cuts":game.highway.cutaway_count,"bearing":game.fixed_camera.bearing,"hold":hold,"flash":flash,"pos":[game.van.position.x,game.van.position.z]}
+	JavaScriptBridge.eval("window.recoveryState="+JSON.stringify(state))
+
+func tick(delta:float) -> void:
+	if capture:capture_frame()
+	if phase==Phase.DOCKED:
+		lock_vehicle()
+		return
+	var van:Node=game.van
+	cargo.arcade_run.elapsed+=delta
+	idle+=delta;flash=maxf(0,flash-delta)
+	var at:Vector3=van.global_position
+	var usable:bool=not cargo.on_foot and not van.overturned and not van.wrecked and not van.stunts.active
+	var start:=previous if previous.distance_to(at)<9 else at
+	previous=at
+	for id in parcels.keys():
+		var point:=sites[id]
+		var distance:=point.distance_to(at)
+		var box:Node3D=parcels[id]
+		var tag:Label3D=box.get_child(-1)
+		tag.visible=distance<18 or ((idle>25 or parcels.size()==1) and distance<38)
+		tag.no_depth_test=distance<18
+		if distance<24:cargo.ledger.discover(id)
+		if usable and distance<14:
+			var near:=Geometry3D.get_closest_point_to_segment(point,start,at)
+			if near.distance_to(point)<4.6:collect(id)
+	var local:Vector3=cargo.checkpoint.to_local(at)
+	inside=absf(local.x)<4.65 and absf(local.z)<5.75 and absf(local.y)<1
+	var can_dock:bool=inside and usable and cargo.ledger.ready() and van.is_on_floor() and absf(van.speed)<.45 and van.planar_velocity.length()<.45
+	hold=hold+delta if can_dock else 0.0
+	phase=Phase.DOCKING if can_dock else Phase.SEARCH
+	if hold>=.8:
+		# The bay intersects a live street. Never snap into another vehicle.
+		var clear:=false
+		for lateral in [0.0,-2.9,2.9]:
+			var at_bay:Vector3=cargo.checkpoint.to_global(Vector3(lateral,.08,0))
+			if van.recovery_space_clear(at_bay,cargo.checkpoint.rotation.y):
+				pose=Transform3D(cargo.checkpoint.global_basis,at_bay)
+				clear=true
+				break
+		if not clear:return
+		receipt=cargo.ledger.receipt(true,true)
+		if receipt.is_empty():return
+		phase=Phase.DOCKED
+		game.fleet.award(receipt)
+		game.gameplay_feedback.completed()
+		cargo.complete=true;van.delivery_complete=true
+		game.touch_controls.release_inputs()
+		lock_vehicle()
+		if capture:capture_frame()
+
+func lock_vehicle() -> void:
+	var van:Node=game.van
+	van.active=false;van.engine_on=false;van.parking_brake=true;van.cruise=false
+	van.velocity=Vector3.ZERO;van.planar_velocity=Vector3.ZERO
+	van.speed=0;van.lateral_speed=0;van.yaw_rate=0;van.steering=0
+	van.global_transform=pose
+
+func stronger() -> bool:
+	return idle>32 or parcels.size()==1
+
+func areas() -> Array[Vector3]:
+	var areas_out:Array[Vector3]=[]
+	for id in parcels:
+		areas_out.append(sites[id].snapped(Vector3(12,1,12)))
+	return areas_out
+
+func guidance() -> Dictionary:
+	var at:Vector3=cargo.player_position()
+	var step:={"text":"RECOVER PACKAGES  %d / 8" % cargo.recovered,"label":"SEARCH GOLD AREAS","target":at,"navigate":false}
+	if phase==Phase.DOCKED:step.text="SHIFT COMPLETE";step.label="MISPLACED MANIFEST"
+	elif cargo.on_foot:
+		step.target=game.van.position;step.navigate=true;step.label="YOUR VAN"
+		step.text="REPAIR YOUR VAN" if cargo.can_repair_truck() else "RETURN TO YOUR VAN"
+		if cargo.can_repair_truck():step.label=preload("res://scripts/vehicle_access.gd").instruction(game,"REPAIR VAN")
+		elif cargo.can_enter_truck():step.label=preload("res://scripts/vehicle_access.gd").instruction(game,"ENTER VAN")
+		if cargo.ledger.unsecured_count()>0:
+			step.text="RECOVER %d SPILLED" % cargo.ledger.unsecured_count()
+			step.label="WALK TO BOX"
+			var best:=INF
+			for item in cargo.packages:
+				if item.state=="loose" and is_instance_valid(item.body) and at.distance_to(item.body.position)<best:
+					step.target=item.body.position;best=at.distance_to(step.target)
+	elif game.van.overturned:step.text="RIGHT YOUR VAN";step.label="WAIT UNTIL SETTLED"
+	elif phase==Phase.DOCKING:step.text="DOCKING";step.label="WAIT FOR CLEAR BAY" if hold>=.8 else "HOLD POSITION"
+	elif cargo.ledger.ready():
+		step.text="STOP IN THE GOLD BAY" if inside else "RETURN TO FEDUP"
+		step.target=cargo.checkpoint_position;step.label="DOCKING BAY";step.navigate=true
+	elif inside:
+		step.text="%d PACKAGES REMAINING" % (COUNT-cargo.recovered)
+		step.label="RETURN WITH ALL EIGHT"
+	elif flash>0:step.text="PACKAGE FOUND  %d / 8" % cargo.recovered
+	elif stronger() and not parcels.is_empty():
+		var best:=INF
+		for area in areas():
+			if area.distance_to(at)<best:best=area.distance_to(at);step.target=area
+		step.label="SEARCH AREA";step.navigate=true
+	return step

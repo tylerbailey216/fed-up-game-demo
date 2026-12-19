@@ -1,6 +1,7 @@
 extends RefCounted
 ## One next action shared by HUD, GPS and the edge marker in ordinary Mayhem.
 static func step(cargo:Node) -> Dictionary:
+	if cargo.get("hunt"):return cargo.hunt.guidance()
 	var result:=raw_step(cargo)
 	# Menu actions have no world destination. Do not send players back to the
 	# dumpster just to open an orb that is already in their inventory.

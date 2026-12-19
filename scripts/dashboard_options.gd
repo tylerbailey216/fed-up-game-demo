@@ -49,7 +49,9 @@ func _ready() -> void:
 		gps.add_child(game.text_label("Local loop destinations",18))
 		for target in 4:
 			game.button(game.navigation.DESTINATIONS[target],game.navigation.select_target.bind(target),gps)
-	if game.arcade:
+	if game.get("recovery_mode")==true:
+		gps.add_child(game.text_label("MISPLACED MANIFEST / NO TIMER\nSearch gold areas in any order. Drive close to collect.\nWASD or stick to steer. Space for gas, Shift to brake.\nDrag to orbit. G or hold VIEW to reset.\nAfter a wreck walk over spilled cargo. Return to the van.\nWith 8 aboard, stop inside the gold docking bay.",14))
+	elif game.arcade:
 		gps.add_child(game.text_label("POINT TO DRIVE / RELEASE TO STOP\nWASD, arrow keys or the MOVE thumbstick.\nThe truck turns toward your screen direction.\nC / VIEW changes distance; the streets stay aligned.\nX / WALK exits; X / ENTER re-enters beside the truck.\nWalk over every loose box to repair an empty life bar.\nFollow purple markers, then stop at the gold bay.",14))
 	elif game.zen:
 		gps.add_child(game.text_label("ZEN DRIVE / CITY STREETS + OPEN ROAD\nFollow cyan GPS markers and roadside signs to drive between areas.\nNo timed delivery, cargo quota or permanent damage.\nWASD: gas/brake and steering. S holds brake, then reverse.\nTouch: select D/R or pull the stick down, then hold GAS.\nX exits / re-enters beside the truck; C cycles cameras.\nDrag the road to look around; G / hold VIEW recenters.",14))

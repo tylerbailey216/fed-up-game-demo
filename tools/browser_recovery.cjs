@@ -1,0 +1,70 @@
+const {chromium}=require(process.env.FEDUP_PLAYWRIGHT || './webqa/node_modules/playwright');
+const fs=require('fs');
+(async()=>{
+ const browser=await chromium.launch({executablePath:'C:/Program Files/Google/Chrome/Application/chrome.exe',headless:true,args:['--enable-webgl']});
+ const out='build/review/';
+ fs.mkdirSync(out,{recursive:true});
+ try{
+  const page=await browser.newPage({viewport:{width:1280,height:720},hasTouch:true});
+  page.setDefaultTimeout(90000);
+  const errors=[];
+  page.on('pageerror',e=>errors.push(String(e)));
+  page.on('console',m=>{if(/SCRIPT ERROR|Parse Error|Invalid call/.test(m.text())&&errors.length<5){console.error(m.text());errors.push(m.text())}});
+  const wait=ms=>page.waitForTimeout(ms);
+  const shot=name=>page.screenshot({path:out+name+'.png'});
+  const move=async name=>{await page.evaluate(c=>window.recoveryMove=c,name);await page.waitForFunction(()=>window.recoveryMove==='')};
+  const state=()=>page.evaluate(()=>window.recoveryState);
+  await page.goto('http://127.0.0.1:18768/?recovery&capture');
+  await page.waitForFunction(()=>window.fedupRuntime?.menu);
+  await page.locator('#loading').waitFor({state:'hidden'});
+  await wait(900);await shot('menu');
+  const {start:[x,y,w,h],viewport:[a,b]}=await page.evaluate(()=>window.fedupRuntime);
+  await page.mouse.click((x+w/2)*1280/a,(y+h/2)*720/b);
+  await page.waitForFunction(()=>window.recoveryState);
+  await wait(900);await shot('search');
+  await move('works');await wait(1600);await shot('works');
+  await move('near');await wait(1200);await shot('parcel');
+  await move('box');await page.waitForFunction(()=>window.recoveryState.count===1);
+  await shot('pickup');
+  await move('tower');await wait(3000);await shot('tower');
+  if(!(await state()).cuts)throw Error('No obstruction fade');
+  console.log('Tower',await state());
+  await page.keyboard.press('g');await wait(1600);
+  const cdp=await page.context().newCDPSession(page);
+  for(const [width,height] of [[390,680],[844,390]]){
+   await page.setViewportSize({width,height});await wait(1600);
+   const drag=async(type,u)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:type==='touchEnd'?[]:[{x:width*u,y:height*.44}]});
+   await drag('touchStart',.35);
+   for(let i=1;i<=8;i++){await drag('touchMove',.35+.03*i);await wait(55)}
+   await drag('touchEnd');await wait(1400);
+   const angle=(await state()).bearing;
+   if(Math.abs(angle)<.35||Math.abs(angle)>2.1)throw Error('Touch drag bearing '+angle);
+   await wait(800);
+   if(Math.abs((await state()).bearing-angle)>.06)throw Error('Release drift');
+   await shot('touch-'+width);console.log('Touch',width,angle);
+   await page.keyboard.press('g');await wait(1500);
+  }
+  await page.setViewportSize({width:1280,height:720});await wait(1300);
+  for(let i=2;i<=8;i++){await move('box');await page.waitForFunction(n=>window.recoveryState.count===n,i)}
+  await wait(500);await shot('return');
+  await move('dock');await page.waitForFunction(()=>window.recoveryState.hold>0);await shot('docking');
+  await page.waitForFunction(()=>window.recoveryState.done);await wait(2200);await shot('report');
+  const desktop=await browser.newPage({viewport:{width:1280,height:720}});
+  desktop.on('pageerror',e=>errors.push(String(e)));
+  desktop.on('console',m=>{if(/SCRIPT ERROR|Parse Error|Invalid call/.test(m.text()))errors.push(m.text())});
+  await desktop.goto('http://127.0.0.1:18768/?recovery');
+  await desktop.waitForFunction(()=>window.fedupRuntime?.menu,null,{timeout:90000});
+  await desktop.locator('#loading').waitFor({state:'hidden'});
+  const rt=await desktop.evaluate(()=>window.fedupRuntime);
+  const [sx,sy,sw,sh]=rt.start;
+  await desktop.mouse.click((sx+sw/2)*1280/rt.viewport[0],(sy+sh/2)*720/rt.viewport[1]);
+  await desktop.waitForFunction(()=>window.fedupRuntime.driving);
+  await desktop.waitForTimeout(1200);
+  await desktop.screenshot({path:out+'desktop.png'});
+  await desktop.keyboard.down('Space');await desktop.waitForTimeout(1400);await desktop.keyboard.up('Space');
+  if(await desktop.evaluate(()=>!!window.recoveryState))throw Error("Capture mode active unexpectedly");
+  await desktop.close();
+  if(errors.length)throw Error(errors.join('\n'));
+  console.log('RECOVERY WEB PASS');
+ } finally {await browser.close()}
+})().catch(e=>{console.error(e);process.exit(1)})

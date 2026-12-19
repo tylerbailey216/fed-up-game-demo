@@ -25,6 +25,7 @@ func layout() -> void:
 	layout_walking=game.cargo and game.cargo.on_foot
 	var h:=size.y*720/size.x
 	regions=Layout.regions(h,game.arcade)
+	if game.get("recovery_mode")==true:regions.erase("inventory")
 	if game.arcade and not layout_walking and game.highway.get("manual_arcade")==true:
 		regions["gas"]=Rect2(590,h-140,112,60) if Layout.wide(h) else Rect2(594,h-198,108,88)
 		regions["brake"]=Rect2(590,h-72,112,60) if Layout.wide(h) else Rect2(594,h-102,108,88)
@@ -105,6 +106,11 @@ func _input(event:InputEvent) -> void:
 			fingers.erase(event.index)
 	elif event is InputEventScreenDrag and fingers.get(event.index)=="stick":
 		set_stick(event.position/scale_factor)
+	elif event is InputEventScreenDrag and game.get("recovery_mode")==true and fingers.get(event.index)=="camera":
+		# Leaving the VIEW button cancels both its tap and its long press.
+		if not regions.camera.grow(5).has_point(event.position/scale_factor):
+			fingers[event.index]="orbit";camera_hold=0
+		get_viewport().set_input_as_handled()
 	elif event is InputEventScreenDrag and fingers.get(event.index)=="orbit":
 		if game.arcade:game.fixed_camera.orbit(-event.relative.x/scale_factor*.009)
 		elif game.cargo and game.cargo.on_foot:game.cargo.actor.orbit_camera(-event.relative.x/scale_factor*.009,event.relative.y/scale_factor*.006)
