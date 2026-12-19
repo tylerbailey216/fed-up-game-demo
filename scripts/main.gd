@@ -57,6 +57,7 @@ var city_life:Node3D
 var archive:Node
 var practice:Dictionary={}
 var town_clock:Node
+var zen_clock:Node
 var caught:=false
 var camera_drag_button:=0
 var fleet:=preload("res://scripts/fleet_progress.gd").new()
@@ -274,7 +275,11 @@ func _ready() -> void:
 		career=preload("res://scripts/career_story.gd").new();career.game=self;add_child(career)
 	if seasonal_enabled:
 		seasonal=preload("res://scripts/turkey_trail.gd").new();seasonal.game=self;add_child(seasonal)
-	if recovery_mode and city_life and career and seasonal and incident:
+	if zen:
+		zen_clock=preload("res://scripts/town_clock.gd").new()
+		zen_clock.game=self;zen_clock.sun=sun;zen_clock.sky=sky_material
+		add_child(zen_clock)
+	elif recovery_mode and city_life and career and seasonal and incident:
 		town_clock=preload("res://scripts/town_clock.gd").new()
 		town_clock.game=self;town_clock.sun=sun;town_clock.sky=sky_material
 		add_child(town_clock)
@@ -1068,6 +1073,7 @@ func travel_zen(destination:String,arrival:Dictionary) -> void:
 	var state:Dictionary={"arrival":arrival,"speed":clampf(van.speed,0,float(arrival.get("speed_cap",7.0)))}
 	for field in ["fuel_gallons","distance","wheel_distance","engine_on","parking_brake","headlights","high_beam","hazards","indicator","temperature_f","cockpit","camera_high","camera_orbit","camera_pitch","camera_zoom"]:
 		state[field]=van.get(field)
+	state["hour"]=zen_clock.hour
 	get_tree().set_meta("zen_transfer",state)
 	touch_controls.release_inputs()
 	# Give the loading scene a rendered frame before replacing the current zone.
@@ -1081,6 +1087,8 @@ func travel_zen(destination:String,arrival:Dictionary) -> void:
 func restore_zen_transfer() -> void:
 	if not get_tree().has_meta("zen_transfer"):return
 	var state:Dictionary=get_tree().get_meta("zen_transfer");get_tree().remove_meta("zen_transfer")
+	zen_clock.set_hour(state.get("hour",8.0))
+	state.erase("hour")
 	var arrival:Dictionary=state.arrival
 	van.position=arrival.position;van.rotation=Vector3(0,float(arrival.heading),0)
 	for field in state:

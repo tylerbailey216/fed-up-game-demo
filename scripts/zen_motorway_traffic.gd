@@ -153,6 +153,19 @@ func _physics_process(delta:float) -> void:
 	recycle_clock+=delta;var audit:bool=recycle_clock>=.5
 	if audit:recycle_clock=0
 	for car in cars:
+		if car.get_meta("off_shift",false):
+			if car.visible:
+				car.set_meta("day_layer",car.collision_layer)
+				car.set_meta("day_mask",car.collision_mask)
+				car.collision_layer=0;car.collision_mask=0
+				car.visible=false;car.freeze=true
+				car.set_physics_process(false)
+			continue
+		if car.has_meta("day_layer"):
+			car.collision_layer=car.get_meta("day_layer")
+			car.collision_mask=car.get_meta("day_mask")
+			car.remove_meta("day_layer");car.remove_meta("day_mask")
+			car.visible=true
 		var terminal:=terminal_approach(car)
 		var below_world:bool=car.position.y< -8
 		if audit and (terminal or below_world) and try_recycle(car,focus):continue

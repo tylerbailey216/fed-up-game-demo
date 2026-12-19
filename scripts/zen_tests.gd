@@ -31,6 +31,23 @@ func check_peaceful(game:Node) -> void:
 
 func run(game:Node,captures:=false) -> Array[String]:
 	game.start_drive();await frames(25)
+	var cycle:Node=game.zen_clock
+	check(cycle.hour>8,"Zen starts ticking without any mission")
+	cycle.set_hour(19.499)
+	await frames(6)
+	check(cycle.night and cycle.alert==0 and cycle.patrols.is_empty() and game.town_clock==null,"Peaceful Zen dusk")
+	check(game.dashboard.objective_presentation().title.contains("PM"),"Zen clock visible")
+	if game.city_life:
+		for person in game.city_life.citizens:
+			check(not person.pursuing and person.sprite.modulate.r>.2,"No shadow conversion in Zen")
+	cycle.set_hour(23.999)
+	await frames(6)
+	check(cycle.hour<1 and cycle.night,"Zen midnight")
+	cycle.set_hour(5.499)
+	await frames(6)
+	check(not cycle.night,"Zen sunrise")
+	cycle.set_hour(8)
+	await frames(3)
 	start_transform=game.van.transform
 	check_peaceful(game)
 	var cargo:Node=game.cargo;var van:Node=game.van

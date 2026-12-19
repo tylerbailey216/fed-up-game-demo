@@ -13,12 +13,15 @@ func run(game:Node) -> void:
 	var start_motorway:bool="--outerbelt" in OS.get_cmdline_user_args()
 	var expected_motorway:bool=start_motorway if stage%2==0 else not start_motorway
 	check(game.zen and not game.arcade and game.outerbelt==expected_motorway,"One Zen mode retains its identity through both connected zones")
-	if stage==0:game.start_drive()
+	if stage==0:
+		game.start_drive()
+		game.zen_clock.set_hour(21.0)
 	await frames(5)
 	check(game.driving and not game.menu.visible and game.cargo.checkpoint==null,"Arrival resumes free driving without a new mission or menu")
 	check(game.traffic.cars.size()>0,"The current Zen zone contains physical traffic")
 	var gate:Node=game.zen_connections
 	if stage>0:
+		check(game.zen_clock.hour>21 and game.zen_clock.night and game.zen_clock.alert==0,"Night continues peacefully across the gate")
 		var expected:Dictionary=preload("res://scripts/zen_connections.gd").arrival_for("motorway" if game.outerbelt else "city")
 		check(game.van.position.distance_to(expected.position)<5,"Arrival is on its correct receiving carriageway")
 		check(absf(game.van.fuel_gallons-14.2)<.06 and game.van.distance>=12345,"Fuel and driven distance carry between zones")

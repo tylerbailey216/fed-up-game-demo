@@ -1,5 +1,5 @@
 extends Node
-## Misplaced Manifest only. One game hour every thirty seconds of play.
+## Shared daylight and ambient traffic. Only Mayhem runs pursuit logic.
 var game:Node
 var sun:DirectionalLight3D
 var sky:ShaderMaterial
@@ -75,25 +75,29 @@ func patrol(delta:float) -> void:
 
 func _ready() -> void:
 	process_mode=Node.PROCESS_MODE_PAUSABLE
-	hour=float(game.career.ledger.contracts.get("town_hour",8.0))
+	if not game.zen:hour=float(game.career.ledger.contracts.get("town_hour",8.0))
 	tint.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	game.hud.add_child(tint)
 	game.hud.move_child(tint,0)
 	tint.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	set_hour(hour)
+	if game.zen:return
 	for car in game.traffic.cars:
 		if car.model_kind=="police":mark_patrol(car)
 
 func set_hour(value:float) -> void:
 	hour=fposmod(value,24)
-	game.career.ledger.contracts["town_hour"]=hour
+	if not game.zen:game.career.ledger.contracts["town_hour"]=hour
 	night=hour>=19.5 or hour<5.5
 	var daylight:=smoothstep(5.0,8.0,hour)*(1.0-smoothstep(17.0,20.5,hour))
 	var gold:=4*daylight*(1-daylight)
+	# Cooler early light warms through the afternoon, even with an unshaded town.
+	var afternoon:=smoothstep(8.0,17.0,hour)
 	sun.rotation_degrees=Vector3(-12-48*maxf(0,sin((hour-6)*PI/13)),-85+hour*6,0)
 	sun.light_energy=.22+.58*daylight
-	sun.light_color=Color("a1b9ff").lerp(Color.WHITE,daylight).lerp(Color("ffb76f"),gold*.8)
+	sun.light_color=Color("a1b9ff").lerp(Color("fff0da").lerp(Color.WHITE,sin(afternoon*PI)),daylight).lerp(Color("ffb76f"),gold*.8)
 	tint.color=Color(.035,.045,.18,.42*(1-daylight)).lerp(Color(.92,.32,.08,.12),gold)
+	tint.color=tint.color.lerp(Color(.98,.55,.16,.095*absf(2*afternoon-1)),smoothstep(.85,1.0,daylight))
 	sky.set_shader_parameter("daylight",daylight)
 	sky.set_shader_parameter("dusk",gold)
 	if not night and (alert>0 or crowd>0):release(0)
@@ -121,29 +125,32 @@ func can_see_player(person:Node3D,at:Vector3) -> bool:
 
 func _physics_process(delta:float) -> void:
 	tint.visible=game.driving
-	if not playable():
-		if alert>0:release(3)
-		return
-	patrol(delta)
-	if game.caught:return
-	set_hour(hour+delta/30)
-	grace=maxf(0,grace-delta)
+	if not game.driving or game.paused or game.options.visible or game.switching_location or game.caught:return
+	set_hour(hour+delta/30.0)
 	var at:Vector3=game.cargo.player_position()
 	var index:=0
 	for car in game.traffic.cars:
-		var away:bool=car.position.distance_squared_to(at)>20*20
+		var away:bool=car.position.distance_squared_to(at)>(10000 if game.zen else 400)
 		if away and car.get_meta("off_shift",false)!=(night and index%2==0):car.set_meta("off_shift",night and index%2==0)
 		index+=1
 	index=0
 	var aliens:Array=[]
+	if not game.city_life:return
 	for p in game.city_life.citizens:
-		var alien:bool=p.design_id.begins_with("alien")
+		var alien:bool=not game.zen and p.design_id.begins_with("alien")
 		if alien:
 			p.sprite.modulate=Color("09061a") if night else Color.WHITE
 			if night and p.simulation_active:aliens.append(p)
 		elif p.position.distance_squared_to(at)>18*18 and p.get_meta("off_shift",false)!=(night and index%2==0):
 			p.set_meta("off_shift",night and index%2==0)
 		index+=1
+	if game.zen:return
+	if not playable():
+		if alert>0:release(3)
+		return
+	patrol(delta)
+	if game.caught:return
+	grace=maxf(0,grace-delta)
 	if not night or grace>0:return
 	if not game.cargo.on_foot and absf(game.van.speed)>11:
 		if alert>0:notice="SHADOWS LOST";release(4)

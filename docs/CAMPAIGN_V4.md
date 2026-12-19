@@ -65,3 +65,9 @@ The first H-17 encounter waits for Next on four observation pages. Later scanner
 Town times use a 12-hour clock with AM or PM. Calendar dates use MM/DD/YYYY. Search times and durations remain elapsed minutes and seconds.
 
 Gold light marks a package. Cyan light marks a place to enter on foot. The driver draws in front of scenery while elevated and the energy meter moves out of the jump path.
+
+## Natural daylight
+
+Both modes advance one game hour per 30 seconds of unpaused play, including time on foot and at a stop. Dawn starts at 5 AM and sunset begins at 5 PM. Night traffic thins from 7:30 PM to 5:30 AM. The optional evening shortcut still works.
+
+Mayhem keeps its career clock and runs shadow encounters only during active play. Zen starts at 8 AM, carries its own clock between City Streets and Open Road, and leaves all pedestrians peaceful.

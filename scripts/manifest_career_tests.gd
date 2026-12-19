@@ -65,6 +65,9 @@ func run(scene:Node) -> void:
 		await frames(18)
 		story=game.incident
 		ledger=game.career.ledger
+	var morning:float=game.town_clock.hour
+	await frames(12)
+	check(game.town_clock.hour>morning,"Time advances before any orb contact")
 	await recover()
 	check(game.van.dock_locked and story.state=="delivery","report holds dock")
 	await proceed()

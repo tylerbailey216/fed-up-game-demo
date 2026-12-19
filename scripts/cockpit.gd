@@ -61,8 +61,9 @@ func _process(delta:float) -> void:
 	var current:Dictionary=objective_presentation()
 	if OS.has_feature("web") and ("--seasonal-qa" in OS.get_cmdline_user_args() or "--career-qa" in OS.get_cmdline_user_args()):
 		JavaScriptBridge.eval("window.fedupGuidance="+JSON.stringify({"objective":current,"feedback":feedback_text if feedback_time>0 else "","action":preload("res://scripts/context_action.gd").current(cargo.game)}))
-	var key:String=str(current.text) if cargo.game.get("town_clock") else str(current.title)+str(current.text)
-	if cargo.game.get("town_clock") and str(current.title)!=clock_heading:
+	var timed:bool=cargo.game.get("town_clock")!=null or cargo.game.get("zen_clock")!=null
+	var key:String=str(current.text) if timed else str(current.title)+str(current.text)
+	if timed and str(current.title)!=clock_heading:
 		clock_heading=str(current.title)
 		queue_redraw()
 	if key!=previous_objective:
@@ -355,6 +356,8 @@ func message_time() -> float:
 
 func objective_presentation() -> Dictionary:
 	var result:=base_objective()
+	if cargo and cargo.game.get("zen_clock"):
+		result.title=cargo.game.zen_clock.stamp()+" / "+str(result.title)
 	if cargo and cargo.game.get("town_clock"):
 		var cycle:Node=cargo.game.town_clock
 		var time:String=cycle.stamp()
