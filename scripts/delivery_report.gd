@@ -41,7 +41,8 @@ func _ready() -> void:
 
 func _input(event:InputEvent) -> void:
 	# Space is the accelerator. Enter, a fresh gamepad confirm or a tap continues.
-	if game.recovery_mode and is_visible_in_tree() and event is InputEventKey and event.keycode==KEY_SPACE:
+	if not game.recovery_mode or not is_visible_in_tree():return
+	if event is InputEventKey and (event.keycode==KEY_SPACE or (event.echo and event.is_action("ui_accept"))):
 		get_viewport().set_input_as_handled()
 
 func _process(delta:float) -> void:
@@ -50,6 +51,7 @@ func _process(delta:float) -> void:
 		return
 	if game.incident and game.incident.blocking_report():hide();was_open=false;return
 	var open:bool=game.driving and not game.paused and not game.options.visible
+	var reopening:=open and not visible
 	visible=open
 	# Main runs while paused; the report must freeze rather than restarting its
 	# reveal when settings or the pause menu is closed.
@@ -67,7 +69,9 @@ func _process(delta:float) -> void:
 		report_age=0;animation_progress=0
 	report_age=minf(REVEAL_SECONDS,report_age+delta)
 	animation_progress=clampf(report_age/REVEAL_SECONDS,0,1)
-	if game.recovery_mode and replay.disabled and report_age>=REVEAL_SECONDS and not Input.is_action_pressed("ui_accept") and not Input.is_action_pressed("arcade_gas"):
+	# A held pedal or a missing key-up must never disable pointer navigation.
+	# Native buttons require a new press once the reveal has finished.
+	if game.recovery_mode and report_age>=REVEAL_SECONDS and (replay.disabled or reopening):
 		replay.disabled=false;garage.disabled=false;replay.grab_focus()
 	var settle:=1.0-pow(1.0-animation_progress,3)
 	scale=Vector2.ONE*factor;size=design

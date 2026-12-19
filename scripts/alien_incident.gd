@@ -64,6 +64,7 @@ func blocking_report() -> bool:
 
 func _process(delta:float) -> void:
 	if not game.driving or game.paused or game.options.visible:panel.hide();return
+	if game.cargo.hunt and game.cargo.hunt.capture and not game.cargo.hunt.visible:game.cargo.hunt.capture_frame()
 	if dispatch:dispatch.update(delta)
 	if state in ["call","hatching","revealed","assignment_failed","disciplinary"]:lock_driver(true)
 	if state=="delivery" and not game.cargo.complete:completion_age=0
@@ -105,7 +106,7 @@ func advance() -> void:
 	elif state=="revealed":
 		if game.career and game.career.ledger.egg=="dumpster":
 			game.career.ledger.egg="inventory";game.career.ledger.sync_orbs();game.career.ledger.save_progress()
-		state="report";report_dismissed=false;parcel.hide();reveal_driver.hide();marker.hide();game.cargo.checkpoint.show();lock_driver(false);game.van.delivery_complete=true
+		state="report";report_dismissed=false;parcel.hide();reveal_driver.hide();marker.hide();game.cargo.checkpoint.show();lock_driver(game.recovery_mode);game.van.delivery_complete=true
 
 func skip() -> void:
 	if state=="call":begin_recall()

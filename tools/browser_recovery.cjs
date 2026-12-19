@@ -59,6 +59,43 @@ const fs=require('fs');
   await wait(700);await shot('dispatch');
   await page.setViewportSize({width:390,height:844});await wait(1000);await shot('dispatch-phone');
   console.log('DOCK HOLD AND DISPATCH PASS',held.medal);
+  // The second report follows the orb reveal. Exercise actual DOM input
+  // through Godot's GUI instead of emitting the signals directly.
+  for(const mobile of [true,false]){
+    const size=mobile?{width:390,height:844}:{width:1280,height:720};
+    await page.setViewportSize(size);await wait(900);
+    const hit=async key=>{
+      await page.waitForFunction(k=>window.recoveryState[k],key);
+      await wait(450);
+      const [x,y]=(await state())[key];
+      await (mobile?page.touchscreen.tap(x*size.width,y*size.height):page.mouse.click(x*size.width,y*size.height));
+    };
+    if(!mobile){
+      for(let i=1;i<=8;i++){await move('box');await page.waitForFunction(n=>window.recoveryState.count===n,i)}
+      await move('dock');await hit('replay');
+    }
+    await hit('skip');
+    await page.waitForFunction(()=>window.recoveryState.story==='recall');
+    await move('recall');
+    await page.waitForFunction(()=>window.recoveryState.story==='revealed');
+    await hit('next');
+    await page.waitForFunction(()=>window.recoveryState.story==='report');
+    await page.keyboard.down('Space');
+    await page.waitForFunction(()=>!!window.recoveryState.replay);
+    await shot(mobile?'signal-phone':'signal-desktop');
+    await hit('menu');
+    await page.waitForFunction(()=>window.fedupRuntime.menu);
+    await page.keyboard.up('Space');
+    await wait(700);
+    const {start:[mx,my,mw,mh],viewport:[vw,vh]}=await page.evaluate(()=>window.fedupRuntime);
+    const coords=[(mx+mw/2)*size.width/vw,(my+mh/2)*size.height/vh];
+    await (mobile?page.touchscreen.tap(...coords):page.mouse.click(...coords));
+    await page.waitForFunction(()=>window.fedupRuntime.driving);
+    await wait(1000);
+    await hit('replay');
+    await page.waitForFunction(()=>window.recoveryState.story==='delivery' && !window.recoveryState.done && window.recoveryState.count===0);
+    console.log('SIGNAL LOGGED MENU AND NEXT SHIFT PASS',mobile?'touch':'mouse');
+  }
   const desktop=await browser.newPage({viewport:{width:1280,height:720}});
   desktop.on('pageerror',e=>errors.push(String(e)));
   desktop.on('console',m=>{if(/SCRIPT ERROR|Parse Error|Invalid call/.test(m.text()))errors.push(m.text())});

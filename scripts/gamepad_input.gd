@@ -89,6 +89,7 @@ func web_camera_shoulders() -> float:
 	return float(JavaScriptBridge.eval("(()=>{if(!document.hasFocus())return 0;const pads=Array.from(navigator.getGamepads?.()||[]);let turn=0;for(const p of pads){if(!p?.connected)continue;const compatible=p.mapping==='standard'||/8bitdo/i.test(p.id);const held=p.buttons.map((b,i)=>b.pressed?i:-1).filter(i=>i>=0);window.fedupController={id:p.id,mapping:p.mapping,pressed:held,shoulderFallback:compatible};if(compatible)turn+=Number(!!p.buttons[4]?.pressed)-Number(!!p.buttons[5]?.pressed);}return Math.max(-1,Math.min(1,turn));})()"))
 
 func camera_available() -> bool:
+	if game.report_open():return false
 	if OS.has_feature("web") and not bool(JavaScriptBridge.eval("document.hasFocus()")):return false
 	if not game.driving or game.paused or (game.options and game.options.visible) or (game.garage and game.garage.visible):return false
 	if game.career and game.career.panel.visible:return false
@@ -102,6 +103,7 @@ func arcade_driving() -> bool:
 	return game.arcade and vehicle_driving()
 
 func vehicle_driving() -> bool:
+	if game.report_open():return false
 	if game.get("van") and game.van.get("dock_locked"):return false
 	if game.seasonal and game.seasonal.panel.visible:return false
 	if game.career and game.career.panel.visible:return false
@@ -142,7 +144,7 @@ func drive_event(event:InputEvent) -> void:
 		else:Input.action_release(action)
 
 func focus_menu() -> void:
-	var root:Control=null
+	var root:Control=game.report if game.report_open() else null
 	if game.menu and game.menu.is_visible_in_tree():root=game.menu
 	if game.garage and game.garage.is_visible_in_tree():root=game.garage
 	if game.incident and game.incident.panel.is_visible_in_tree():root=game.incident.panel
@@ -164,6 +166,7 @@ func _input(event:InputEvent) -> void:
 	if not event is InputEventJoypadButton or not event.pressed:return
 	using_pad=true
 	focus_menu()
+	if game.report_open():return
 	# Some web D-input 8BitDo devices expose raw shoulder slots as Back/Guide.
 	# Do not translate those same physical presses into inventory shortcuts.
 	if OS.has_feature("web") and event.button_index in [4,5]:

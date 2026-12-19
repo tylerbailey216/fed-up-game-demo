@@ -128,7 +128,8 @@ func capture_frame() -> void:
 	if command!="":
 		JavaScriptBridge.eval("window.recoveryMove=''")
 		var van:Node=game.van
-		if command=="dock":van.position=cargo.checkpoint_position+Vector3.UP*.08
+		if command=="recall" and game.incident.recalling():van.position=game.incident.target+Vector3(0,.1,5)
+		elif command=="dock":van.position=cargo.checkpoint_position+Vector3.UP*.08
 		elif command=="works":
 			van.position=Vector3(67,.1,83)
 		elif command=="tower":
@@ -139,6 +140,12 @@ func capture_frame() -> void:
 		van.speed=0;van.planar_velocity=Vector3.ZERO;van.velocity=Vector3.ZERO
 		previous=van.position
 	var state:={"count":cargo.recovered,"secured":cargo.ledger.aboard(),"loose":cargo.ledger.unsecured_count(),"medal":receipt.get("medal",""),"story":game.incident.state if game.incident else "","done":cargo.complete,"cuts":game.highway.cutaway_count,"bearing":game.fixed_camera.bearing,"hold":hold,"flash":flash,"pos":[game.van.position.x,game.van.position.z]}
+	if game.incident:
+		for key in ["next","skip","replay","menu"]:
+			var button:Button={"next":game.incident.panel.next,"skip":game.incident.panel.skip_button,"replay":game.report.replay,"menu":game.report.garage}[key]
+			if button.is_visible_in_tree() and not button.disabled:
+				var point:=button.get_global_rect().get_center()/get_viewport().get_visible_rect().size
+				state[key]=[point.x,point.y]
 	JavaScriptBridge.eval("window.recoveryState="+JSON.stringify(state))
 
 func tick(delta:float) -> void:

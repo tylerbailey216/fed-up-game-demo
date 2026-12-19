@@ -8,6 +8,7 @@ var highway: Node3D
 var van: CharacterBody3D
 var menu: PanelContainer
 var hud: Control
+var report:Control
 var menu_title: Label
 var start_button: Button
 var garage_button:Button
@@ -815,7 +816,7 @@ func build_ui() -> void:
 	hud.add_child(touch_controls)
 	touch_controls.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	if arcade:
-		var report:=preload("res://scripts/delivery_report.gd").new();report.name="DeliveryReport";report.game=self;hud.add_child(report)
+		report=preload("res://scripts/delivery_report.gd").new();report.name="DeliveryReport";report.game=self;hud.add_child(report)
 	get_viewport().disable_3d=true
 
 func responsive_layout() -> void:
@@ -1168,7 +1169,7 @@ func inventory_hint() -> String:
 	return "PRESS I / INVENTORY"
 
 func open_inventory() -> void:
-	if recovery_mode and van.dock_locked:return
+	if recovery_mode and (van.dock_locked or report_open()):return
 	if not arcade or not career or (garage and garage.visible) or (options and options.visible):return
 	if career.prompt=="orb_inventory":career.inventory_ui.back();return
 	if career.panel.visible or (package_launch and package_launch.aiming) or (incident and incident.panel.visible) or (seasonal and seasonal.panel.visible):return
@@ -1200,7 +1201,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			start_button.grab_focus()
 	if not driving or paused:
 		return
-	if van.dock_locked:return
+	if van.dock_locked or report_open():return
 	if alien_encounter and alien_encounter.active:
 		if event.keycode==KEY_C:toggle_camera()
 		return
@@ -1251,7 +1252,11 @@ func _input(event: InputEvent) -> void:
 			toggle_options()
 			get_viewport().set_input_as_handled()
 
+func report_open() -> bool:
+	return recovery_mode and report!=null and report.is_visible_in_tree() and driving and not paused and not options.visible
+
 func can_drag_camera(at:Vector2) -> bool:
+	if report_open():return false
 	if arcade and highway.get("manual_arcade")!=true:return false
 	if dashboard.compact_layout():return touch_controls.world_point(at/(touch_controls.size.x/720))
 	var factor:=minf(hud.size.x/1280,hud.size.y/720)

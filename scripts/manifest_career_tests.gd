@@ -20,10 +20,20 @@ func recover() -> void:
 	game.van.position=c.checkpoint_position+Vector3.UP*.1
 	await frames(125)
 
+func click_button(button:Button) -> void:
+	for down in [true,false]:
+		var event:=InputEventMouseButton.new()
+		event.position=button.get_global_rect().intersection(get_viewport().get_visible_rect()).get_center()
+		event.global_position=event.position
+		event.button_index=MOUSE_BUTTON_LEFT
+		event.pressed=down
+		game.get_viewport().push_input(event,true)
+		await frames(2)
+
 func proceed() -> void:
 	var report:Control=game.hud.get_node("DeliveryReport")
 	check(report.visible and not report.replay.disabled,"report ready / "+game.incident.state)
-	report.replay.pressed.emit()
+	await click_button(report.replay)
 	await frames(3)
 
 func run(scene:Node) -> void:
@@ -42,11 +52,29 @@ func run(scene:Node) -> void:
 	game.van.position=story.target+Vector3(0,.1,5)
 	await frames(460)
 	check(story.state=="revealed","reveal")
-	story.advance()
+	await click_button(story.panel.next)
+	check(story.state=="report","clicked Store Orb / Log Signal")
+	Input.action_press("arcade_gas")
+	Input.action_press("ui_accept")
 	await frames(110)
+	var report:Control=game.hud.get_node("DeliveryReport")
+	check(Input.is_action_pressed("ui_accept") and story.state=="report","held confirm cannot skip the report")
+	check(report.visible and not report.replay.disabled and not report.garage.disabled,"signal report accepts pointer with held inputs")
+	await click_button(report.garage)
+	check(not game.driving and game.menu.visible,"signal report main menu")
+	Input.action_release("arcade_gas")
+	Input.action_release("ui_accept")
+	game.start_drive()
+	await frames(50)
 	check(ledger.egg=="inventory" and ledger.orb_count()==1 and story.tracking_signal(),"intact original orb")
 	check(story.conversation()==story.FOLLOW_UP,"follow-up acknowledges stored orb")
-	await proceed()
+	for down in [true,false]:
+		var confirm:=InputEventJoypadButton.new()
+		confirm.button_index=JOY_BUTTON_A
+		confirm.pressed=down
+		game.get_viewport().push_input(confirm,true)
+		await frames(3)
+	check(game.driving and game.van.active and not game.cargo.complete and game.cargo.hunt.visible and game.cargo.recovered==0,"signal report next shift")
 	await recover()
 	await proceed()
 	for i in 3:
