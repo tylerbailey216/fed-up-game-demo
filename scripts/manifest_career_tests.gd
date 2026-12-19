@@ -108,7 +108,29 @@ func run(scene:Node) -> void:
 	game=get_tree().current_scene
 	check(game.cargo.on_foot and not game.seasonal.borrowed() and game.seasonal.completed() and not game.cargo.hunt.visible,"back on foot")
 	check(game.career.ledger.orb_count()==2 and game.career.ledger.money==25,"original and seasonal orbs after return")
-	if not failed:print("MANIFEST CAREER PASS / ",game.career.ledger.dismissal)
+	var reason:String=game.career.ledger.dismissal
+	if cooperative:
+		game.return_to_menu()
+		await frames(5)
+		check(game.new_game_button.is_visible_in_tree() and game.start_button.has_focus(),"story menu focus")
+		await click_button(game.new_game_button)
+		check(game.keep_story.has_focus(),"safe confirmation default")
+		await click_button(game.keep_story)
+		check(game.new_game_button.has_focus() and game.career.ledger.orb_count()==2,"cancel keeps progress")
+		await click_button(game.new_game_button)
+		for key in [KEY_DOWN,KEY_ENTER]:
+			for down in [true,false]:
+				var event:=InputEventKey.new()
+				event.keycode=key
+				event.pressed=down
+				game.get_viewport().push_input(event,true)
+			await frames(6)
+			if key==KEY_DOWN:check(game.replace_story.has_focus(),"restart keyboard focus")
+		await frames(60)
+		game=get_tree().current_scene
+		check(game.driving and game.cargo.quota==8 and game.vehicle_id=="truck","new game starts first shift")
+		check(game.career.ledger.orb_count()==0 and game.career.ledger.money==0 and game.career.ledger.h17_logs==0 and game.incident.dispatch.ignores==0,"fresh career")
+	if not failed:print("MANIFEST CAREER PASS / ",reason)
 	get_tree().quit(1 if failed else 0)
 
 func reload_profile() -> void:

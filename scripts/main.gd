@@ -11,6 +11,12 @@ var hud: Control
 var report:Control
 var menu_title: Label
 var start_button: Button
+var new_game_button:Button
+var menu_choices:VBoxContainer
+var restart_choices:VBoxContainer
+var restart_message:Label
+var keep_story:Button
+var replace_story:Button
 var garage_button:Button
 var driving := false
 var paused := false
@@ -235,6 +241,8 @@ func _ready() -> void:
 	var foot_meter:=preload("res://scripts/foot_energy.gd").new();foot_meter.game=self;hud.add_child(foot_meter)
 	menu.get_parent().add_child(garage);garage.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	garage.visible=qa_run and not automated_run and not seasonal_enabled and not bool(get_tree().get_meta("start_selected_location",false))
+	# The garage's ready handler takes focus while its controls are built.
+	if not garage.visible:start_button.grab_focus()
 	if "--fleet-qa" in args and OS.has_feature("web"):
 		var fixture:=preload("res://scripts/fleet_browser_qa.gd").new();fixture.game=self;add_child(fixture)
 	responsive_layout()
@@ -714,11 +722,13 @@ func build_ui() -> void:
 	for side in ["left","right","top","bottom"]:
 		margin.add_theme_constant_override("margin_"+side,28)
 	var scroll:=ScrollContainer.new()
+	scroll.follow_focus=true
 	scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
 	menu.add_child(scroll)
 	scroll.add_child(margin)
 	margin.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	var choices := VBoxContainer.new()
+	menu_choices=choices
 	choices.add_theme_constant_override("separation",8)
 	margin.add_child(choices)
 	menu_title = text_label("TAKE THE LONG WAY." if zen else ("MISPLACED MANIFEST" if recovery_mode else "LET'S DELIVER."),40)
@@ -728,7 +738,8 @@ func build_ui() -> void:
 	start_button = button("Start Zen Drive" if zen else "Start Route",request_start,choices)
 	if seasonal_enabled:start_button.text="START ASSIGNED VAN ROUTE"
 	if recovery_mode:
-		start_button.text="CONTINUE STORY" if assignment_active or case_progress>0 else "START RECOVERY"
+		new_game_button=button("NEW GAME",show_restart,choices)
+		build_restart(margin)
 		case_briefing=text_label("",24)
 		choices.add_child(case_briefing)
 		update_case_briefing()
@@ -736,7 +747,14 @@ func build_ui() -> void:
 	garage_button=button("Vehicle garage",open_garage,choices)
 	if recovery_mode:garage_button.hide()
 	var primary:=StyleBoxFlat.new();primary.bg_color=Color("ffcb47");primary.border_color=Color("130d1b");primary.set_border_width_all(3);primary.set_corner_radius_all(3);primary.shadow_color=Color("130d1b");primary.shadow_size=3
-	for state in ["normal","hover","pressed","focus"]:start_button.add_theme_stylebox_override(state,primary)
+	start_button.add_theme_stylebox_override("normal",primary)
+	var hover:=primary.duplicate() as StyleBoxFlat
+	hover.bg_color=Color("fff2c4")
+	start_button.add_theme_stylebox_override("hover",hover)
+	var pushed:=primary.duplicate() as StyleBoxFlat
+	pushed.bg_color=Color("f99a36")
+	start_button.add_theme_stylebox_override("pressed",pushed)
+	start_button.add_theme_color_override("font_pressed_color",Color("23152f"))
 	start_button.add_theme_color_override("font_color",Color("23152f"));start_button.add_theme_color_override("font_hover_color",Color("23152f"));start_button.add_theme_color_override("font_focus_color",Color("23152f"))
 	map_button = button("Delivery Mayhem / Arcade" if zen else "Zen Drive / Explore at your pace",func(): switch_location(true),choices)
 	if zen:arcade_button=map_button
@@ -759,8 +777,11 @@ func build_ui() -> void:
 	if FileAccess.file_exists("res://data/build_version.json"):
 		var version:Dictionary=JSON.parse_string(FileAccess.get_file_as_string("res://data/build_version.json"))
 		choices.add_child(text_label("BUILD "+str(version.state_id),14))
+	for group in [menu_choices,restart_choices]:
+		if not group:continue
+		for item in group.get_children():
+			if item is Button:style_menu_button(item)
 	hud.hide()
-	start_button.grab_focus()
 	if DisplayServer.get_name() != "headless":
 		var mirror := preload("res://scripts/rear_mirror.gd").new()
 		mirror.van = van
@@ -940,6 +961,21 @@ func dashboard_key(key: int) -> void:
 			dashboard.expanded_map = not dashboard.expanded_map
 	if dashboard:dashboard.queue_redraw()
 
+func style_menu_button(item:Button) -> void:
+	item.mouse_default_cursor_shape=Control.CURSOR_POINTING_HAND
+	var focus:=StyleBoxFlat.new()
+	focus.draw_center=false
+	focus.border_color=Color("86fff1")
+	focus.set_border_width_all(3)
+	focus.set_expand_margin_all(2)
+	focus.set_corner_radius_all(5)
+	item.add_theme_stylebox_override("focus",focus)
+	# High contrast pointer in the margin stays visible on both button fills.
+	item.draw.connect(func():
+		if not item.has_focus():return
+		var mid:=item.size.y*.5
+		item.draw_colored_polygon(PackedVector2Array([Vector2(-22,mid-12),Vector2(-6,mid),Vector2(-22,mid+12)]),Color("86fff1")))
+
 func apply_menu_theme() -> void:
 	var theme := Theme.new()
 	theme.default_font=preload("res://assets/fonts/BarlowCondensed-Medium.ttf")
@@ -1076,6 +1112,64 @@ func show_loading(message:String) -> void:
 	await get_tree().process_frame
 	await get_tree().process_frame
 
+func build_restart(parent:Control) -> void:
+	restart_choices=VBoxContainer.new()
+	restart_choices.add_theme_constant_override("separation",16)
+	parent.add_child(restart_choices)
+	restart_choices.hide()
+	var heading:=text_label("START A NEW GAME?",36)
+	heading.add_theme_font_override("font",preload("res://assets/fonts/Bangers-Regular.ttf"))
+	restart_choices.add_child(heading)
+	restart_message=text_label("",25)
+	restart_message.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	restart_choices.add_child(restart_message)
+	keep_story=button("KEEP MY STORY",cancel_restart,restart_choices)
+	replace_story=button("RESET STORY & START",restart_story,restart_choices)
+
+func show_restart() -> void:
+	restart_message.text="This replaces your story on this device. You will lose job progress, money, orbs and vehicle loans.\n\nFleet unlocks, driving records and settings stay saved."
+	menu_choices.hide()
+	restart_choices.show()
+	keep_story.grab_focus()
+
+func cancel_restart() -> void:
+	restart_choices.hide()
+	menu_choices.show()
+	new_game_button.grab_focus()
+
+func restart_story() -> void:
+	if not restart_choices.is_visible_in_tree() or start_pending:return
+	# Capture and test sessions must never touch the player's saves.
+	var paths:Array[String]=[]
+	if career.ledger.persistent:paths.append(career.ledger.path)
+	if incident.dispatch.persistent:paths.append(incident.dispatch.path)
+	if archive_story(paths)!=OK:
+		restart_message.text="Could not reset this story. Check available storage and try again."
+		keep_story.grab_focus()
+		return
+	start_pending=true
+	replace_story.disabled=true
+	touch_controls.release_inputs()
+	for key in ["seasonal_snapshot","farm_return","farm_test_phase"]:
+		get_tree().remove_meta(key)
+	get_tree().set_meta("start_selected_location",true)
+	get_tree().paused=false
+	get_tree().reload_current_scene.call_deferred()
+
+func archive_story(paths:Array[String]) -> Error:
+	var saved:Array[String]=[]
+	var suffix:=".previous-"+str(int(Time.get_unix_time_from_system()*1000000))
+	for path in paths:
+		if not FileAccess.file_exists(path):continue
+		var source:=ProjectSettings.globalize_path(path)
+		var error:=DirAccess.rename_absolute(source,source+suffix)
+		if error!=OK:
+			for original in saved:
+				if DirAccess.rename_absolute(original+suffix,original)!=OK:push_error("Story backup retained at "+original+suffix)
+			return error
+		saved.append(source)
+	return OK
+
 func confirm_new_game() -> void:
 	var dialog:=ConfirmationDialog.new();dialog.title="START FROM THE BEGINNING?";dialog.dialog_text="Delete saved career, deliveries, vehicle unlocks and orb progress on THIS device? Audio and display settings stay saved. This cannot be undone.";dialog.ok_button_text="DELETE PROGRESS / NEW GAME";dialog.cancel_button_text="KEEP MY PROGRESS";dialog.theme=menu.theme;add_child(dialog)
 	dialog.confirmed.connect(func():
@@ -1143,6 +1237,9 @@ func update_case_briefing() -> void:
 	if career:
 		assignment_active=career.active()
 		case_progress=career.ledger.h17_logs
+	var continuing:bool=assignment_active or case_progress>0 or has_started or (incident and incident.dispatch and (incident.dispatch.ignores>0 or incident.dispatch.review_pending))
+	new_game_button.visible=continuing
+	start_button.text="CONTINUE STORY" if continuing else "NEW GAME"
 	var briefings:=[
 		"Dispatch lost eight boxes across town.\nSearch gold areas, then dock at the gold bay.\nDrive close to collect. Drag to rotate.",
 		"H-17 / 1 of 3 signals logged.\nRecover eight boxes and check the barcodes.\nAnswer Dispatch to trace the duplicate.",
@@ -1172,7 +1269,7 @@ func return_to_menu() -> void:
 	menu_art.show()
 	set_menu_camera()
 	menu_title.text = "TAKE YOUR TIME." if zen else "LET'S DRIVE."
-	start_button.text = "Continue Manifest" if recovery_mode else "Resume drive" if has_started else ("Start Zen Drive" if zen else "Start Route")
+	start_button.text = "CONTINUE STORY" if recovery_mode else "Resume drive" if has_started else ("Start Zen Drive" if zen else "Start Route")
 	start_button.grab_focus()
 
 func reset_van() -> void:
@@ -1220,6 +1317,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		menu_title.text = "TAKE A BREATHER" if paused else "FedUp / DRIVER"
 		start_button.text = "Resume drive"
 		if paused:
+			if new_game_button:new_game_button.show()
 			start_button.grab_focus()
 	if not driving or paused:
 		return
@@ -1244,6 +1342,13 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		van.recover_upright()
 
 func _input(event: InputEvent) -> void:
+	if restart_choices and restart_choices.is_visible_in_tree():
+		if event.is_action_pressed("ui_cancel") or (event is InputEventKey and event.pressed and event.keycode==KEY_ESCAPE):
+			cancel_restart()
+			get_viewport().set_input_as_handled()
+		elif event is InputEventKey and event.keycode in [KEY_TAB,KEY_I]:
+			get_viewport().set_input_as_handled()
+		return
 	if career and career.prompt=="orb_inventory" and career.panel.visible:
 		camera_drag_button=0
 		if event is InputEventKey and event.pressed and not event.echo and event.keycode in [KEY_ESCAPE,KEY_TAB,KEY_I]:

@@ -20,6 +20,10 @@ Finish Construction Cleanup, Rush Hour Recovery and Last Call. The third complet
 
 Both outcomes continue on foot. Return the uniform, complete the Market Shop recovery for $25 and investigate the transmitter with the original orb equipped. Market Shop also unlocks Turkey Trail. The audit route has additional dialogue about the copied manifest. The farm's single seasonal receipt still grants one separate orb. The supplier remains unknown.
 
+## Main menu
+
+New Game starts the first eight-box shift. With an existing story, Continue Story resumes it and New Game opens a confirmation. Keep My Story is selected by default. Reset Story & Start archives the active career and Dispatch files locally with a timestamped .previous suffix and starts over. Story earnings, orbs, jobs, evidence and loans reset. Fleet history, unlocks, bests, prestige and settings remain. The archives have no in-game restore control.
+
 ## Save and test coverage
 
 The career save retains its historical object keys and adds h17_logs and dismissal. Existing employed profiles with the original orb start at one logged signal. Completed careers remain independent. A reload after filing the third lead resumes review without replaying a credited shift. Ordinary in-progress searches can restart. Saving a lead and terminating employment roll back their in-memory changes on write failure so the player can retry.
