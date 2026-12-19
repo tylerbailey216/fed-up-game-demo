@@ -8,13 +8,20 @@ const SKIN=Color("ffb64c")
 func build(maker:RefCounted) -> void:
 	m=maker
 	# Fan feathers are individually rounded, tipped and inked, never a billboard.
+	var body:Node3D=m.root
+	var fan:=Node3D.new()
+	fan.name="TurkeyFan"
+	fan.position=Vector3(0,1.95,1.7)
+	body.add_child(fan)
+	m.root=fan
 	for i in 9:
 		var angle:float=(i-4)*.27
-		var center:=Vector3(sin(angle)*1.12,2.85+cos(angle)*.2,1.7)
+		var center:=Vector3(sin(angle)*1.12,2.85+cos(angle)*.2,1.7)-fan.position
 		var feather:MeshInstance3D=m.ball(center,Vector3(.7,2.35,.23),BROWN if i%2 else LIGHT)
 		feather.rotation.z=-angle
 		var tip:MeshInstance3D=m.ball(center+Vector3(sin(angle),cos(angle),0)*.84,Vector3(.69,.75,.25),m.CREAM);tip.rotation.z=-angle
 		m.rod(center-Vector3(sin(angle),cos(angle),0)*.7,center+Vector3(sin(angle),cos(angle),0)*.55,.022,Color("72321e"))
+	m.batch();m.root=body
 	m.ball(Vector3(0,1.9,.05),Vector3(2.45,2.05,3.2),BROWN)
 	m.ball(Vector3(0,2.2,-1.0),Vector3(1.8,1.75,1.7),LIGHT)
 	# Layered breast/wing contours, chest harness and parcel saddle.

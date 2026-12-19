@@ -1249,6 +1249,8 @@ func update_case_briefing() -> void:
 	if assignment_active:briefing="Follow your current story objective.\nMarket Shop and Turkey Trail share this career.\nOpen Inventory to manage power orbs."
 	if incident and incident.dispatch and incident.dispatch.active:
 		briefing=cargo.hunt.title()+" / Dispatch assignment.\nFind eight boxes and dock.\nYour saved investigation will wait."
+	if continuing and not assignment_active:
+		briefing=briefing.get_slice("\n",0)+"\n"+briefing.get_slice("\n",1)+"\nOptional: stop at cyan H-17 signals for cash."
 	case_briefing.text=briefing
 
 func return_to_menu() -> void:

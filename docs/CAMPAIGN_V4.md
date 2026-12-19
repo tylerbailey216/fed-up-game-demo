@@ -29,3 +29,11 @@ New Game starts the first eight-box shift. With an existing story, Continue Stor
 The career save retains its historical object keys and adds h17_logs and dismissal. Existing employed profiles with the original orb start at one logged signal. Completed careers remain independent. A reload after filing the third lead resumes review without replaying a credited shift. Ordinary in-progress searches can restart. Saving a lead and terminating employment roll back their in-memory changes on write failure so the player can retry.
 
 Run Godot with --headless --fixed-fps 60 -- --manifest-career-test for a mixed route. Append --cooperate or --defiant for each dedicated branch. The tests use positioned vehicles and ledger actions for parts of the on-foot sequence. The local browser capture exercises three cooperative calls and the transition to walking using mouse and emulated touch input.
+
+## Town signals and Gobble Express
+
+After the first logged signal or ignored call, a cyan GPS dot marks an optional H-17 recording. Stop within four metres for a second on foot or mounted. Each scan pays $5, with $15 instead on every third scan. Six locations rotate without repeating the last two. Progress and money share the career save. This does not affect employment, package quotas or seasonal receipts.
+
+Return the turkey to resume the original transmitter even with the original orb in storage. Keep it to trace signals, or return just that orb. If already returned, the beacon remains available. After three scans and the farm return, inspect the transmitter for The Third Note. Recording it does not consent to an orb transfer. Scans continue after the recording.
+
+In Mayhem, hold GAS or Space for a running hop. Hold through descent to float, release for normal gravity. Release and press again to rearm. The bird keeps its physical collision shape, so time takeoff before a car and avoid high obstacles.

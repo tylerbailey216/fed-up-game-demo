@@ -91,6 +91,25 @@ func run(scene:Node) -> void:
 	await frames(120)
 	game=get_tree().current_scene
 	check(game.vehicle_id=="turkey" and game.cargo.quota==1 and game.cargo.hunt.visible,"resume harvest")
+	if cooperative:
+		var start:Vector3=game.van.position
+		var peak:=0.0
+		var prints:int=game.tire_marks.emitted
+		var jumped:=false
+		Input.action_press("arcade_gas")
+		for tick in 175:
+			await frames(1)
+			peak=maxf(peak,game.van.position.y-start.y)
+			if game.van.arcade_drive.floating:jumped=true
+		Input.action_release("arcade_gas")
+		print("Turkey rise ",peak," marks ",game.tire_marks.emitted-prints)
+		check(jumped and peak>2 and peak<4 and game.van.is_on_floor(),"hop and settle")
+		check(game.tire_marks.emitted>prints and game.vehicle_visuals.fan!=null,"footprints and fan")
+		game.van.position=start
+		game.van.speed=0
+		game.van.planar_velocity=Vector3.ZERO
+		game.van.velocity=Vector3.ZERO
+		await frames(12)
 	var deliveries:int=game.fleet.deliveries
 	await recover()
 	check(game.seasonal.completed() and game.fleet.deliveries==deliveries,"seasonal credit")
@@ -108,6 +127,27 @@ func run(scene:Node) -> void:
 	game=get_tree().current_scene
 	check(game.cargo.on_foot and not game.seasonal.borrowed() and game.seasonal.completed() and not game.cargo.hunt.visible,"back on foot")
 	check(game.career.ledger.orb_count()==2 and game.career.ledger.money==25,"original and seasonal orbs after return")
+	var town:Node=game.career
+	game.cargo.actor.position=town.source_target+Vector3(0,.25,-1.5)
+	check(town.nearby_interaction()=="source" and town.guidance_target()==town.source_target,"stored original after farm")
+	game.cargo.interact()
+	check(town.prompt=="source","beacon responds")
+	town.choose_secondary()
+	check(town.survey() and town.ledger.orb_count()==2,"keep and trace")
+	for i in 3:
+		game.cargo.actor.position=town.relay_target()+Vector3.UP*.2
+		await frames(80)
+	check(town.scan_count()==3 and town.ledger.money==50,"paid relay circuit")
+	check(town.decode_pending() and town.guidance_target()==town.source_target,"decode at transmitter")
+	game.cargo.actor.position=town.source_target+Vector3(0,.25,-1.5)
+	game.cargo.interact()
+	check(town.heading.text=="THE THIRD NOTE","recording plays")
+	town.choose_primary()
+	check(not town.decode_pending() and town.panel.visible,"recording saved before orb choice")
+	if cooperative:town.choose_secondary()
+	else:
+		town.choose_primary()
+		check(town.ledger.egg=="source" and town.ledger.orb_count()==1 and town.nearby_interaction()=="source","return original only and revisit")
 	var reason:String=game.career.ledger.dismissal
 	if cooperative:
 		game.return_to_menu()
@@ -130,6 +170,7 @@ func run(scene:Node) -> void:
 		game=get_tree().current_scene
 		check(game.driving and game.cargo.quota==8 and game.vehicle_id=="truck","new game starts first shift")
 		check(game.career.ledger.orb_count()==0 and game.career.ledger.money==0 and game.career.ledger.h17_logs==0 and game.incident.dispatch.ignores==0,"fresh career")
+	await frames(60)
 	if not failed:print("MANIFEST CAREER PASS / ",reason)
 	get_tree().quit(1 if failed else 0)
 

@@ -42,6 +42,30 @@ func live_count() -> int:
 			count += 1
 	return count
 
+var last_step:=Vector3.INF
+var side:=1.0
+
+func bird_step() -> void:
+	if not van.is_on_floor() or van.overturned or van.stunts.active or absf(van.speed)<.6:return
+	if last_step.distance_to(van.global_position)<PI/2.4:return
+	last_step=van.global_position
+	side=-side
+	var start:Vector3=van.to_global(Vector3(.68*side,.7,.25))
+	var query:=PhysicsRayQueryParameters3D.create(start,start+Vector3.DOWN*1.4)
+	query.exclude=[van.get_rid()]
+	var hit:=get_world_3d().direct_space_state.intersect_ray(query)
+	if hit.is_empty() or hit.normal.y<.96 or not hit.collider is StaticBody3D:return
+	var up:Vector3=hit.normal
+	var forward:Vector3=(-van.global_basis.z).slide(up).normalized()
+	for toe in [-1,0,1]:
+		var direction:=forward.rotated(up,toe*.55)
+		var basis:=Basis(up.cross(direction)*.135,up,direction*.57)
+		marks.set_instance_transform(cursor,Transform3D(basis,hit.position+up*.016+direction*.22))
+		marks.set_instance_custom_data(cursor,Color(clock,.62,0,0))
+		births[cursor]=clock
+		cursor=(cursor+1)%CAPACITY
+		emitted+=1
+
 func _physics_process(delta: float) -> void:
 	if not van.active:
 		return
@@ -51,6 +75,9 @@ func _physics_process(delta: float) -> void:
 		connected.fill(false)
 		seen_reset = van.reset_count
 		seen_recovery = van.offroad_recoveries
+	if van.get_parent().get("vehicle_id")=="turkey":
+		bird_step()
+		return
 	if van.overturned or van.stunts.active or not van.is_on_floor() or absf(van.speed)<2 or van.tire_squeal<0.12:
 		connected.fill(false)
 		return

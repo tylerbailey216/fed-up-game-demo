@@ -6,6 +6,25 @@ const ACCELERATION:=8.0
 const BRAKING:=14.0
 const TURN_RATE:=3.3
 const MOMENTUM_RESPONSE:=16.0
+var hold_time:=0.0
+var launched:=false
+var floating:=false
+
+func turkey_stride(van:CharacterBody3D,delta:float) -> void:
+	van.tire_squeal=0
+	var held:bool=van.throttle_load>.1
+	if van.is_on_floor():floating=false
+	if not held:
+		hold_time=0
+		launched=false
+		return
+	if not van.is_on_floor():return
+	hold_time+=delta
+	if not launched and hold_time>=.44 and van.speed>2.5 and not van.stunts.active:
+		launched=true
+		floating=true
+		van.velocity.y=7.5
+
 var digital_steering:=0.0
 
 func update(van:CharacterBody3D,delta:float) -> float:
@@ -67,4 +86,5 @@ func update(van:CharacterBody3D,delta:float) -> float:
 	var stop_squeal:float=van.brake_load*clampf((-van.acceleration-4)/5,0,1)
 	var squeal:float=maxf(turn_squeal,stop_squeal)*clampf((van.speed-3)/4,0,1)
 	van.tire_squeal=move_toward(van.tire_squeal,squeal,delta*6)
+	if manual and van.get_parent().vehicle_id=="turkey":turkey_stride(van,delta)
 	return van.throttle_load

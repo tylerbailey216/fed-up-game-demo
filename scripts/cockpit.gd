@@ -368,8 +368,10 @@ func objective_presentation() -> Dictionary:
 		var farm:Node=cargo.game.seasonal
 		if farm and farm.borrowed() and not farm.completed() and farm.route>=farm.points().size() and not cargo.on_foot:info.text="PARK AT THE HARVEST DESK"
 		if farm and farm.exploring():
-			info.title="TURKEY TRAIL COMPLETE"
-			info.detail=cargo.game.inventory_hint()
+			if cargo.game.recovery_mode:info.title="SIGNAL SURVEY / $%d" % cargo.game.career.ledger.money
+			else:
+				info.title="TURKEY TRAIL COMPLETE"
+				info.detail=cargo.game.inventory_hint()
 		if info.text=="TRY YOUR POWER ORB":info.detail=cargo.game.inventory_hint()+" > EQUIP"
 		if info.text=="RETURN TO FARM TO RETRY":info.detail="PAUSE > RETURN TO FARM"
 		if vehicle.wrecked and not cargo.on_foot and not vehicle.stunts.active and (not vehicle.overturned or vehicle.roll_settled) and not (farm and farm.borrowed()):info.text="EXIT & REPAIR VEHICLE" if cargo.load_restored else "EXIT & COLLECT BOXES"
@@ -419,6 +421,10 @@ func location_name() -> String:
 
 func draw_packages(rect:Rect2) -> void:
 	if not cargo or not vehicle.location_world:return
+	if cargo.game.career and cargo.game.career.relay_unlocked():
+		var relay:Vector2=vehicle.location_world.map_point(cargo.game.career.relay_target(),rect)
+		draw_circle(relay,6,INK)
+		draw_circle(relay,4,CYAN)
 	if cargo.hunt and cargo.hunt.visible and not cargo.on_foot:
 		for area in cargo.hunt.areas():
 			var center:Vector2=vehicle.location_world.map_point(area,rect)
@@ -436,7 +442,7 @@ func draw_packages(rect:Rect2) -> void:
 		var step:Dictionary=preload("res://scripts/player_guidance.gd").step(cargo)
 		if not step.get("navigate",true):return
 		var next:Vector2=vehicle.location_world.map_point(step.target,rect)
-		draw_circle(next,7,Color("c995ff") if str(step.label).begins_with("PURPLE") else GOLD);draw_circle(next,3,INK)
+		draw_circle(next,7,CYAN if cargo.game.career and cargo.game.career.survey() else Color("c995ff") if str(step.label).begins_with("PURPLE") else GOLD);draw_circle(next,3,INK)
 		if route_hint_active():
 			var checkpoint:Vector2=vehicle.location_world.map_point(cargo.arcade_run.target(),rect)
 			draw_circle(checkpoint,5,Color("c995ff"));draw_circle(checkpoint,2,INK)

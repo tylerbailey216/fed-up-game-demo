@@ -58,6 +58,7 @@ static func feedback(message:String) -> String:
 	if text.begins_with("COLLECTION POINT"):return "STOP HERE TO FINISH YOUR RUN"
 	if text.begins_with("PACKAGE ") and text.contains("CORRECT ADDRESS"):return "PACKAGE DELIVERED"
 	if text.begins_with("PACKAGE RECOVERED"):return "PACKAGE RECOVERED"
+	if text.begins_with("H-17"):return message
 	if text.begins_with("PAYMENT RECEIVED"):return message
 	for rule in [["HARVEST DELIVERED", "DELIVERED / +1 POWER ORB"], ["MARKET PARCEL COLLECTED", "PARCEL COLLECTED"], ["ORB STORED", "POWER ORB STORED"], ["POWER SOURCE RETURNED", "POWER ORB RETURNED"], ["ALL ", "LOAD SECURED"], ["COLLECTION INCOMPLETE", "COLLECT THE REMAINING BOXES"], ["STOP BEFORE LEAVING", "STOP TO EXIT"], ["WAIT UNTIL THE TRUCK LANDS", "LAND BEFORE EXITING"], ["NO SAFE SPACE", "FIND SPACE TO EXIT"], ["COMPANY VEHICLE RECLAIMED", "COMPANY VEHICLE UNAVAILABLE"]]:
 		if text.begins_with(rule[0]):return rule[1]

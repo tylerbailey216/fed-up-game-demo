@@ -57,7 +57,7 @@ func draw(c:Control) -> void:
 	if not wide:
 		var hint:="POINT TO WALK / WALK OVER BOXES" if walking else "POINT TO DRIVE / RELEASE TO STOP"
 		if mayhem:hint="DRAG SCENE: ROTATE / HOLD VIEW: RESET"
-		if exploring:hint="EXPLORE THE TOWN"
+		if exploring:hint="CYAN SIGNAL / STOP FOR 1 SECOND"
 		elif career:hint="FOLLOW GOLD MARKER / INSPECT NEARBY"
 		if mayhem and c.cargo.game.incident and c.cargo.game.incident.state=="assignment":
 			var dispatch:RefCounted=c.cargo.game.incident.dispatch
@@ -93,11 +93,11 @@ func draw(c:Control) -> void:
 	if walking:
 		Ink.icon(c,"exit",housing.position+Vector2(36,45),1.3,CYAN)
 		text(c,housing.position+Vector2(65,37),"VEHICLE READY" if c.cargo.can_enter_truck() else "ON FOOT",24,GOLD)
-		text(c,housing.position+Vector2(65,58 if zen else (66 if wide else 74)),("TURKEY RETURNED" if exploring else "ORB SECURED" if c.cargo.game.career.ledger.egg=="inventory" else "NEW BEGINNING") if career else ("TAKE A STROLL" if zen else c.package_counter_text()),17 if zen or career else (24 if wide else 30),c.package_counter_color())
+		text(c,housing.position+Vector2(65,58 if zen else (66 if wide else 74)),("H-17 SURVEY" if exploring else "ORB SECURED" if c.cargo.game.career.ledger.egg=="inventory" else "NEW BEGINNING") if career else ("TAKE A STROLL" if zen else c.package_counter_text()),17 if zen or career else (24 if wide else 30),c.package_counter_color())
 		if not zen and c.pickup_pulse>0:
 			c.draw_line(housing.position+Vector2(65,68 if wide else 82),housing.position+Vector2(housing.size.x-15,68 if wide else 82),Color(GOLD,c.pickup_pulse/.55),2,true)
 		var action:Dictionary=preload("res://scripts/context_action.gd").current(c.cargo.game)
-		var hint:="NO JOBS LEFT / EXPLORE" if exploring else "FOLLOW THE MARKER" if career else ("RETURN BESIDE VEHICLE / REPAIR" if c.cargo.load_restored else "WALK OVER LOOSE BOXES") if c.vehicle.wrecked else "RETURN TO YOUR VEHICLE"
+		var hint:="STOP AT CYAN SIGNALS" if exploring else "FOLLOW THE MARKER" if career else ("RETURN BESIDE VEHICLE / REPAIR" if c.cargo.load_restored else "WALK OVER LOOSE BOXES") if c.vehicle.wrecked else "RETURN TO YOUR VEHICLE"
 		if not action.is_empty():hint=preload("res://scripts/guidance_copy.gd").action(str(action.text),str(action.key),c.touch_input())
 		text(c,housing.position+Vector2(15,housing.size.y-14),hint,12,CYAN)
 	elif not c.action_prompt_visible:

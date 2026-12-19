@@ -27,6 +27,89 @@ var returned_orb:Node3D
 var inventory_was_active:=false
 var inventory_ui:=preload("res://scripts/orb_inventory_ui.gd").new()
 
+# Optional scans use surveyed public curbs, independent of parcel and orb receipts.
+const RELAYS:=[Vector3(-38,0,22),Vector3(-20,0,-44),Vector3(38,0,-20),Vector3(35,0,68),Vector3(-28,0,44),Vector3(93,0,0)]
+const CLUES:=["A TRUCK WITH NO DRIVER","TWO LABELS, ONE BOX","NO RETURN ADDRESS","THE BARN RADIO ANSWERS","A THIRD NOTE","A SIGNAL FROM ABOVE"]
+var relay_signs:Array[Label3D]=[]
+var dwell:=0.0
+var still_at:=Vector3.INF
+var scan_retry:=0.0
+
+func scan_count() -> int:
+	return int(ledger.contracts.get("relay_scans",0))
+
+func relay_id() -> int:
+	return int(ledger.contracts.get("relay_next",4))
+
+func relay_target() -> Vector3:
+	return RELAYS[relay_id()]
+
+func after_farm() -> bool:
+	return game.recovery_mode and game.seasonal and game.seasonal.returned()
+
+func beacon_pending() -> bool:
+	return after_farm() and ledger.egg=="inventory" and not ledger.contracts.has("beacon_deferred")
+
+func decode_pending() -> bool:
+	return after_farm() and scan_count()>=3 and not ledger.contracts.has("relay_decoded") and ledger.egg!="dumpster"
+
+func survey() -> bool:
+	return after_farm() and not decode_pending() and not beacon_pending() and ledger.egg!="dumpster"
+
+func relay_unlocked() -> bool:
+	return game.recovery_mode and (active() or ledger.h17_logs>0 or (game.incident and game.incident.dispatch and game.incident.dispatch.ignores>0))
+
+func update_relay(delta:float) -> void:
+	var available:bool=game.driving and not game.paused and not game.options.visible and not panel.visible and not game.van.dock_locked and relay_unlocked()
+	if game.seasonal and game.seasonal.panel.visible:available=false
+	if not available:
+		dwell=0
+		for sign in relay_signs:sign.hide()
+		return
+	var at:Vector3=game.cargo.player_position()
+	var id:=relay_id()
+	if relay_signs.is_empty():
+		for point in RELAYS:
+			var sign:=Label3D.new()
+			sign.font=source_marker.font
+			sign.font_size=36
+			sign.pixel_size=.018
+			sign.billboard=BaseMaterial3D.BILLBOARD_ENABLED
+			sign.modulate=Color("65fff4")
+			sign.outline_size=10
+			sign.position=point+Vector3.UP*3.6
+			add_child(sign)
+			relay_signs.append(sign)
+	for i in relay_signs.size():
+		relay_signs[i].visible=i==id and at.distance_to(RELAYS[i])<65
+	var sign:=relay_signs[id]
+	sign.text="H-17 / STOP TO SCAN / $%d" % (15 if scan_count()%3==2 else 5)
+	scan_retry=maxf(0,scan_retry-delta)
+	if at.distance_to(relay_target())>4 or at.distance_to(still_at)>.45 or scan_retry>0:
+		dwell=0
+		still_at=at
+		return
+	dwell+=delta
+	sign.text="SCANNING / %d%%" % mini(100,int(dwell*100))
+	if dwell<1:return
+	dwell=0
+	var before:=ledger.snapshot()
+	var count:=scan_count()+1
+	var payment:=15 if count%3==0 else 5
+	ledger.money+=payment
+	ledger.contracts["relay_scans"]=count
+	var choices:Array=[]
+	for i in RELAYS.size():
+		if i!=id and i!=ledger.contracts.get("relay_last",-1):choices.append(i)
+	ledger.contracts["relay_last"]=id
+	ledger.contracts["relay_next"]=choices.pick_random()
+	if not ledger.commit_seasonal(before):
+		scan_retry=3
+		game.van.notify_driver("H-17 / SAVE FAILED")
+		return
+	sign.hide()
+	game.van.notify_driver("H-17 +$%d / %s" % [payment,CLUES[id]])
+
 func active() -> bool:
 	return ledger.employment=="terminated"
 
@@ -144,6 +227,8 @@ func near_target() -> bool:
 	return game.cargo.on_foot and game.cargo.actor.position.distance_to(target)<4.3
 
 func guidance_target() -> Vector3:
+	if beacon_pending() or decode_pending():return source_target
+	if survey():return relay_target()
 	if game.seasonal and ledger.egg=="source":return game.seasonal.target()
 	if ledger.uniform=="worn":return target
 	if ledger.egg=="source":return source_target
@@ -153,6 +238,8 @@ func guidance_target() -> Vector3:
 	return parcel_target if ledger.contracts.get("market_recovery","")=="accepted" else shop_target
 
 func guidance_label() -> String:
+	if beacon_pending() or decode_pending():return "TRANSMITTER / INSPECT"
+	if survey():return "H-17 / STOP 1 SECOND"
 	if game.seasonal and ledger.egg=="source":return "TURKEY TRAIL FARM / HARVEST WORK"
 	if ledger.uniform=="worn":return "DUMPSTER / RETURN UNIFORM"
 	if ledger.egg=="source":return "POWER RETURNED / DEMO COMPLETE"
@@ -161,6 +248,9 @@ func guidance_label() -> String:
 	return "MARKET PARCEL / WALK OVER" if ledger.contracts.get("market_recovery","")=="accepted" else "MARKET / INSPECT DESK"
 
 func objective() -> String:
+	if decode_pending():return "DECODE THE SIGNAL"
+	if beacon_pending():return "VISIT THE TRANSMITTER"
+	if survey():return "SCAN H-17 RELAY %d/3" % (scan_count()%3+1)
 	if game.seasonal and (ledger.egg=="source" or game.seasonal.exploring()):return game.seasonal.objective()
 	if not active():return ""
 	var inspect:String="TAP INSPECT" if game.touch_controls.enabled else "PRESS X"
@@ -175,7 +265,7 @@ func objective() -> String:
 
 func nearby_interaction() -> String:
 	if not active() or not game.cargo.on_foot:return ""
-	if ledger.original_equipped() and ledger.contracts.get("market_recovery","")=="completed" and game.cargo.player_position().distance_to(source_target)<3:return "source"
+	if (ledger.original_equipped() or (after_farm() and ledger.egg in ["inventory","source"])) and ledger.contracts.get("market_recovery","")=="completed" and game.cargo.player_position().distance_to(source_target)<3:return "source"
 	if ledger.uniform=="dumpster" and game.cargo.player_position().distance_to(shop_target)<4.3:
 		var state:String=ledger.contracts.get("market_recovery","")
 		return "handover" if state=="carrying" else ("job" if state.is_empty() else "job_details")
@@ -193,10 +283,20 @@ func refresh_panel() -> void:
 	inventory_ui.backdrop.hide();inventory_ui.restore_actions();inventory_ui.root.hide();message.show()
 	dismiss.visible=prompt=="orb_inventory"
 	next_orb.visible=prompt=="orb_inventory" and ledger.orb_count()>1
+	if prompt=="source" and decode_pending():
+		heading.text="THE THIRD NOTE"
+		message.text="The three recordings overlap. The voice is yours. 'Do not sign for crate H-17.' The timestamp is tomorrow. Behind you, a turkey gobbles. Dispatch has marked the recording as hold music."
+		primary.disabled=false;primary.text="SAVE RECORDING";secondary.visible=false;return
 	if prompt=="source":
 		heading.text="A SIGNAL ANSWERS"
 		message.text="The transmitter plays three notes. A voice answers. 'Courier, that orb powers our beacon. Please send it home.' A second H-17 signal flickers near Turkey Trail. Returning this orb ends its effects."
-		primary.disabled=false;primary.text="RETURN POWER ORB";secondary.text="KEEP IT FOR NOW";secondary.visible=true;return
+		if after_farm():
+			if ledger.egg=="source":
+				heading.text="BEACON ONLINE"
+				message.text="The voice returns. 'We have power. Your farm shipment carried a copy of our call.' Stop at cyan H-17 markers to trace the broadcast. Every third scan pays extra."
+				primary.disabled=false;primary.text="TRACE SIGNALS";secondary.visible=false;return
+			message.text="The voice crackles. 'Two shipments. One call for help. Please send the original orb home.' The transmitter only accepts the original. Your farm bonus stays yours. Either choice lets you trace H-17 signals."
+		primary.disabled=false;primary.text="RETURN ORIGINAL ORB";secondary.text="KEEP IT FOR NOW";secondary.visible=true;return
 	if prompt=="orb_inventory":
 		inventory_ui.refresh();return
 	primary.disabled=false
@@ -218,6 +318,12 @@ func refresh_panel() -> void:
 func choose_primary() -> void:
 	if prompt=="stored" and ledger.egg=="inventory":open_inventory();return
 	if prompt=="source":
+		if decode_pending():
+			ledger.contracts["relay_decoded"]=true
+			ledger.save_progress()
+			refresh_panel()
+			return
+		if ledger.egg=="source":close_panel();return
 		ledger.return_orb();game.cargo.actor.mark_checkpoint();game.van.notify_driver("POWER RESTORED / FOLLOW THE NEXT SIGNAL");close_panel();return
 	if prompt=="orb_inventory":
 		inventory_ui.primary_action();return
@@ -235,6 +341,9 @@ func choose_primary() -> void:
 	close_panel()
 
 func choose_secondary() -> void:
+	if prompt=="source" and after_farm() and not decode_pending():
+		ledger.contracts["beacon_deferred"]=true
+		ledger.save_progress()
 	if prompt=="orb_inventory":inventory_ui.secondary_action();return
 	close_panel()
 
@@ -252,12 +361,13 @@ func close_panel() -> void:
 	inventory_ui.backdrop.hide();panel.hide();prompt="";game.touch_controls.release_inputs();game.cargo.actor.set_physics_process(true)
 
 func _process(_delta:float) -> void:
+	if game.recovery_mode:update_relay(_delta)
 	if OS.has_feature("web") and "--career-qa" in OS.get_cmdline_user_args():publish_qa()
 	if ledger.orb_equipped and not ledger.available_orb_id().is_empty() and game.driving and not game.paused and game.van.engine_on and game.van.temperature_f>100:
 		game.van.temperature_f=move_toward(game.van.temperature_f,100,_delta*4)
 	if game.seasonal and game.seasonal.borrowed() and prompt!="orb_inventory":return
 	if not active() and prompt!="orb_inventory":return
-	source_marker.visible=ledger.original_equipped() and ledger.contracts.get("market_recovery","")=="completed"
+	source_marker.visible=(ledger.original_equipped() or (after_farm() and ledger.egg in ["inventory","source"])) and ledger.contracts.get("market_recovery","")=="completed"
 	returned_orb.visible=ledger.egg=="source"
 	update_civilian_job()
 	marker.visible=active() and not near_target() and not ledger.orb_equipped and ledger.egg=="dumpster"

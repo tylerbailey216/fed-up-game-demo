@@ -717,7 +717,9 @@ func _physics_process(delta: float) -> void:
 		horizontal += wall_normal*0.65
 		velocity.x = horizontal.x
 		velocity.z = horizontal.z
-	if not fleet_flight or not fleet_flight.vertical(delta):velocity.y -= (9.81 if location_world else 22.0) * delta
+	if arcade_drive.floating and throttle>.1 and velocity.y<0 and not stunts.active:
+		velocity.y=move_toward(velocity.y,-3.6,delta*6)
+	elif not fleet_flight or not fleet_flight.vertical(delta):velocity.y -= (9.81 if location_world else 22.0) * delta
 	# A short physical climb stays below the crest of the highway barrier.
 	if wall_ride_time>0 and velocity.y>0:
 		velocity.y = minf(velocity.y,maxf(0,(0.75-position.y)/delta))

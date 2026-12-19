@@ -23,12 +23,15 @@ var reindeer_legs:Array[Node]=[]
 var turkey_legs:Array[Node]=[]
 var organic_mount:=false
 var turkey_rider:Node3D
+var fan:Node3D
+var flutter:=0.0
 
 func _ready() -> void:
 	find_wheels(van.body)
 	reindeer_legs=van.body.find_children("ReindeerLeg_*","Node3D",true,false)
 	turkey_legs=van.body.find_children("TurkeyLeg_*","Node3D",true,false)
 	organic_mount=not turkey_legs.is_empty()
+	fan=van.body.find_child("TurkeyFan",true,false) as Node3D
 	turkey_rider=van.body.find_child("TurkeyRider",true,false) as Node3D
 	smoke = CPUParticles3D.new()
 	smoke.emitting = false
@@ -123,11 +126,17 @@ func make_lamp(id: String, pos: Vector3, size: Vector3) -> void:
 
 func _physics_process(delta: float) -> void:
 	if turkey_rider:turkey_rider.visible=not van.driver_on_foot
+	var tucked:bool=van.arcade_drive.floating and not van.is_on_floor()
+	if fan:
+		var wind:=clampf(absf(van.speed)/14.0,0,1)
+		flutter+=delta*(5+wind*9)
+		fan.rotation.x=lerpf(fan.rotation.x,wind*(.26+.065*sin(flutter))+(.16 if tucked else 0.0),minf(1,delta*8))
+		fan.rotation.z=wind*.048*sin(flutter*.7)
 	for leg in turkey_legs:
 		var moving:float=clampf(absf(van.speed)/2,0,1) if not van.wrecked and not van.overturned else 0.0
 		var gait:float=sin(van.wheel_distance*2.4+float(leg.get_meta("gait_phase")))
-		leg.rotation.x=lerpf(leg.rotation.x,gait*.55*moving,minf(1,delta*12))
-		leg.get_node("Knee").rotation.x=lerpf(leg.get_node("Knee").rotation.x,maxf(0,-gait)*.85*moving,minf(1,delta*12))
+		leg.rotation.x=lerpf(leg.rotation.x,-.48 if tucked else gait*.55*moving,minf(1,delta*12))
+		leg.get_node("Knee").rotation.x=lerpf(leg.get_node("Knee").rotation.x,1.1 if tucked else maxf(0,-gait)*.85*moving,minf(1,delta*12))
 	var flying:bool=van.fleet_flight and (van.fleet_flight.enabled or van.fleet_flight.landing)
 	for leg in reindeer_legs:
 		var gait:=sin(van.wheel_distance*2.5+float(leg.get_meta("gait_phase")))
