@@ -189,7 +189,7 @@ func storefront(root:Node3D,dimensions:Vector3,identity:Dictionary={}) -> void:
 		block(root,Vector3(0,3.8,face+s*.1),Vector3(width-.16,.84,.04),accent)
 		var label:=Label3D.new()
 		label.font=preload("res://assets/fonts/BarlowCondensed-Bold.ttf")
-		label.text=identity.get("name",names[variant]);label.font_size=64;label.pixel_size=.009
+		label.text=identity.get("name",names[variant]);label.font_size=64;label.pixel_size=minf(.014,width*.88/maxf(1,label.font.get_string_size(label.text,HORIZONTAL_ALIGNMENT_LEFT,-1,64).x))
 		label.position=Vector3(0,3.8,face+s*.16)
 		label.rotation.y=0 if s==1 else PI
 		label.modulate=cream;label.outline_modulate=ink;label.outline_size=8

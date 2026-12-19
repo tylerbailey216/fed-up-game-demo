@@ -1,5 +1,5 @@
 extends Node3D
-## Black hex-shell egg matched to the December 6 hand drawing and family sheet.
+## Intact power orb with a violet hex pattern.
 var carton:Node3D
 var shell:Node3D
 var hatchling:Node3D
@@ -57,6 +57,6 @@ func hex_plate(m:RefCounted,at:Vector3,normal:Vector3,radius:float,tone:Color) -
 	var part:MeshInstance3D=m.shape(mesh,at,tone);part.basis=Basis(Quaternion(Vector3.UP,normal))
 
 func animate_reveal(seconds:float) -> void:
-	shell.position.y=sin(minf(1,maxf(0,seconds-1.3))*PI*.5)*.3 if stage==1 else 0.0
-	if stage==3:shell.position.y=.25+sin(seconds*2)*.04
+	shell.position.y=.26+sin(seconds*2.4)*.075 if stage>0 else 0.0
+	shell.position.x=sin(seconds*48)*.018 if stage==2 else 0.0
 	shell.rotation.z=sin(seconds*23)*.07 if stage==2 else 0.0

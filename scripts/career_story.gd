@@ -98,7 +98,7 @@ func update_relay(delta:float) -> void:
 	beacon.visible=at.distance_to(relay_target())<100
 	var contact:=beacon.track(relay_target(),at,game.cargo.on_foot,ledger.has_scanner(),delta)
 	var sign:=beacon.sign
-	sign.text="STEP INTO THE LIGHT" if game.cargo.on_foot else "PARK AND WALK INTO THE LIGHT"
+	sign.text="STEP INTO THE LIGHT" if game.cargo.on_foot else "PARK, THEN WALK INTO THE LIGHT"
 	scan_retry=maxf(0,scan_retry-delta)
 	var duration:=.5 if ledger.has_scanner() else 1.0
 	var moving:=night_lead() and scan_count()==4
@@ -352,6 +352,7 @@ func interact() -> void:
 	refresh_panel();panel.show()
 
 func speaker() -> String:
+	if prompt=="egg":return "POWER ORB"
 	if prompt=="ending":return "DISPATCH"
 	if prompt=="orb_inventory":return ""
 	if prompt=="civilian_job":return "MARKET"
@@ -373,7 +374,7 @@ func refresh_panel() -> void:
 	if prompt=="source" and wait_for_dark():
 		heading.text="H-17 / NIGHT SHIFT"
 		message.text="See that light moving down the sidewalk? Stay inside it after dark. If a shadow spots you, it calls the others. Run or turn four times fast. Lose them before stepping into the last beam."
-		primary.disabled=false;primary.text="WAIT UNTIL 20:00";secondary.text="STAY IN TOWN";secondary.visible=true;return
+		primary.disabled=false;primary.text="WAIT UNTIL "+preload("res://scripts/display_format.gd").clock(20);secondary.text="STAY IN TOWN";secondary.visible=true;return
 	if prompt=="ending":
 		heading.text="MISPLACED MANIFEST / DEMO COMPLETE"
 		message.text="I saved your evidence. One more thing. That tracking number goes to the moon. Take a break, check the new gate at Turkey Trail, or pick up more work at Corner Market."
@@ -407,7 +408,7 @@ func refresh_panel() -> void:
 		primary.text="ACCEPT JOB / $25" if state.is_empty() else ("HAND OVER PARCEL / COLLECT $25" if state=="carrying" else "CONTINUE EXPLORING")
 		secondary.text="NOT NOW";secondary.visible=state.is_empty();return
 	heading.text="OUT OF UNIFORM / ANOTHER BEGINNING"
-	message.text=("They really want my uniform in the dumpster? Hang on. Something under that cardboard is humming along with my orb." if ledger.egg=="inventory" else "I'll leave the uniform here. Wait. There's a box under the cardboard. It says H-17, and it's glowing.") if prompt=="uniform" else ("That black orb just floated out of the H-17 box. The label says it's a power source. So why was it in the paper bin?" if prompt=="egg" else "Your uniform is here. The H-17 paperwork gives a weight, a tracking number and absolutely no supplier.")
+	message.text=("They really want my uniform in the dumpster? Hang on. Something under that cardboard is humming along with my orb." if ledger.egg=="inventory" else "I'll leave the uniform here. Wait. There's a box under the cardboard. It says H-17, and it's glowing.") if prompt=="uniform" else ("A black orb rises out of the H-17 box. Its violet markings pulse as it hovers above the cardboard. The label reads POWER SOURCE." if prompt=="egg" else "Your uniform is here. The H-17 paperwork gives a weight, a tracking number and absolutely no supplier.")
 	if prompt=="uniform" and ledger.dismissal=="h17_audit":
 		message.text="My employee number is right there on the carbon copy. I'll keep it, drop off this uniform and see if Corner Market is hiring."
 	primary.text="RETURN UNIFORM" if prompt=="uniform" else ("TAKE THE ORB" if prompt=="egg" else ("OPEN ORB INVENTORY" if ledger.egg=="inventory" else "CONTINUE ON FOOT"))
@@ -514,7 +515,7 @@ func _process(_delta:float) -> void:
 	for button in [primary,secondary,dismiss,next_orb]:button.custom_minimum_size.y=maxf(44,44*ratio);button.add_theme_font_size_override("font_size",roundi(18*ratio))
 	if prompt=="orb_inventory":inventory_ui.layout(ratio)
 	panel.size.y=0;panel.position=Vector2((size.x-width)*.5,(size.y-panel.get_combined_minimum_size().y)*.5 if prompt=="orb_inventory" else size.y-panel.get_combined_minimum_size().y-20)
-	portrait.present(panel,speaker(),ratio,prompt in ["uniform","egg","stored"])
+	portrait.present(panel,speaker(),ratio,prompt in ["uniform","stored"])
 
 func publish_qa() -> void:
 	var command:String=str(JavaScriptBridge.eval("window.fedupCareerCommand || ''"));JavaScriptBridge.eval("window.fedupCareerCommand=''")

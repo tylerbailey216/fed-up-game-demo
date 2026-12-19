@@ -71,15 +71,30 @@ func _process(_delta:float) -> void:
 		if story.save_failed:message.text="Could not save your career. Check storage and retry.";next.text="RETRY SAVE"
 	elif story.state=="assignment_failed":
 		heading.text="PERFORMANCE REVIEW / RETRY ASSIGNMENT";message.text=story.dispatch.summary()+"\nNo delivery credit awarded. Retry keeps the same ignored call.";next.text="RETRY THIS ASSIGNMENT"
+	elif story.state=="harvest_orb":
+		who="POWER ORB"
+		heading.text="TURKEY TRAIL / YOUR BONUS"
+		message.text="The farm's bonus crate opens. A second orb floats up, vibrating in the same rhythm as the first. Its label has the same H-17 stamp."
+		next.text="CONTINUE"
 	else:
-		who="DRIVER"
+		who="POWER ORB" if story.state=="hatching" else "DRIVER"
 		heading.text="H-17 / ORB ACTIVATION" if story.state=="hatching" else "THE SIGNAL ANSWERS"
 		message.text=story.reveal_caption() if story.state=="hatching" else story.activation_message()
 		next.text=["STORE ORB / LOG SIGNAL","SAVE BOTH SCANS","FILE EVIDENCE"][mini(story.investigation(),2)]
 		if story.tracking_signal():heading.text="H-17 / "+("DUPLICATE SCAN" if story.investigation()==1 else "THE SIGNATURE")
 		if story.save_failed:next.text="RETRY SAVE"
-	next.visible=story.state!="hatching";skip_button.visible=story.state=="call" or (story.state=="disciplinary" and not story.audit_due() and story.line<story.DISCIPLINARY_LINES.size()-1)
+	if story.state=="hatching":
+		heading.text+=" / %d OF %d" % [story.reveal_page+1,story.page_count()]
+		next.text="NEXT"
+	next.visible=true;skip_button.visible=story.state=="call" or (story.state=="disciplinary" and not story.audit_due() and story.line<story.DISCIPLINARY_LINES.size()-1)
 	skip_button.text="FAST-FORWARD / FINAL REVIEW" if story.state=="disciplinary" else "FAST-FORWARD / ACCEPT RECALL"
 	ignore_button.visible=story.state=="call" and story.dispatch!=null and not story.answered and story.dispatch.ignores<3 and not story.dispatch.review_pending
 	card.size.y=0;card.position=Vector2((viewport_size.x-width)*.5,viewport_size.y-card.get_combined_minimum_size().y-20)
-	portrait.present(card,who,ratio,story.state not in ["call","disciplinary","assignment_failed"])
+	portrait.present(card,who,ratio,story.state=="revealed")
+
+func _input(event:InputEvent) -> void:
+	if not is_visible_in_tree() or story.game.paused or story.game.options.visible:return
+	if story.state not in ["hatching","revealed","harvest_orb"]:return
+	if event is InputEventKey and event.pressed and not event.echo and event.keycode in [KEY_ENTER,KEY_KP_ENTER]:
+		get_viewport().set_input_as_handled()
+		story.advance()

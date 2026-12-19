@@ -218,7 +218,13 @@ func _physics_process(delta:float) -> void:
 	velocity.x=move_toward(velocity.x,direction.x*speed,delta*24)
 	velocity.z=move_toward(velocity.z,direction.z*speed,delta*24)
 	velocity+=knockback*delta*8;knockback=knockback.move_toward(Vector3.ZERO,delta*12)
-	if game.get("town_clock"):moves.step(self,direction,delta)
+	if game.get("town_clock"):
+		moves.step(self,direction,delta)
+		var raised:bool=moves.climbing or global_position.y>1.0
+		if sprite.no_depth_test!=raised:
+			sprite.no_depth_test=raised
+			sprite.alpha_cut=SpriteBase3D.ALPHA_CUT_DISABLED if raised else SpriteBase3D.ALPHA_CUT_DISCARD
+			sprite.render_priority=100 if raised else 0
 	else:velocity.y-=9.81*delta;move_and_slide()
 	if direction.length()>.1:facing=atan2(-direction.x,-direction.z)
 	# Drive cadence from real travel, so feet stop cycling when blocked by a wall.

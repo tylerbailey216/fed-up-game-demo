@@ -16,7 +16,7 @@ var answered:=false
 var reveal_driver:Sprite3D
 var parked_position:=Vector3.ZERO
 var parked_vehicle_id:=""
-const REVEAL_SECONDS:=7.2
+var reveal_page:=0
 const DISCIPLINARY_LINES=[
 	"Three calls. Three trips to the bay. You found every box and somehow lost our number.",
 	"The recoveries count. But the H-17 inquiry is still open, and you ignored three requests to help trace the signal.",
@@ -105,12 +105,10 @@ func _process(delta:float) -> void:
 	elif state=="recall" and not game.cargo.hunt:
 		if not game.cargo.on_foot and not game.van.wrecked and not game.flight.enabled and not game.flight.landing and game.van.position.distance_to(target)<7 and absf(game.van.speed)<1:
 			begin_activation()
-	elif state=="hatching":
+	elif state in ["hatching","revealed"]:
 		clock+=delta
-		parcel.set_stage(0 if clock<1.3 else (1 if clock<3.0 else (2 if clock<4.8 else 3)))
 		parcel.animate_reveal(clock)
-		if clock>=REVEAL_SECONDS:state="revealed";marker.text="POWER ORB / LOCATION MARKED"
-	panel.visible=state in ["call","hatching","revealed","assignment_failed","disciplinary"]
+	panel.visible=state in ["call","hatching","revealed","assignment_failed","disciplinary","harvest_orb"]
 	if panel.visible:game.dashboard.queue_redraw()
 	if OS.has_feature("web") and "--incident-qa" in OS.get_cmdline_user_args():publish_qa()
 
@@ -125,6 +123,15 @@ func begin_call() -> void:
 	if dispatch and dispatch.review_pending:state="disciplinary"
 
 func advance() -> void:
+	if state=="harvest_orb":
+		state="harvest_report"
+		panel.hide()
+		return
+	if state=="hatching":
+		reveal_page+=1
+		parcel.set_stage(mini(3,reveal_page))
+		if reveal_page>=page_count():state="revealed"
+		return
 	if state=="disciplinary":
 		line+=1
 		if line>=review_length():finish_review()
@@ -195,24 +202,22 @@ func begin_hatching() -> void:
 	begin_activation()
 
 func begin_activation() -> void:
-	state="hatching";clock=0;marker.hide();lock_driver(true)
+	state="hatching";reveal_page=0;clock=0;parcel.set_stage(0);marker.hide();lock_driver(true)
 	parked_position=game.van.global_position;parked_vehicle_id=game.fleet.selected
 	var side:Vector3=game.van.global_basis.x*(game.van.vehicle_bounds.x*.5+1.0)
 	reveal_driver.global_position=parked_position+side+Vector3.UP*.05;reveal_driver.show()
 
+func page_count() -> int:
+	return 4 if investigation()==0 else 3
+
 func reveal_caption() -> String:
-	if investigation()==2:
-		if clock<2.5:return "The reader flashes your employee number. The signature field fills itself in."
-		if clock<5:return "Three notes. Violet light exposes a date underneath the ink."
-		return "Six months before you were hired. The printer spits out a carbon copy."
-	if investigation()==1:
-		if clock<2.5:return "The reader plays three notes. Two tracking histories appear under the same barcode."
-		if clock<5:return "One copy ends at FedUp. The other lists a farm employee bonus."
-		return "A violet pulse reveals the same H-17 stamp on both copies."
-	if clock<1.3:return "Your orb hums near the H-17 carton. The scanner lights up in reply." if tracking_signal() else "FedUp tape. No address. A violet glow slips through the seams of the H-17 carton."
-	if clock<3.0:return "A pulse lifts your orb over the carton." if tracking_signal() else "The flaps spring open. A black power orb floats above the packing slips."
-	if clock<4.8:return "Violet hexagons flare across the intact surface. Every radio on the block plays the same three notes."
-	return "The orb rises. Somewhere beyond Earth, a signal answers."
+	# The orb never speaks. These are observations and scanner readings.
+	var pages:Array
+	match investigation():
+		1:pages=["The scanner shows two shipping records for one barcode.", "One box went to FedUp. The other went to Turkey Trail as an employee bonus.", "The orb vibrates. Both labels light up at the same spot. Each one bears the H-17 stamp."]
+		2:pages=["Your employee number appears on the scanner. The signature line fills in by itself.", "The orb pulses three times. A date appears beneath the ink.", "The form was signed six months before FedUp hired you. The printer spits out a copy."]
+		_:pages=["Violet light leaks through the seams of a FedUp box. The only marking is H-17.", "The flaps spring open. A black orb floats above the packing slips.", "The orb trembles. Violet hexagons flash across its surface, one after another.", "The orb rises. A matching pulse appears on the scanner, far beyond Earth."]
+	return pages[reveal_page]
 
 func reset() -> void:
 	if dispatch:dispatch.restore_world()

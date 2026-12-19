@@ -89,19 +89,19 @@ func reset(farm_job:="") -> void:
 	if harvest:cargo.ledger.job_id=farm_job
 	cargo.arcade_run.marker.hide()
 	previous=game.van.position
+	var gold:=golden_light()
 	for id in cargo.quota:
 		var box:=Node3D.new()
 		add_child(box);box.position=sites[id];parcels[id]=box
 		preload("res://scripts/package_visual.gd").build(box,1.25,game.highway.art)
-		var ring:=MeshInstance3D.new()
-		var mesh:=TorusMesh.new()
-		mesh.inner_radius=1.12;mesh.outer_radius=1.26;mesh.rings=24;mesh.ring_segments=6
-		ring.mesh=mesh;ring.material_override=game.highway.art.material(Color("ffc633"),true)
-		box.add_child(ring);ring.position.y=-.48
+		var beam:=MeshInstance3D.new()
+		beam.mesh=gold
+		box.add_child(beam)
+		beam.position.y=1.95
 		var tag:=Label3D.new()
 		tag.text="PICKUP";tag.font=preload("res://assets/fonts/Bangers-Regular.ttf")
 		tag.font_size=46;tag.outline_size=10;tag.pixel_size=.018
-		tag.position.y=1.65;tag.modulate=Color("ffd044")
+		tag.position.y=3.1;tag.modulate=Color("ffd044")
 		tag.billboard=BaseMaterial3D.BILLBOARD_ENABLED
 		box.add_child(tag);tag.visible=false
 
@@ -140,6 +140,14 @@ func capture_frame() -> void:
 			van.position=Vector3(-20,.15,-42)
 		elif command=="sunrise" and game.town_clock:game.town_clock.set_hour(6.5)
 		elif command=="winter":van.position=Vector3(-111,.1,92)
+		elif command=="awning":
+			if not cargo.on_foot:cargo.toggle_foot()
+			for grip in game.get_tree().get_nodes_in_group("street_grip"):
+				if grip.get_meta("kind")=="awning":
+					cargo.actor.moves.reset()
+					cargo.actor.global_position=grip.global_position+Vector3.UP
+					cargo.actor.velocity=Vector3.ZERO
+					break
 		elif command=="beacon":
 			game.career.ledger.h17_logs=1
 			van.position=game.career.relay_target()+Vector3(6,.1,2)
@@ -185,6 +193,7 @@ func tick(delta:float) -> void:
 		var tag:Label3D=box.get_child(-1)
 		tag.visible=distance<18 or ((idle>25 or parcels.size()==1) and distance<38)
 		tag.no_depth_test=distance<18
+		if tag.visible:preload("res://scripts/light_beacon.gd").fit_label(tag,21)
 		if distance<24:cargo.ledger.discover(id)
 		if usable and distance<14:
 			var near:=Geometry3D.get_closest_point_to_segment(point,start,at)
@@ -224,8 +233,8 @@ func advance_dock(delta:float) -> void:
 		cargo.complete=true;van.delivery_complete=true
 		lock_vehicle()
 		if harvest:
-			game.seasonal.ledger.complete_farm_job(receipt)
-			game.incident.state="harvest_report"
+			var awarded:bool=game.seasonal.ledger.complete_farm_job(receipt)
+			game.incident.state="harvest_orb" if awarded else "harvest_report"
 		else:
 			if dispatch:dispatch.completed()
 			game.fleet.award(receipt)
@@ -290,3 +299,26 @@ func guidance() -> Dictionary:
 		elif cargo.recovered==0 and not inside:
 			step.text=["EIGHT MISSING / SEARCH DOWNTOWN","SEARCH THE ROADWORKS / 0 OF 8","HEAVY TRAFFIC / FIND EIGHT","FINAL SWEEP / FIND EIGHT","CHECK EIGHT LABELS / FIND BOXES","TRACE EIGHT H-17 BOXES"][mission]
 	return step
+
+func golden_light() -> CylinderMesh:
+	var mesh:=CylinderMesh.new()
+	mesh.height=5.0
+	mesh.bottom_radius=1.35
+	mesh.top_radius=.88
+	mesh.cap_top=false
+	mesh.cap_bottom=false
+	var mat:=ShaderMaterial.new()
+	mat.shader=Shader.new()
+	mat.shader.code="""
+shader_type spatial;
+render_mode unshaded, blend_mix, depth_draw_never, cull_back;
+void fragment(){
+	float rays=pow(0.5+0.5*cos(UV.x*75.398),6.0);
+	float pulse=0.92+0.08*sin(3.0*TIME);
+	float rim=smoothstep(0.0,0.72,abs(dot(NORMAL,VIEW)));
+	ALBEDO=mix(vec3(1.0,0.69,0.06),vec3(1.0,0.96,0.56),rays);
+	ALPHA=rim*pulse*pow(UV.y,1.18)*(0.54+0.32*rays);
+}
+"""
+	mesh.material=mat
+	return mesh

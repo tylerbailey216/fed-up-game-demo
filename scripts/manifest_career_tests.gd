@@ -133,6 +133,9 @@ func run(scene:Node) -> void:
 	await recover()
 	check(game.seasonal.completed() and game.fleet.deliveries==deliveries,"seasonal credit")
 	check(game.career.ledger.money==25 and game.career.ledger.seasonal_receipts.size()==1 and not game.career.ledger.complete_farm_job(game.cargo.hunt.receipt),"single bonus")
+	check(game.incident.state=="harvest_orb" and game.incident.panel.portrait.speaker=="POWER ORB","silent farm bonus")
+	await click_button(game.incident.panel.next)
+	await frames(75)
 	await proceed()
 	check(game.van.active and not game.van.dock_locked and not game.cargo.hunt.visible,"return drive")
 	game.van.position=game.seasonal.PARK
@@ -278,6 +281,7 @@ func archive_test() -> void:
 	worker.velocity=Vector3.ZERO
 	await frames(33)
 	check(worker.moves.bounce_count>0 and worker.velocity.y>0,"awning rebound")
+	check(worker.sprite.visible and worker.sprite.no_depth_test,"visible above awning")
 	worker.moves.reset()
 	worker.position=Vector3(0,.2,0)
 	await frames(15)
@@ -301,7 +305,7 @@ func night_case(town:Node) -> void:
 	cycle.set_hour(14)
 	actor.position=town.source_target+Vector3(0,.25,-1.5)
 	game.cargo.interact()
-	check(town.wait_for_dark() and town.primary.text.contains("20:00"),"night option")
+	check(town.wait_for_dark() and town.primary.text.contains("8:00 PM"),"night option")
 	town.choose_primary()
 	await frames(25)
 	var alien:Node=game.city_life.citizens[4]
@@ -380,6 +384,8 @@ func investigate() -> void:
 		check(story.recalling() and story.target==story.SIGNAL_SITES[stage],"new reader")
 		game.van.position=story.target+Vector3(0,.1,5)
 		await frames(465)
+		check(story.state=="hatching" and story.reveal_page==0,"wait for scanner reader")
+		for page in story.page_count():await click_button(story.panel.next)
 		check(story.state=="revealed" and game.van.dock_locked,"reader stop")
 		await click_button(story.panel.next)
 		await frames(80)
@@ -413,6 +419,11 @@ func first_signal(story:Node,ledger:RefCounted) -> void:
 	await frames(455)
 	Input.action_release("arcade_gas")
 	check(game.van.global_transform.is_equal_approx(parked) and game.van.velocity==Vector3.ZERO and game.van.yaw_rate==0 and not game.cargo.on_foot,"recall holds through activation")
+	const Format=preload("res://scripts/display_format.gd")
+	check(Format.clock(0)=="12:00 AM" and Format.clock(12.5)=="12:30 PM" and Format.date({"month":2,"day":9,"year":2026})=="02/09/2026","clock and calendar")
+	for page in story.page_count():
+		check(story.state=="hatching" and story.reveal_page==page and story.panel.portrait.speaker=="POWER ORB","manual orb page")
+		await click_button(story.panel.next)
 	check(story.state=="revealed","reveal")
 	await click_button(story.panel.next)
 	check(story.state=="report","clicked Store Orb / Log Signal")

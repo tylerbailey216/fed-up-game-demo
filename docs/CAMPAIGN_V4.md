@@ -57,3 +57,11 @@ Select Mission Archive at the menu. Recovery shifts unlock from saved mission re
 On foot, use Space or tap Jump / Climb next to a tree, post, vehicle or striped shop awning. Move off a perch to drop, jump to launch, and steer across vehicle roofs. Awnings rebound on landing. Long drops cost energy. Patrol cars that see a stunt from within 23 metres give chase. Break line of sight or leave the area. Caught players see YOU GOT CAUGHT and return to the menu with saved campaign milestones intact. Unfinished attempts restart.
 
 The snowy gate on the Turkey Trail fence previews Winter Wonderland. The winter world and its jobs are still closed.
+
+## Orb encounters and visibility
+
+The first H-17 encounter waits for Next on four observation pages. Later scanner visits have three pages. Enter, click or tap to advance. The silent orb portrait also marks the dumpster discovery and the first successful Turkey Trail bonus. The radio contact keeps its own portrait. Only the final action records the H-17 evidence.
+
+Town times use a 12-hour clock with AM or PM. Calendar dates use MM/DD/YYYY. Search times and durations remain elapsed minutes and seconds.
+
+Gold light marks a package. Cyan light marks a place to enter on foot. The driver draws in front of scenery while elevated and the energy meter moves out of the jump path.

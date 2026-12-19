@@ -99,8 +99,7 @@ func set_hour(value:float) -> void:
 	if not night and (alert>0 or crowd>0):release(0)
 
 func stamp() -> String:
-	var mins:=int(hour*60)
-	return "%02d:%02d" % [mins/60,mins%60]
+	return preload("res://scripts/display_format.gd").clock(hour)
 
 func release(seconds:float) -> void:
 	grace=seconds
