@@ -62,7 +62,7 @@ func select_nearby() -> void:
 	var ordered:Array=citizens.duplicate();ordered.sort_custom(func(a:Node3D,b:Node3D):return a.position.distance_squared_to(at)<b.position.distance_squared_to(at))
 	active_count=0
 	for person in ordered:
-		var active:bool=person.state in ["tumble","recover"] or (active_count<simulation_limit and person.position.distance_squared_to(at)<190*190)
+		var active:bool=not person.get_meta("off_shift",false) and (person.state in ["tumble","recover"] or (active_count<simulation_limit and person.position.distance_squared_to(at)<190*190))
 		person.simulation_active=active;person.visible=active
 		if active:active_count+=1
 		person.collision_layer=16 if active else 0

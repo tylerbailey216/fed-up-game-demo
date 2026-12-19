@@ -32,9 +32,9 @@ Run Godot with --headless --fixed-fps 60 -- --manifest-career-test for a mixed r
 
 ## Town signals and Gobble Express
 
-After the first logged signal or ignored call, a cyan GPS dot marks an optional H-17 recording. Stop within four metres for a second on foot or mounted. Each scan pays $5, with $15 instead on every third scan. Six locations rotate without repeating the last two. Progress and money share the career save. This does not affect employment, package quotas or seasonal receipts.
+After the first logged signal or ignored call, a cyan GPS dot marks an optional H-17 recording. Stop within four metres for a second on foot or mounted. Each scan pays $5, with $15 instead on every third scan. The first four readings use distinct sites from six surveyed locations. Progress and money share the career save. This does not affect employment, package quotas or seasonal receipts.
 
-Return the turkey to resume the original transmitter even with the original orb in storage. Keep it to trace signals, or return just that orb. If already returned, the beacon remains available. After three scans and the farm return, inspect the transmitter for The Third Note. Recording it does not consent to an orb transfer. Scans continue after the recording.
+Return the turkey to resume the original transmitter even with the original orb in storage. Keep it to trace signals, or return just that orb. If already returned, the beacon remains available. After three scans and the farm return, inspect the transmitter for The Third Note. Recording it does not consent to an orb transfer. The recording opens the final three readings.
 
 In Mayhem, hold GAS or Space for a running hop. Hold through descent to float, release for normal gravity. Release and press again to rearm. The bird keeps its physical collision shape, so time takeoff before a car and avoid high obstacles.
 
@@ -43,3 +43,9 @@ In Mayhem, hold GAS or Space for a running hop. Hold through descent to float, r
 Campaign dialogue uses registered front frames from the existing worker and citizen atlases. Dispatch uses the business commuter, the supervisor the senior, the market the tourist, the farm the construction worker and the beacon alien A. The driver and civilian outfits appear on the right. Other speakers appear on the left. Inventory and numeric reports remain separate.
 
 Once the turkey is returned, inspect Corner Market for four rotating recoveries on foot. Pick up the box and inspect the desk again to receive $12, $18, $14 or $22. Current work takes GPS priority until handoff. The original Market job and farm orb remain one-time rewards. Revisit the farm desk to buy the $40 scanner once. It changes the H-17 stop from one second within four metres to half a second within seven metres. The balance, equipment, job order and carried box use the existing career save.
+
+## Night shift and demo ending
+
+In Misplaced Manifest, a day takes twelve minutes of active play. Time stops during menus, docked reports and conversations. The hour accompanies normal career saves. From 19:30 to 05:30 distant traffic thins and extraterrestrial walkers become shadows. A sighting within eight metres alerts neighbours within 48 metres. Use buildings to break sight, outrun the group or make four quick changes of direction. A crowd slows movement and drains energy. Depletion returns the player to the last safe road or walking checkpoint with eight seconds of protection and mission progress intact.
+
+Readings 1?3 unlock The Third Note after Turkey Trail. Reading 4 locates a moving carrier. Inspect the transmitter to skip to 20:00 if needed. Follow the moving signal on foot at night, escape pursuit and stop at the sixth point for a clean recording. Return to the transmitter to file the manifest. The demo ending is saved and the town stays open for paid work. Existing endless survey totals and cash remain intact, with up to four readings credited toward the case. The final two mechanics must be played. The pause briefing summarizes progress. Warehouse 17 is a story reveal, not an explorable level.

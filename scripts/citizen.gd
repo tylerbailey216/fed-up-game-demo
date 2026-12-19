@@ -20,6 +20,7 @@ var shown:AtlasTexture
 var last_position:=Vector3.ZERO
 var design_id:=""
 var simulation_active:=true
+var pursuing:=false
 static var atlas_cache:Dictionary={}
 var ground_clock:=0.0
 var ground_height:=0.0
@@ -34,7 +35,8 @@ func walk_motion(movement:Vector3,delta:float) -> void:
 		var space:PhysicsDirectSpaceState3D=get_world_3d().direct_space_state
 		var next:Vector3=position+movement*.12
 		var ray:=PhysicsRayQueryParameters3D.create(next+Vector3.UP*.5,next-Vector3.UP*.8,1)
-		ray.exclude=[get_rid()]
+		# During a chase the vehicle is the destination. Still check building walls.
+		ray.exclude=[get_rid(),district.game.van.get_rid()] if pursuing else [get_rid()]
 		var floor_hit:Dictionary=space.intersect_ray(ray)
 		path_blocked=floor_hit.is_empty() or absf(floor_hit.position.y-position.y)>.34
 		if not path_blocked:ground_height=floor_hit.position.y+.025
@@ -78,7 +80,7 @@ func check_contacts() -> void:
 	var vehicles:Array=[district.game.van]
 	vehicles.append_array(district.game.traffic.cars)
 	for vehicle in vehicles:
-		if not is_instance_valid(vehicle) or global_position.distance_squared_to(vehicle.global_position)>42:continue
+		if not is_instance_valid(vehicle) or vehicle.get_meta("off_shift",false) or global_position.distance_squared_to(vehicle.global_position)>42:continue
 		var speed:Vector3=vehicle.planar_velocity if vehicle==district.game.van else vehicle.linear_velocity
 		var local:Vector3=vehicle.to_local(global_position)
 		var width:float=1.35 if vehicle==district.game.van else vehicle.body_width*.5+.3
@@ -116,7 +118,7 @@ func _physics_process(delta:float) -> void:
 	if not district.game.driving:return
 	if not simulation_active and state not in ["tumble","recover"]:return
 	cooldown=maxf(0,cooldown-delta);timer+=delta
-	check_contacts()
+	if not pursuing:check_contacts()
 	if state=="tumble":
 		velocity.y-=13*delta;velocity.x*=exp(-1.3*delta);velocity.z*=exp(-1.3*delta)
 		move_and_slide()
@@ -135,11 +137,20 @@ func _physics_process(delta:float) -> void:
 		if gap.length()<.6:waypoint=(waypoint+1)%route.size();gap=route[waypoint]-position;gap.y=0
 		state="walk"
 		var movement:=gap.normalized()*pace if state=="walk" else Vector3.ZERO
+		if pursuing:
+			var player:Vector3=district.game.cargo.player_position()
+			var bearing:=TAU*float(get_index()%8)/8
+			var radius:=.68 if district.game.cargo.on_foot else 1.45
+			var seek:=player+Vector3(cos(bearing),0,sin(bearing))*radius-position
+			seek.y=0
+			movement=seek.limit_length(.45)*8.5
+			if path_blocked and blocked>.15:
+				movement=movement.rotated(Vector3.UP,1.24 if get_index()%2 else -1.24)
 		if movement.length()>.1:facing=atan2(-movement.x,-movement.z)
 		walk_motion(movement,delta)
 		var traveled:=Vector2(position.x-last_position.x,position.z-last_position.z).length()
 		if state=="walk":phase=fmod(phase+traveled*TAU/float(definition.get("stride",1.08)),TAU)
-		blocked=blocked+delta if state=="walk" and traveled<.001 else 0.0
+		blocked=blocked+delta if state=="walk" and movement.length()>.1 and traveled<.001 else 0.0
 		if blocked>3 or global_position.y< -2:
 			# Resume on the known sidewalk, without abandoning the route forever.
 			position=route[(waypoint+route.size()-1)%route.size()]+Vector3.UP*.1;velocity=Vector3.ZERO;blocked=0

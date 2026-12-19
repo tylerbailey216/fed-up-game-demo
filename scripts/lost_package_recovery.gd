@@ -135,6 +135,10 @@ func capture_frame() -> void:
 		var van:Node=game.van
 		if command=="recall" and game.incident.recalling():van.position=game.incident.target+Vector3(0,.1,5)
 		elif command=="dock":van.position=cargo.checkpoint_position+Vector3.UP*.08
+		elif command=="night" and game.town_clock:
+			game.town_clock.set_hour(21)
+			van.position=Vector3(-20,.15,-42)
+		elif command=="sunrise" and game.town_clock:game.town_clock.set_hour(6.5)
 		elif command=="works":
 			van.position=Vector3(67,.1,83)
 		elif command=="tower":

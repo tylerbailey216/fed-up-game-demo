@@ -46,6 +46,22 @@ func run(scene:Node) -> void:
 	await frames(18)
 	var story:Node=game.incident
 	var ledger:RefCounted=game.career.ledger
+	if "--cooperate" in OS.get_cmdline_user_args():
+		var clock_node:Node=game.town_clock
+		var van:Node=game.van
+		var safe:Vector3=van.safe_position
+		van.safe_sample_time=3.0
+		clock_node.set_hour(22)
+		var alien:Node=game.city_life.citizens[4]
+		van.position=Vector3(0,.12,10)
+		alien.position=van.position+Vector3.RIGHT*5
+		await frames(90)
+		check(clock_node.crowd>0 and game.cargo.damage>0 and clock_node.mobility<1,"van impeded")
+		game.cargo.damage=99.99
+		await frames(4)
+		check(van.position.distance_to(safe)<2 and game.cargo.damage==0 and clock_node.grace>0,"return to safe road")
+		clock_node.set_hour(8)
+		game.cargo.peak_damage=0
 	await recover()
 	check(game.van.dock_locked and story.state=="delivery","report holds dock")
 	await proceed()
@@ -172,6 +188,7 @@ func run(scene:Node) -> void:
 	game.cargo.actor.position=town.relay_target()+Vector3(5,.25,0)
 	await frames(40)
 	check(town.scan_count()==4,"extended scan range")
+	await night_case(town)
 	var reason:String=game.career.ledger.dismissal
 	if cooperative:
 		game.return_to_menu()
@@ -197,6 +214,55 @@ func run(scene:Node) -> void:
 	await frames(60)
 	if not failed:print("MANIFEST CAREER PASS / ",reason)
 	get_tree().quit(1 if failed else 0)
+
+func night_case(town:Node) -> void:
+	var cycle:Node=game.town_clock
+	var actor:Node=game.cargo.actor
+	cycle.set_hour(14)
+	actor.position=town.source_target+Vector3(0,.25,-1.5)
+	game.cargo.interact()
+	check(town.wait_for_dark() and town.primary.text.contains("20:00"),"night option")
+	town.choose_primary()
+	await frames(25)
+	var alien:Node=game.city_life.citizens[4]
+	var friend:Node=game.city_life.citizens[5]
+	check(cycle.night and alien.sprite.modulate.r<.1,"night silhouettes")
+	check(game.traffic.cars.any(func(car):return not car.visible) and game.city_life.citizens.any(func(p):return not p.visible),"night population")
+	actor.mark_checkpoint()
+	var safe:Vector3=actor.position
+	actor.position=Vector3(0,.15,10)
+	alien.position=actor.position+Vector3.RIGHT*.8
+	friend.position=actor.position+Vector3.RIGHT*14
+	await frames(5)
+	check(cycle.crowd>0 and actor.energy<100 and cycle.mobility<1 and friend.pursuing,"crowd and alert")
+	for direction in [Vector2.LEFT,Vector2.DOWN,Vector2.RIGHT,Vector2.UP,Vector2.LEFT]:cycle.shake(direction,.12)
+	check(cycle.grace>0 and cycle.mobility==1 and not alien.pursuing,"shake free")
+	cycle.grace=0
+	actor.energy=.01
+	alien.position=actor.position+Vector3.RIGHT*.7
+	await frames(4)
+	check(actor.energy==100 and actor.position.distance_to(safe)<1 and cycle.grace>0,"foot recovery")
+	for frame in 175:
+		if town.scan_count()!=4:break
+		actor.position=town.relay_target()+Vector3.UP*.2
+		await frames(1)
+	check(town.scan_count()==5,"moving signal")
+	cycle.alert=5
+	actor.position=town.relay_target()+Vector3.UP*.2
+	await frames(40)
+	check(town.scan_count()==5 and town.dwell==0,"cannot record while chased")
+	for direction in [Vector2.LEFT,Vector2.DOWN,Vector2.RIGHT,Vector2.UP,Vector2.LEFT]:cycle.shake(direction,.12)
+	await frames(105)
+	check(town.scan_count()==6 and not town.relay_unlocked(),"finite survey")
+	actor.position=town.source_target+Vector3(0,.25,-1.5)
+	game.cargo.interact()
+	check(town.primary.text.contains("FINISH DEMO"),"final choice")
+	town.choose_primary()
+	check(town.finished() and town.heading.text.contains("DEMO COMPLETE"),"demo ending")
+	town.choose_primary()
+	cycle.set_hour(9)
+	await frames(25)
+	check(not alien.pursuing and alien.sprite.modulate==Color.WHITE,"day restored")
 
 func reload_profile() -> void:
 	get_tree().set_meta("seasonal_snapshot",game.career.ledger.snapshot())

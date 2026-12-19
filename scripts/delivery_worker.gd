@@ -197,7 +197,7 @@ func _physics_process(delta:float) -> void:
 	if not enabled or not game.driving:return
 	hit_cooldown=maxf(0,hit_cooldown-delta)
 	for car in game.get_tree().get_nodes_in_group("traffic_vehicle"):
-		if not is_instance_valid(car) or car.global_position.distance_squared_to(global_position)>64:continue
+		if not is_instance_valid(car) or car.get_meta("off_shift",false) or car.global_position.distance_squared_to(global_position)>64:continue
 		var local:Vector3=car.to_local(global_position)
 		if absf(local.x)<car.body_width*.5+.4 and absf(local.z)<car.body_length*.5+.4 and absf(local.y)<3:
 			receive_vehicle_hit(car.global_position,car.linear_velocity.length())
@@ -211,6 +211,7 @@ func _physics_process(delta:float) -> void:
 	var speed:=6.5 if running else 4.2
 	if game.career and game.career.ledger.orb_equipped:speed*=1.2
 	if held.visible:speed*=.78
+	if game.get("town_clock"):speed*=game.town_clock.mobility
 	velocity.x=move_toward(velocity.x,direction.x*speed,delta*24)
 	velocity.z=move_toward(velocity.z,direction.z*speed,delta*24)
 	velocity+=knockback*delta*8;knockback=knockback.move_toward(Vector3.ZERO,delta*12)

@@ -21,7 +21,7 @@ func _physics_process(delta:float) -> void:
 	var active:bool=game.driving
 	var focus:Vector3=game.cargo.player_position() if game.get("cargo") and game.cargo else game.van.position
 	for car in cars:
-		var nearby:bool=car.position.distance_squared_to(focus)<250*250
+		var nearby:bool=car.position.distance_squared_to(focus)<250*250 and not car.get_meta("off_shift",false)
 		var simulate:bool=active and nearby
 		if car.freeze==simulate:car.freeze=not simulate
 		car.visible=nearby;car.collision_layer=1 if nearby else 0

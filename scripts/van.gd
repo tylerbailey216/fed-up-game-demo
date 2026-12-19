@@ -787,7 +787,8 @@ func _physics_process(delta: float) -> void:
 	var target_rpm := 780.0+absf(speed)*310.0/stage+throttle*380.0
 	rpm = move_toward(rpm,target_rpm if engine_on else 0.0,delta*2400)
 	safe_sample_time = maxf(0,safe_sample_time-delta)
-	if is_on_floor() and (location_world or absf(position.y)<0.2) and safe_sample_time==0 and not overturned:
+	var cycle:Node=get_parent().get("town_clock")
+	if is_on_floor() and (location_world or absf(position.y)<0.2) and safe_sample_time==0 and not overturned and (not cycle or cycle.alert<=0):
 		safe_sample_time = 0.75
 		if on_known_road(position):
 			var candidate := position+Vector3.UP*0.15 if location_world else Vector3(position.x,0.15,position.z)

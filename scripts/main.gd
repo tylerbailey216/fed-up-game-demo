@@ -54,6 +54,7 @@ var cargo: Node3D
 var touch_controls: Node
 var legacy_test := false
 var city_life:Node3D
+var town_clock:Node
 var camera_drag_button:=0
 var fleet:=preload("res://scripts/fleet_progress.gd").new()
 var vehicle_id:="truck"
@@ -268,6 +269,11 @@ func _ready() -> void:
 		career=preload("res://scripts/career_story.gd").new();career.game=self;add_child(career)
 	if seasonal_enabled:
 		seasonal=preload("res://scripts/turkey_trail.gd").new();seasonal.game=self;add_child(seasonal)
+	if recovery_mode and city_life and career and seasonal and incident:
+		town_clock=preload("res://scripts/town_clock.gd").new()
+		town_clock.game=self;town_clock.sun=sun;town_clock.sky=sky_material
+		add_child(town_clock)
+		update_case_briefing()
 	if arcade and incident and ((not automated_run and not qa_run) or "--boss-test" in args or "--boss-qa" in args):
 		alien_encounter=preload("res://scripts/alien_encounter.gd").new();alien_encounter.game=self;add_child(alien_encounter)
 	action_prompt=preload("res://scripts/action_prompt.gd").new();action_prompt.game=self;hud.add_child(action_prompt)
@@ -1251,6 +1257,7 @@ func update_case_briefing() -> void:
 		briefing=cargo.hunt.title()+" / Dispatch assignment.\nFind eight boxes and dock.\nYour saved investigation will wait."
 	if continuing and not assignment_active:
 		briefing=briefing.get_slice("\n",0)+"\n"+briefing.get_slice("\n",1)+"\nOptional: stop at cyan H-17 signals for cash."
+	if career and career.after_farm():briefing=career.journal()
 	case_briefing.text=briefing
 
 func return_to_menu() -> void:
@@ -1312,6 +1319,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		return
 	if event.keycode == KEY_ESCAPE and driving:
 		paused = not paused
+		if paused and town_clock:update_case_briefing()
 		get_viewport().disable_3d=paused
 		get_tree().paused = paused
 		menu.visible = paused

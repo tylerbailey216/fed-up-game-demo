@@ -65,6 +65,7 @@ func update(van:CharacterBody3D,delta:float) -> float:
 		var turn_factor:=lerpf(1.0,.55,absf(digital_steering)) if digital else lerpf(.22,1.0,pow(maxf(0,cos(turn_error)),.65))
 		target_speed=maxf(MAX_SPEED,van.speed+ACCELERATION*delta)*turn_factor
 		target_speed=target_speed*pedal if powered and not brake else 0.0
+	if van.get_parent().get("town_clock"):target_speed*=van.get_parent().town_clock.mobility
 	var slowing:bool=target_speed<van.speed
 	var deceleration:float=2.8 if manual and not brake and pedal<=.01 else BRAKING
 	van.speed=move_toward(maxf(0,van.speed),target_speed,(deceleration if slowing else ACCELERATION)*delta)

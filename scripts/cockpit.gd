@@ -27,6 +27,7 @@ var compact_art:=preload("res://scripts/compact_dashboard.gd").new()
 var touch_preview:=false # Native layout review only; normal play uses the device.
 var objective_attention:=0.0
 var previous_objective:=""
+var clock_heading:=""
 var feedback_text:=""
 var feedback_time:=0.0
 var feedback_seen:=""
@@ -60,7 +61,10 @@ func _process(delta:float) -> void:
 	var current:Dictionary=objective_presentation()
 	if OS.has_feature("web") and ("--seasonal-qa" in OS.get_cmdline_user_args() or "--career-qa" in OS.get_cmdline_user_args()):
 		JavaScriptBridge.eval("window.fedupGuidance="+JSON.stringify({"objective":current,"feedback":feedback_text if feedback_time>0 else "","action":preload("res://scripts/context_action.gd").current(cargo.game)}))
-	var key:String=str(current.title)+str(current.text)
+	var key:String=str(current.text) if cargo.game.get("town_clock") else str(current.title)+str(current.text)
+	if cargo.game.get("town_clock") and str(current.title)!=clock_heading:
+		clock_heading=str(current.title)
+		queue_redraw()
 	if key!=previous_objective:
 		previous_objective=key;objective_attention=3.0;queue_redraw()
 	if objective_attention>0 and cargo.game.driving and not cargo.game.paused:
@@ -350,6 +354,25 @@ func message_time() -> float:
 	return cargo.popup_time if mission_message_active() else vehicle.notice_time
 
 func objective_presentation() -> Dictionary:
+	var result:=base_objective()
+	if cargo and cargo.game.get("town_clock"):
+		var cycle:Node=cargo.game.town_clock
+		var time:String=cycle.stamp()
+		if cycle.alert>0:
+			var energy:float=cargo.actor.energy if cargo.on_foot else 100-cargo.damage
+			result.title="SHADOWS / %s" % time
+			result.urgent=true
+			result.text="SHAKE OR RUN / %d%%" % ceili(energy) if cycle.crowd else "SHADOWS / KEEP MOVING"
+			result.detail="CHANGE DIRECTION FAST / %d OF 4" % cycle.shakes
+			if cargo.game.career.night_lead() and cargo.game.career.scan_count()==4:
+				result.detail="STAY WITH THE CYAN ECHO / 5 OF 6"
+		elif cycle.grace>3 and not cycle.notice.is_empty():
+			result.text=cycle.notice
+		else:
+			result.title=time+" / "+str(result.title)
+	return result
+
+func base_objective() -> Dictionary:
 	var info:Dictionary={"title":"NEXT ACTION","text":status_message() if cargo and vehicle else "","urgent":false}
 	if not cargo:return info
 	if cargo.hunt and cargo.hunt.visible:

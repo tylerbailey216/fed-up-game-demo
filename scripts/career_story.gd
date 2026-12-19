@@ -37,13 +37,35 @@ var still_at:=Vector3.INF
 var scan_retry:=0.0
 var pickup_retry:=0.0
 
+func finished() -> bool:
+	return ledger.contracts.get("manifest_complete",false)
+
+func night_lead() -> bool:
+	return after_farm() and ledger.contracts.has("relay_decoded") and scan_count() in [4,5]
+
+func wait_for_dark() -> bool:
+	return night_lead() and not game.town_clock.night
+
+func final_lead() -> bool:
+	return after_farm() and scan_count()==6 and not finished()
+
+func journal() -> String:
+	if run_active():return "CORNER MARKET / $%d\n%s\nH-17 / %d OF 6 READINGS" % [ledger.money,objective(),scan_count()]
+	if finished():return "DEMO COMPLETE / MISPLACED MANIFEST\nCorner Market is still hiring.\nYour evidence is saved for the next expansion."
+	var lead:String=["Record three cyan signals.","Two more recordings to triangulate.","One more recording to triangulate.","Decode the tape, then find the carrier.","Follow the moving signal after dark.","Lose the shadows and hold still.","Bring the recording to the beacon."][scan_count()]
+	return "H-17 / %d OF 6 READINGS\n%s\nBalance $%d / %s" % [scan_count(),lead,ledger.money,"Scanner fitted" if ledger.has_scanner() else "Standard receiver"]
+
 func scan_count() -> int:
-	return int(ledger.contracts.get("relay_scans",0))
+	# Old endless survey totals are receipts, not proof of the new night steps.
+	return int(ledger.contracts.get("case_readings",clampi(int(ledger.contracts.get("relay_scans",0)),0,4)))
 
 func relay_id() -> int:
 	return int(ledger.contracts.get("relay_next",4))
 
 func relay_target() -> Vector3:
+	if night_lead():
+		if scan_count()==4:return Vector3(-20+sin(game.town_clock.hour*9)*10,0,-42)
+		return Vector3(-8,0,-10)
 	return RELAYS[relay_id()]
 
 func after_farm() -> bool:
@@ -56,10 +78,14 @@ func decode_pending() -> bool:
 	return after_farm() and scan_count()>=3 and not ledger.contracts.has("relay_decoded") and ledger.egg!="dumpster"
 
 func survey() -> bool:
-	return not run_active() and after_farm() and not decode_pending() and not beacon_pending() and ledger.egg!="dumpster"
+	return not finished() and not final_lead() and not wait_for_dark() and not run_active() and after_farm() and not decode_pending() and not beacon_pending() and ledger.egg!="dumpster"
 
 func relay_unlocked() -> bool:
-	return game.recovery_mode and (active() or ledger.h17_logs>0 or (game.incident and game.incident.dispatch and game.incident.dispatch.ignores>0))
+	if not game.recovery_mode or finished() or scan_count()>=6:return false
+	if run_active():return false
+	if scan_count()>=3 and (not after_farm() or not ledger.contracts.has("relay_decoded")):return false
+	if wait_for_dark():return false
+	return (active() or ledger.h17_logs>0 or (game.incident and game.incident.dispatch and game.incident.dispatch.ignores>0))
 
 func update_relay(delta:float) -> void:
 	var available:bool=game.driving and not game.paused and not game.options.visible and not panel.visible and not game.van.dock_locked and relay_unlocked()
@@ -85,10 +111,22 @@ func update_relay(delta:float) -> void:
 	for i in relay_signs.size():
 		relay_signs[i].visible=i==id and at.distance_to(RELAYS[i])<65
 	var sign:=relay_signs[id]
+	sign.position=relay_target()+Vector3.UP*3.6
+	sign.visible=at.distance_to(relay_target())<65
 	sign.text="H-17 / STOP TO SCAN / $%d" % (15 if scan_count()%3==2 else 5)
 	scan_retry=maxf(0,scan_retry-delta)
 	var duration:=.5 if ledger.has_scanner() else 1.0
-	if at.distance_to(relay_target())>(7 if ledger.has_scanner() else 4) or at.distance_to(still_at)>.45 or scan_retry>0:
+	var moving:=night_lead() and scan_count()==4
+	if moving:
+		sign.text="FOLLOW THE ECHO"
+		duration=2.5 if ledger.has_scanner() else 4.0
+	elif night_lead():
+		duration=1.5 if ledger.has_scanner() else 2.5
+		if game.town_clock.alert>0:
+			dwell=0
+			sign.text="LOSE THE SHADOWS FIRST"
+			return
+	if at.distance_to(relay_target())>(7 if ledger.has_scanner() else 4) or (not moving and at.distance_to(still_at)>.45) or scan_retry>0:
 		dwell=0
 		still_at=at
 		return
@@ -100,18 +138,24 @@ func update_relay(delta:float) -> void:
 	var count:=scan_count()+1
 	var payment:=15 if count%3==0 else 5
 	ledger.money+=payment
-	ledger.contracts["relay_scans"]=count
+	ledger.contracts["case_readings"]=count
+	ledger.contracts["relay_scans"]=int(ledger.contracts.get("relay_scans",0))+1
+	var evidence:Array=ledger.contracts.get("evidence",[]).duplicate()
+	evidence.append(id)
+	ledger.contracts["evidence"]=evidence
 	var choices:Array=[]
 	for i in RELAYS.size():
-		if i!=id and i!=ledger.contracts.get("relay_last",-1):choices.append(i)
+		if not evidence.has(i):choices.append(i)
 	ledger.contracts["relay_last"]=id
-	ledger.contracts["relay_next"]=choices.pick_random()
+	if not choices.is_empty():ledger.contracts["relay_next"]=choices.pick_random()
 	if not ledger.commit_seasonal(before):
 		scan_retry=3
 		game.van.notify_driver("H-17 / SAVE FAILED")
 		return
 	sign.hide()
-	game.van.notify_driver("H-17 +$%d / %s" % [payment,CLUES[id]])
+	if game.cargo.on_foot:game.cargo.actor.mark_checkpoint()
+	var clue:String=CLUES[id] if count<=3 else ["CARRIER ACTIVE AFTER DARK","THE ECHO IS YOU","WAREHOUSE 17 FOUND"][count-4]
+	game.van.notify_driver("H-17 +$%d / %s" % [payment,clue])
 
 func active() -> bool:
 	return ledger.employment=="terminated"
@@ -261,7 +305,8 @@ func near_target() -> bool:
 
 func guidance_target() -> Vector3:
 	if run_active():return ledger.market_run().point if ledger.run_state()=="pickup" else shop_target
-	if beacon_pending() or decode_pending():return source_target
+	if finished():return shop_target
+	if wait_for_dark() or final_lead() or beacon_pending() or decode_pending():return source_target
 	if survey():return relay_target()
 	if game.seasonal and ledger.egg=="source":return game.seasonal.target()
 	if ledger.uniform=="worn":return target
@@ -273,7 +318,9 @@ func guidance_target() -> Vector3:
 
 func guidance_label() -> String:
 	if run_active():return "MARKET BOX" if ledger.run_state()=="pickup" else "CORNER MARKET"
-	if beacon_pending() or decode_pending():return "TRANSMITTER / INSPECT"
+	if finished():return "MARKET / PAID WORK"
+	if wait_for_dark() or final_lead() or beacon_pending() or decode_pending():return "TRANSMITTER / INSPECT"
+	if night_lead():return "STAY CLOSE" if scan_count()==4 else "BREAK PURSUIT / STOP"
 	if survey():return "STOP 0.5 SEC" if ledger.has_scanner() else "STOP 1 SEC"
 	if game.seasonal and ledger.egg=="source":return "TURKEY TRAIL FARM / HARVEST WORK"
 	if ledger.uniform=="worn":return "DUMPSTER / RETURN UNIFORM"
@@ -284,9 +331,13 @@ func guidance_label() -> String:
 
 func objective() -> String:
 	if run_active():return "PICK UP THE MARKET BOX" if ledger.run_state()=="pickup" else "RETURN FOR $%d" % ledger.market_run().pay
+	if finished():return "DEMO COMPLETE"
+	if final_lead():return "6/6 / OPEN THE MANIFEST"
+	if wait_for_dark():return "WAIT FOR NIGHT AT BEACON"
+	if night_lead():return "5/6 / FOLLOW THE ECHO" if scan_count()==4 else "6/6 / RECORD IN SILENCE"
 	if decode_pending():return "DECODE THE SIGNAL"
 	if beacon_pending():return "VISIT THE TRANSMITTER"
-	if survey():return "SCAN H-17 RELAY %d/3" % (scan_count()%3+1)
+	if survey():return "SCAN H-17 RELAY %d/6" % (scan_count()+1)
 	if game.seasonal and (ledger.egg=="source" or game.seasonal.exploring()):return game.seasonal.objective()
 	if not active():return ""
 	var inspect:String="TAP INSPECT" if game.touch_controls.enabled else "PRESS X"
@@ -316,6 +367,7 @@ func interact() -> void:
 	refresh_panel();panel.show()
 
 func speaker() -> String:
+	if prompt=="ending":return "DISPATCH"
 	if prompt=="orb_inventory":return ""
 	if prompt=="civilian_job":return "MARKET"
 	if prompt=="source" and not decode_pending():return "BEACON"
@@ -325,6 +377,22 @@ func refresh_panel() -> void:
 	inventory_ui.backdrop.hide();inventory_ui.restore_actions();inventory_ui.root.hide();message.show()
 	dismiss.visible=prompt=="orb_inventory"
 	next_orb.visible=prompt=="orb_inventory" and ledger.orb_count()>1
+	if prompt=="source" and finished() and ledger.egg=="source":
+		heading.text="BEACON ONLINE / DEMO COMPLETE"
+		message.text="All six signals arrived. Our people finally have a way home. The market still needs a finder. Apparently the last order of waffles went into orbit."
+		primary.disabled=false;primary.text="BACK TO TOWN";secondary.visible=false;return
+	if prompt=="source" and final_lead():
+		heading.text="WAREHOUSE 17 / MANIFEST RECOVERED"
+		message.text="Six signals. One address. Our warehouse is in orbit. The shadows were trying to board the next shipment home. Your name is on the manifest under CARGO. Please tell me you kept the receipt."
+		primary.disabled=false;primary.text="FILE MANIFEST / FINISH DEMO";secondary.text="NOT YET";secondary.visible=true;return
+	if prompt=="source" and wait_for_dark():
+		heading.text="H-17 / NIGHT SHIFT"
+		message.text="The carrier moves after dark. Follow its cyan signal. Shadows call each other. Run or change direction four times quickly to shake them. Record the last signal in silence."
+		primary.disabled=false;primary.text="WAIT UNTIL 20:00";secondary.text="STAY IN TOWN";secondary.visible=true;return
+	if prompt=="ending":
+		heading.text="MISPLACED MANIFEST / DEMO COMPLETE"
+		message.text="Your evidence is safe. Dispatch just sent a tracking number for the moon. Thanks for playing! Keep exploring or take more Corner Market jobs while we prepare the next world."
+		primary.disabled=false;primary.text="CONTINUE EXPLORING";secondary.visible=false;return
 	if prompt=="source" and decode_pending():
 		heading.text="THE THIRD NOTE"
 		message.text="The three recordings overlap. The voice is yours. 'Do not sign for crate H-17.' The timestamp is tomorrow. Behind you, a turkey gobbles. Dispatch has marked the recording as hold music."
@@ -335,9 +403,11 @@ func refresh_panel() -> void:
 		if after_farm():
 			if ledger.egg=="source":
 				heading.text="BEACON ONLINE"
-				message.text="The voice returns. 'We have power. Your farm shipment carried a copy of our call.' Stop at cyan H-17 markers to trace the broadcast. Every third scan pays extra."
+				message.text="The voice returns. 'We have power. Your farm shipment carried a copy of our call.' Record three cyan signals, then decode them here. Follow the carrier at night and shake the shadows before your last reading."
 				primary.disabled=false;primary.text="TRACE SIGNALS";secondary.visible=false;return
-			message.text="The voice crackles. 'Two shipments. One call for help. Please send the original orb home.' The transmitter only accepts the original. Your farm bonus stays yours. Either choice lets you trace H-17 signals."
+			if finished():
+				message.text="The manifest is safe. You can still return the original orb or keep it. Your farm bonus stays with you."
+			else:message.text="The voice crackles. 'Two shipments. One call for help. Please send the original orb home.' The transmitter only accepts the original. Your farm bonus stays yours. Either choice lets you trace H-17 signals."
 		primary.disabled=false;primary.text="RETURN ORIGINAL ORB";secondary.text="KEEP IT FOR NOW";secondary.visible=true;return
 	if prompt=="orb_inventory":
 		inventory_ui.refresh();return
@@ -360,7 +430,19 @@ func refresh_panel() -> void:
 
 func choose_primary() -> void:
 	if prompt=="stored" and ledger.egg=="inventory":open_inventory();return
+	if prompt=="ending":close_panel();return
 	if prompt=="source":
+		if final_lead():
+			var before:=ledger.snapshot()
+			ledger.contracts["manifest_complete"]=true
+			if not ledger.commit_seasonal(before):
+				message.text="Could not save the manifest. Check storage and retry."
+				return
+			prompt="ending";refresh_panel();return
+		if wait_for_dark():
+			game.town_clock.set_hour(20)
+			ledger.save_progress()
+			close_panel();return
 		if decode_pending():
 			ledger.contracts["relay_decoded"]=true
 			ledger.save_progress()
@@ -394,7 +476,7 @@ func choose_primary() -> void:
 	close_panel()
 
 func choose_secondary() -> void:
-	if prompt=="source" and after_farm() and not decode_pending():
+	if prompt=="source" and after_farm() and not decode_pending() and not final_lead() and not wait_for_dark():
 		ledger.contracts["beacon_deferred"]=true
 		ledger.save_progress()
 	if prompt=="orb_inventory":inventory_ui.secondary_action();return
