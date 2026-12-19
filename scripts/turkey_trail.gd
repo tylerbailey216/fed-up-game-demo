@@ -37,12 +37,14 @@ func target() -> Vector3:
 	if borrowed() and route<points().size():return points()[route]
 	return FARM if not borrowed() or completed() else STALL
 func objective() -> String:
+	if game.recovery_mode and borrowed() and not completed():return game.cargo.hunt.guidance().text
 	if not borrowed():return "TURKEY TRAIL FARM / HARVEST JOB / FOLLOW GOLD MARKER" if not completed() else "FARM CONTRACT COMPLETE / "+game.inventory_hint()+" / EXPLORE"
 	if game.van.wrecked:return "BORROWED TURKEY DISABLED / PAUSE > RETURN TO FARM TO RETRY"
 	if game.cargo.on_foot and route<points().size():return "RETURN BESIDE BORROWED TURKEY / X OR ENTER TO REMOUNT"
 	if route<points().size():return "HARVEST DELIVERY / STEER + GAS / FOLLOW FARM ROUTE" if not completed() else "ORB EARNED / RETURN BORROWED TURKEY / FOLLOW FARM ROUTE"
 	return ("FARM / STOP, DISMOUNT, INSPECT DESK" if completed() else "MARKET HARVEST DESK / STOP, DISMOUNT, HAND OVER PARCEL")
 func nearby() -> bool:
+	if game.recovery_mode and borrowed() and not completed():return false
 	if not game.cargo.on_foot:return false
 	var destination:=FARM if not borrowed() or completed() else STALL
 	return game.cargo.player_position().distance_to(destination)<3.5
@@ -50,7 +52,7 @@ func nearby() -> bool:
 func _ready() -> void:
 	ledger=game.career.ledger
 	build_world();build_panel()
-	if borrowed():consignment.begin(1,JOB);consignment.assign_destination(0,ADDRESS)
+	if borrowed() and not game.recovery_mode:consignment.begin(1,JOB);consignment.assign_destination(0,ADDRESS)
 	call_deferred("resume_contract")
 
 func resume_contract() -> void:
@@ -65,15 +67,33 @@ func resume_contract() -> void:
 		for item in game.package_launch.targets:item.hide()
 	game.van.position=PARK;game.van.rotation.y=-PI/2;game.van.speed=0;game.van.velocity=Vector3.ZERO;game.van.planar_velocity=Vector3.ZERO
 	game.van.delivery_complete=false;game.van.active=true
+	if game.cargo.hunt:
+		game.cargo.hunt.suspend()
+		if borrowed() and not completed():
+			game.cargo.hunt.reset(JOB)
+			game.cargo.complete=false
+			game.cargo.checkpoint.show()
+			game.incident.state="harvest"
 	if borrowed() and completed():route=points().size()
 	if borrowed():
 		game.cargo.on_foot=false;game.cargo.actor.set_enabled(false);game.van.driver_on_foot=false;game.van.engine_on=true;game.van.parking_brake=false
 	else:
 		if not game.cargo.on_foot:game.cargo.toggle_foot()
 		game.cargo.actor.position=FARM+Vector3(0,.2,-2);game.cargo.actor.velocity=Vector3.ZERO;game.cargo.actor.mark_checkpoint()
-		game.van.hide();game.van.collision_layer=0;game.van.collision_mask=0;game.van.active=false
+		game.van.hide();game.van.collision_layer=0;game.van.collision_mask=0;game.van.active=game.recovery_mode
 		get_tree().remove_meta("farm_return")
 	game.fixed_camera.update_camera(0);game.van.notify_driver(objective())
+
+func leave_dock() -> void:
+	if not completed() and not ledger.complete_farm_job(game.cargo.hunt.receipt):
+		game.van.notify_driver("SAVE FAILED / RETRY BEFORE LEAVING");return
+	game.cargo.hunt.suspend()
+	game.cargo.checkpoint.hide()
+	game.incident.state="career_walk"
+	game.van.delivery_complete=false;game.van.active=true
+	game.van.parking_brake=false;game.van.engine_on=true
+	route=0
+	game.van.notify_driver(objective())
 
 func reload_assignment(returning:=false) -> void:
 	if reloading:return
@@ -94,6 +114,8 @@ func interact() -> void:
 		"delivery":copy.text="Market Harvest Desk / correct produce parcel. Hand it over to complete this unique assignment and receive one promotional orb. Bring the borrowed turkey within 10 m.";primary.text="HAND OVER HARVEST PARCEL"
 		"return":copy.text="Thanks for bringing our turkey back! Your orb stays in your inventory. The turkey belongs to the farm; this does not grant permanent vehicle ownership.";primary.text="RETURN BORROWED TURKEY"
 		"done":copy.text="Turkey returned. Your harvest bonus was issued once. That was the last available job. Explore town or open Inventory to review your orbs.";primary.text="CONTINUE EXPLORING"
+	if game.recovery_mode and prompt=="offer":
+		copy.text="Borrow the turkey and recover one missing harvest parcel in the gold search area. Dock at FedUp for one power orb, then return the turkey here. Supplier unknown. Paperwork stamped H-17."
 	cancel.text="NOT NOW";panel.show()
 
 func confirm() -> void:
@@ -189,7 +211,9 @@ func build_world() -> void:
 func _process(_delta:float) -> void:
 	if OS.has_feature("web") and "--seasonal-qa" in OS.get_cmdline_user_args():publish_qa()
 	if not game.driving:return
-	market_sign.visible=not borrowed()
+	market_sign.visible=not borrowed() and not game.recovery_mode
+	if game.recovery_mode and borrowed() and game.cargo.hunt.visible:
+		marker.hide();return
 	marker.visible=eligible() and not returned() and not nearby() and game.cargo.player_position().distance_to(target())>8
 	marker.position=target()+Vector3.UP*3;marker.text="FARM / INSPECT" if not borrowed() else ("RETURN FARM VEHICLE" if completed() else "HARVEST DELIVERY")
 	if borrowed() and not game.cargo.on_foot and route<points().size() and game.van.position.distance_to(points()[route])<6:route+=1

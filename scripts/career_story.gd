@@ -40,7 +40,7 @@ func _ready() -> void:
 		if game.fleet.unlocked(vehicle.id) and not ledger.qualifications.has(vehicle.id):ledger.qualifications.append(vehicle.id)
 	ledger.save_progress();build_props();build_panel();build_civilian_job()
 	if active():
-		game.garage.hide();game.start_button.text="CONTINUE ON FOOT"
+		game.garage.hide();game.start_button.text="CONTINUE CONTRACT" if ledger.vehicle_loans.has("turkey") else "CONTINUE ON FOOT"
 		call_deferred("begin_on_foot")
 
 func build_props() -> void:
@@ -120,6 +120,9 @@ func terminate() -> void:
 	ledger.terminate();begin_on_foot()
 
 func begin_on_foot() -> void:
+	if game.cargo.hunt:
+		game.cargo.hunt.suspend()
+		game.van.delivery_complete=false
 	if ledger.vehicle_loans.has("turkey"):activated=true;return
 	game.van.speed=0;game.van.planar_velocity=Vector3.ZERO;game.van.velocity=Vector3.ZERO
 	game.van.parking_brake=true;game.van.engine_on=false;game.van.active=true

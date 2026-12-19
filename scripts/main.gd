@@ -56,7 +56,7 @@ var flight_button:Button
 var sleigh_snow:MultiMeshInstance3D
 var automated_run:=false
 var recovery_mode:=false
-var career_switch:Button
+var assignment_active:=false
 var has_started:=false
 var incident:Node3D
 var package_launch:Node3D
@@ -129,22 +129,24 @@ func _ready() -> void:
 	if "--winding" in args:location="arcade"
 	if "--package-test" in args:location="arcade"
 	if "--progression-test" in args:location="arcade"
+	if "--manifest-career-test" in args:dispatch_prototype=true;career_prototype=true
 	if dispatch_prototype and validation_run:location="arcade"
 	outerbelt=location=="motorway";arcade=location=="arcade" and not legacy_test
 	var regular:bool=not automated_run and not qa_run and not package_prototype and not progression_prototype and not dispatch_review and not "--incident" in args
-	var story_mode:bool=get_tree().get_meta("delivery_story",false)
-	recovery_mode=arcade and ("--recovery-test" in args or (regular and not story_mode))
+	recovery_mode=arcade and ("--recovery-test" in args or "--manifest-career-test" in args or regular)
 	if recovery_mode:
-		dispatch_prototype=false;career_prototype=false;vehicle_id="truck"
+		vehicle_id="truck"
 		# Do not grant saved deliveries from the local screenshot fixture.
 		if OS.has_feature("web") and bool(JavaScriptBridge.eval("location.hostname==='127.0.0.1' && new URLSearchParams(location.search).has('capture')")):
 			fleet.persistent=false
-	seasonal_enabled=arcade and career_prototype and ((not automated_run and not qa_run) or "--seasonal-test" in args or "--seasonal-qa" in args)
+			automated_run=true
+	seasonal_enabled=arcade and career_prototype and (recovery_mode or (not automated_run and not qa_run) or "--seasonal-test" in args or "--seasonal-qa" in args)
 	if seasonal_enabled:
 		var assignment:=preload("res://scripts/career_state.gd").new();assignment.path="user://fedup_career.cfg" if not dispatch_review else "user://fedup_career_preview.cfg"
 		assignment.persistent=not automated_run and not qa_run
 		if get_tree().has_meta("seasonal_snapshot"):assignment.restore(get_tree().get_meta("seasonal_snapshot"))
 		else:assignment.load_progress()
+		assignment_active=assignment.employment=="terminated"
 		vehicle_id="turkey" if assignment.vehicle_loans.has("turkey") else "truck"
 	if progression_prototype and arcade and not fleet.active_contract.is_empty():package_prototype=true;fleet.selected="truck";vehicle_id="truck"
 	zen=not arcade and not legacy_test and (str(get_tree().get_meta("game_mode",""))=="zen" or not validation_run or "--zen" in args or "--zen-test" in args or "--zen-switch-test" in args or "--location-switch-test" in args)
@@ -246,7 +248,7 @@ func _ready() -> void:
 	# isolated; the incident QA fixture exercises the default player path.
 	var incident_enabled:bool=dispatch_prototype or (not automated_run and (not "--fleet-qa" in args or "--incident-qa" in args)) or "--incident" in args or "--incident-test" in args or "--package-test" in args or "--boss-test" in args
 	if progression_prototype and fleet.current_mission=="freight_orientation":incident_enabled=false
-	if arcade and incident_enabled and not recovery_mode:
+	if arcade and incident_enabled:
 		incident=preload("res://scripts/alien_incident.gd").new();incident.game=self;add_child(incident)
 	if arcade and not recovery_mode and (package_prototype or highway.get("manual_arcade")==true):
 		package_launch=preload("res://scripts/package_launch_prototype.gd").new();package_launch.game=self;add_child(package_launch)
@@ -261,6 +263,12 @@ func _ready() -> void:
 		var tests:=preload("res://scripts/seasonal_tests.gd").new();add_child(tests);await tests.run(self);return
 	if "--boss-test" in args:
 		var tests:=preload("res://scripts/alien_encounter_tests.gd").new();add_child(tests);await tests.run(self);return
+	if "--manifest-career-test" in args and not get_tree().has_meta("manifest_testing"):
+		get_tree().set_meta("manifest_testing",true)
+		var integration:=preload("res://scripts/manifest_career_tests.gd").new()
+		get_tree().root.add_child.call_deferred(integration)
+		integration.run.call_deferred(self)
+		return
 	if "--recovery-test" in args:
 		var test:=preload("res://scripts/recovery_tests.gd").new()
 		add_child(test);await test.run(self);return
@@ -551,6 +559,7 @@ func build_van() -> void:
 	var pedestrian_shape:=CollisionShape3D.new();var pedestrian_box:=BoxShape3D.new()
 	pedestrian_box.size=Vector3(2.5,3.15,5.5);pedestrian_shape.shape=pedestrian_box;pedestrian_shape.position.y=1.575
 	pedestrian_hull.add_child(pedestrian_shape);body.add_child(pedestrian_hull)
+	van.pedestrian_hull=pedestrian_hull
 	if vehicle_id!="truck":
 		if vehicle_id=="semi":
 			pedestrian_box.size.z=6.4;pedestrian_shape.position.z=.2
@@ -708,23 +717,21 @@ func build_ui() -> void:
 	var choices := VBoxContainer.new()
 	choices.add_theme_constant_override("separation",8)
 	margin.add_child(choices)
-	menu_title = text_label("TAKE THE LONG WAY." if zen else ("LOST PACKAGE RECOVERY" if recovery_mode else "LET'S DELIVER."),40)
+	menu_title = text_label("TAKE THE LONG WAY." if zen else ("MISPLACED MANIFEST" if recovery_mode else "LET'S DELIVER."),40)
 	menu_title.add_theme_font_override("font",preload("res://assets/fonts/Bangers-Regular.ttf"))
 	choices.add_child(menu_title)
-	choices.add_child(text_label("ZEN DRIVE\nCITY STREETS / OPEN ROAD" if zen else ("MISPLACED MANIFEST / 8 BOXES" if recovery_mode else "DELIVERY MAYHEM\nDRIVE. TOSS. DELIVER."),24))
+	choices.add_child(text_label("ZEN DRIVE\nCITY STREETS / OPEN ROAD" if zen else ("DELIVERY MAYHEM / CAREER" if recovery_mode else "DELIVERY MAYHEM\nDRIVE. TOSS. DELIVER."),24))
 	start_button = button("Start Zen Drive" if zen else "Start Route",request_start,choices)
 	if seasonal_enabled:start_button.text="START ASSIGNED VAN ROUTE"
 	if recovery_mode:
-		start_button.text="START RECOVERY"
-		choices.add_child(text_label("Search gold areas in any order. Drive near boxes.\nEnter the gold bay with all eight to auto-dock.\nDrag to rotate. G / hold VIEW to reset.",24))
+		start_button.text="CONTINUE STORY" if assignment_active else "START RECOVERY"
+		choices.add_child(text_label("Follow your current story objective.\nMarket Shop and Turkey Trail share this career.\nOpen Inventory to manage power orbs." if assignment_active else "Search gold areas in any order. Drive near boxes.\nEnter the gold bay with all eight to auto-dock.\nDrag to rotate. G / hold VIEW to reset.",24))
 	elif arcade:choices.add_child(text_label("Stop at addresses. Exit, take & aim, then throw.\nLand both in orange targets. Finish at gold depot."+("\nDrag scene to look around. G / hold VIEW: reset." if highway.get("manual_arcade")==true else ""),24))
 	garage_button=button("Vehicle garage",open_garage,choices)
 	if recovery_mode:garage_button.hide()
 	var primary:=StyleBoxFlat.new();primary.bg_color=Color("ffcb47");primary.border_color=Color("130d1b");primary.set_border_width_all(3);primary.set_corner_radius_all(3);primary.shadow_color=Color("130d1b");primary.shadow_size=3
 	for state in ["normal","hover","pressed","focus"]:start_button.add_theme_stylebox_override(state,primary)
 	start_button.add_theme_color_override("font_color",Color("23152f"));start_button.add_theme_color_override("font_hover_color",Color("23152f"));start_button.add_theme_color_override("font_focus_color",Color("23152f"))
-	if recovery_mode or (seasonal_enabled and not dispatch_review):
-		career_switch=button("Delivery career / Seasonal jobs" if recovery_mode else "Lost Package Recovery",switch_assignment,choices)
 	map_button = button("Delivery Mayhem / Arcade" if zen else "Zen Drive / Explore at your pace",func(): switch_location(true),choices)
 	if zen:arcade_button=map_button
 	button("Dashboard / Audio [Tab]",toggle_options,choices)
@@ -732,7 +739,7 @@ func build_ui() -> void:
 	if seasonal_enabled:
 		farm_return_button=button("Return to farm / retry borrowed vehicle",func():
 			if seasonal:seasonal.return_early(),choices)
-	if arcade and not recovery_mode:
+	if arcade:
 		button("Orb inventory / effects",func():
 			if career:career.open_inventory(),choices)
 	if not recovery_mode:button("Start over / delete saved progress",confirm_new_game,choices)
@@ -762,7 +769,7 @@ func build_ui() -> void:
 	shortcuts.theme = menu.theme
 	shortcuts.position = Vector2(540,18)
 	hud.add_child(shortcuts)
-	for entry in ([["I  Inventory",func(): open_inventory()]] if arcade and not recovery_mode else [])+[["M  GPS",func(): dashboard_key(KEY_M)],["N  Destination",func(): navigation.next_target()],["Tab  Dashboard",toggle_options]]:
+	for entry in ([["I  Inventory",func(): open_inventory()]] if arcade else [])+[["M  GPS",func(): dashboard_key(KEY_M)],["N  Destination",func(): navigation.next_target()],["Tab  Dashboard",toggle_options]]:
 		if not legacy_test and entry[0]=="N  Destination": entry[0]="N  Road info"
 		var shortcut := Button.new()
 		shortcut.text = entry[0]
@@ -965,11 +972,6 @@ func toggle_fullscreen() -> void:
 	var full := DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN
 	DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED if full else DisplayServer.WINDOW_MODE_FULLSCREEN)
 
-func switch_assignment() -> void:
-	if switching_location:return
-	get_tree().set_meta("delivery_story",recovery_mode)
-	switch_location(false,"arcade")
-
 func switch_location(start_on_load := false,destination:="") -> void:
 	if switching_location:
 		return
@@ -1042,7 +1044,7 @@ func start_drive() -> void:
 		fixed_camera.preset=0;van.set_view(false);fixed_camera.update_camera(0)
 	else:van.set_view(true if entering else van.cockpit)
 	if cargo:
-		if recovery_mode and cargo.complete and entering:cargo.next_stage()
+		if recovery_mode and not incident and cargo.complete and entering:cargo.next_stage()
 		elif recovery_mode and van.dock_locked:cargo.hunt.lock_vehicle()
 		cargo.pause_packages(false)
 		if cargo.on_foot: cargo.actor.camera.make_current()
@@ -1147,7 +1149,7 @@ func return_to_menu() -> void:
 	menu_art.show()
 	set_menu_camera()
 	menu_title.text = "TAKE YOUR TIME." if zen else "LET'S DRIVE."
-	start_button.text = "NEW SHIFT" if recovery_mode and cargo.complete else "Resume drive" if has_started else ("Start Zen Drive" if zen else "Start Route")
+	start_button.text = "Continue Manifest" if recovery_mode else "Resume drive" if has_started else ("Start Zen Drive" if zen else "Start Route")
 	start_button.grab_focus()
 
 func reset_van() -> void:
@@ -1166,6 +1168,7 @@ func inventory_hint() -> String:
 	return "PRESS I / INVENTORY"
 
 func open_inventory() -> void:
+	if recovery_mode and van.dock_locked:return
 	if not arcade or not career or (garage and garage.visible) or (options and options.visible):return
 	if career.prompt=="orb_inventory":career.inventory_ui.back();return
 	if career.panel.visible or (package_launch and package_launch.aiming) or (incident and incident.panel.visible) or (seasonal and seasonal.panel.visible):return

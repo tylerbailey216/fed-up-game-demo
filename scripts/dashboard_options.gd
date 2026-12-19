@@ -50,7 +50,7 @@ func _ready() -> void:
 		for target in 4:
 			game.button(game.navigation.DESTINATIONS[target],game.navigation.select_target.bind(target),gps)
 	if game.get("recovery_mode")==true:
-		gps.add_child(game.text_label("MISPLACED MANIFEST / NO TIMER\nSearch gold areas in any order. Drive close to collect.\nWASD or stick to steer. Space for gas, Shift to brake.\nDrag to orbit. G or hold VIEW to reset.\nAfter a wreck walk over spilled cargo. Return to the van.\nWith 8 aboard, enter the gold bay to auto-dock.",14))
+		gps.add_child(game.text_label("MISPLACED MANIFEST / NO TIMER\nSearch gold areas in any order. Drive close to collect.\nWASD or stick to steer. Space for gas, Shift to brake.\nDrag to orbit. G or hold VIEW to reset.\nAfter a wreck walk over spilled cargo. Return to the van.\nFill the manifest and enter the gold bay. Check Dispatch.",14))
 	elif game.arcade:
 		gps.add_child(game.text_label("POINT TO DRIVE / RELEASE TO STOP\nWASD, arrow keys or the MOVE thumbstick.\nThe truck turns toward your screen direction.\nC / VIEW changes distance; the streets stay aligned.\nX / WALK exits; X / ENTER re-enters beside the truck.\nWalk over every loose box to repair an empty life bar.\nFollow purple markers, then stop at the gold bay.",14))
 	elif game.zen:

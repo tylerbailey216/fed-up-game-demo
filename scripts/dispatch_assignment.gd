@@ -1,5 +1,5 @@
 extends RefCounted
-## Three deliberate ignores. Termination and the career branch remain deferred.
+## Three deliberate ignores lead to review and the on-foot career.
 var definitions:Array=JSON.parse_string(FileAccess.get_file_as_string("res://data/dispatch_assignments.json")).assignments
 var review_pending:=false
 var story:Node
@@ -42,6 +42,7 @@ func save_progress() -> void:
 func initialize() -> void:
 	original_points=story.game.highway.route_points.duplicate();original_bay=story.game.cargo.checkpoint_position
 	load_progress();initialized=true
+	if story.game.cargo.hunt and story.game.career.active():return
 	if active:start_attempt(true)
 	elif review_pending:resume_review()
 
@@ -88,12 +89,13 @@ func start_attempt(resuming:bool) -> void:
 func configure_world() -> void:
 	var game:Node=story.game
 	var spec:=definition();var points:Array[Vector3]=[]
-	for point in spec.points:points.append(Vector3(float(point[0]),0,float(point[1])))
-	game.highway.route_points.assign(points)
-	game.cargo.arcade_run.marker.scale=Vector3(float(spec.scale),1,float(spec.scale));game.cargo.arcade_run.refresh_marker()
-	# Only route gates shrink. The collection bay retains fleet-sized clearance.
-	game.cargo.checkpoint_position=Vector3(float(spec.bay_x),0,51.5)
-	game.cargo.checkpoint.position=game.cargo.checkpoint_position
+	if not game.cargo.hunt:
+		for point in spec.points:points.append(Vector3(float(point[0]),0,float(point[1])))
+		game.highway.route_points.assign(points)
+		game.cargo.arcade_run.marker.scale=Vector3(float(spec.scale),1,float(spec.scale));game.cargo.arcade_run.refresh_marker()
+		# Only route gates shrink. The collection bay retains fleet-sized clearance.
+		game.cargo.checkpoint_position=Vector3(float(spec.bay_x),0,51.5)
+		game.cargo.checkpoint.position=game.cargo.checkpoint_position
 	game.city_life.simulation_limit=int(spec.pedestrians)
 	while game.city_life.citizens.size()<int(spec.pedestrians):
 		var source:Node=game.city_life.citizens[game.city_life.citizens.size()%16]

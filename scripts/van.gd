@@ -14,6 +14,7 @@ var body: Node3D
 var reverse_delay := 0.0
 var delivery_complete:=false
 var dock_locked:=false
+var pedestrian_hull:StaticBody3D
 var reset_count := 0
 var fuel_gallons := 18.0
 const TANK_GALLONS := 24.0
@@ -180,6 +181,11 @@ func recovery_space_clear(at: Vector3, heading: float) -> bool:
 	query.exclude = [get_rid()]
 	if is_instance_valid(roll_body):
 		query.exclude = [get_rid(),roll_body.get_rid()]
+	# The attached pedestrian blocker moves with the vehicle.
+	if dock_locked and is_instance_valid(pedestrian_hull):
+		var excluded:=query.exclude
+		excluded.append(pedestrian_hull.get_rid())
+		query.exclude=excluded
 	return get_world_3d().direct_space_state.intersect_shape(query,1).is_empty()
 
 func recover_to_road() -> void:

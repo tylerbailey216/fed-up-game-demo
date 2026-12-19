@@ -1,6 +1,6 @@
 # FedUp Driver — Cleveland browser demo
 
-December 18 update. Lost Package Recovery is the default Delivery Mayhem game. Search for eight cartons in any order, then enter the gold FedUp bay for automatic docking. The van locks on entry and remains secured during the report. Use **Delivery career / Seasonal jobs** for the original dispatch story, orb inventory and farm contracts. Zen remains separate. See [recovery notes](docs/LOST_PACKAGE_RECOVERY.md). This supersedes earlier release and preview defaults. The portable mirror on this PC is now F:, handled through the local release wrapper.
+Misplaced Manifest is the Delivery Mayhem career. Keep dispatch, employment, the story arc, inventory, progression and every current and future seasonal job in this one campaign. Never split them into separate menu modes. Recover eight packages and auto-dock to reach Dispatch. Turkey Trail uses a one-parcel harvest manifest and its own permanent orb receipt. Preserve existing saves, employer loans, Zen and historical test fixtures. See [career notes](docs/LOST_PACKAGE_RECOVERY.md). This supersedes earlier release and preview defaults. The portable mirror on this PC is F:, handled through the local release wrapper.
 
 Delivery Mayhem begins with your assigned FedUp van. The unauthorized parcel incident reveals an intact black, glowing power source; it does not hatch. Discover, equip, store or return orbs as the story continues. [Power orb implementation](docs/POWER_ORB_UPDATE.md).
 

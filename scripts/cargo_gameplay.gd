@@ -347,7 +347,7 @@ func delivery_ready() -> bool:
 func _physics_process(delta:float) -> void:
 	if not game.driving:return
 	if hunt and game.van.dock_locked:hunt.tick(delta);return
-	if game.career and game.career.active():
+	if game.career and game.career.active() and not (hunt and hunt.visible):
 		if on_foot and actor.is_on_floor():safe_foot_position=actor.position
 		safety.update(delta);return
 	popup_time=maxf(0,popup_time-delta)
@@ -376,12 +376,14 @@ func _physics_process(delta:float) -> void:
 		if on_foot and near.distance_to(Vector2(body.global_position.x,body.global_position.z))<1.15 and absf(at.y-body.global_position.y)<1.8:recover_package(item)
 	pickup_previous=at
 	if spilled and ledger.secured() and not load_restored:restore_load()
-	if hunt:hunt.tick(delta);return
+	if hunt:
+		if hunt.visible:hunt.tick(delta)
+		return
 	if arcade_run:arcade_run.update(delta)
 	update_checkpoint(delta)
 
 func objective() -> String:
-	if hunt:return hunt.guidance().text
+	if hunt and hunt.visible:return hunt.guidance().text
 	if game.highway.get("manual_arcade")==true:return preload("res://scripts/player_guidance.gd").step(self).text
 	if game.career and game.career.active():return game.career.objective()
 	if game.arcade and game.fleet.opportunities_enabled and game.fleet.current_mission=="freight_orientation" and not complete:return "FREIGHT ORIENTATION / LOAN SEMI / "+arcade_run.guidance()

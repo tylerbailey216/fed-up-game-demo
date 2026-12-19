@@ -96,7 +96,7 @@ func update_camera(delta:=0.0) -> void:
 		var local_offset:Vector3=Basis(Vector3.UP,-bearing)*(camera.global_position-focus_position)
 		displayed_offset=local_offset if snap else displayed_offset.lerp(local_offset,1-exp(-15*minf(delta,.05)))
 		camera.global_position=focus_position+Basis(Vector3.UP,bearing)*displayed_offset
-		game.highway.reveal_points=game.cargo.hunt.nearby_points(focus) if game.cargo.hunt else []
+		game.highway.reveal_points=game.cargo.hunt.nearby_points(focus) if game.cargo.hunt and game.cargo.hunt.visible else []
 	if walking and not smooth:
 		var desired:Vector3=camera.global_position
 		var excluded:Array[RID]=[subject.get_rid()]

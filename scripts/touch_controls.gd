@@ -25,7 +25,6 @@ func layout() -> void:
 	layout_walking=game.cargo and game.cargo.on_foot
 	var h:=size.y*720/size.x
 	regions=Layout.regions(h,game.arcade)
-	if game.get("recovery_mode")==true:regions.erase("inventory")
 	if game.arcade and not layout_walking and game.highway.get("manual_arcade")==true:
 		regions["gas"]=Rect2(590,h-140,112,60) if Layout.wide(h) else Rect2(594,h-198,108,88)
 		regions["brake"]=Rect2(590,h-72,112,60) if Layout.wide(h) else Rect2(594,h-102,108,88)

@@ -20,11 +20,11 @@ const REVEAL_SECONDS:=7.2
 const DISCIPLINARY_LINES=[
 	"Three ignored calls. Three assignments. Dispatch has escalated your file to a mandatory employment review.",
 	"Completing the deliveries does not resolve the unauthorized cargo report. Your supervisor will decide what happens next.",
-	"Review build checkpoint: the three assignments are complete. Termination and the on-foot story continue in the next milestone."]
+	"Your employment has ended. Leave the van here and return your uniform. Your story continues on foot."]
 const LINES=[
 	["DISPATCH","Outstanding work! Every package accounted for. Just one minor issue."],
 	["DRIVER","What kind of issue?"],
-	["DISPATCH","One parcel wasn't meant to be delivered. It contains an unregistered power orb. Its energy signature is very unstable."],
+	["DISPATCH","One parcel is missing from the paperwork. It contains an unregistered power orb. Its energy signature is very unstable."],
 	["DRIVER","You sent me out with WHAT?!"],
 	["DISPATCH","The carton is stamped H-17, with no supplier name. We're reviewing who authorized it. Go back to Public Lane and bring that parcel in."],
 	["DRIVER","And if someone has already activated it?"],
@@ -45,6 +45,7 @@ func _ready() -> void:
 		dispatch.call_deferred("initialize")
 
 func blocking_report() -> bool:
+	if game.cargo.hunt and state in ["delivery","harvest_report"]:return false
 	return state!="report" or report_dismissed
 
 func _process(delta:float) -> void:
@@ -52,7 +53,7 @@ func _process(delta:float) -> void:
 	if dispatch:dispatch.update(delta)
 	if state in ["call","hatching","revealed","assignment_failed","disciplinary"]:lock_driver(true)
 	if state=="delivery" and not game.cargo.complete:completion_age=0
-	if state=="delivery" and game.cargo.complete:
+	if state=="delivery" and game.cargo.complete and not game.cargo.hunt:
 		completion_age+=delta
 		if completion_age>=1.4:begin_call()
 	elif state=="recall":
@@ -98,7 +99,11 @@ func skip() -> void:
 	elif state=="disciplinary":line=DISCIPLINARY_LINES.size()-1
 
 func finish_review() -> void:
-	if game.career:game.career.terminate();return
+	if game.career:
+		game.career.terminate()
+		if game.cargo.hunt and dispatch:
+			dispatch.review_pending=false;dispatch.save_progress()
+		return
 	state="report";report_dismissed=false;lock_driver(false);game.van.delivery_complete=true
 
 func ignore_call() -> void:
@@ -106,6 +111,7 @@ func ignore_call() -> void:
 
 func begin_recall() -> void:
 	if state!="call":return
+	if game.cargo.hunt:game.cargo.hunt.suspend()
 	state="recall";report_dismissed=true;parcel.show();parcel.set_stage(0);marker.show()
 	game.cargo.checkpoint.hide()
 	game.van.delivery_complete=false;game.van.parking_brake=false;game.van.engine_on=true;lock_driver(false)
@@ -127,7 +133,7 @@ func begin_hatching() -> void:
 	reveal_driver.global_position=parked_position+side+Vector3.UP*.05;reveal_driver.show()
 
 func reveal_caption() -> String:
-	if clock<1.3:return "You found the delivered carton. Your vehicle is parked beside it. A violet glow leaks through the cardboard..."
+	if clock<1.3:return "You found the missing carton. Your vehicle is parked beside it. A violet glow leaks through the cardboard..."
 	if clock<3.0:return "The carton gives way: a black hexagonal shell, pulsing violet. Step back!"
 	if clock<4.8:return "The glowing hexagons brighten. Energy ripples across the intact shell..."
 	return "The intact orb levitates. A distant extraterrestrial signal answers its pulse."

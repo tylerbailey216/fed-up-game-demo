@@ -1,4 +1,4 @@
-# Employer-issued vehicles: Turkey Trail first contract
+# Misplaced Manifest seasonal jobs
 
 ## Locked direction
 
@@ -6,7 +6,7 @@ New Delivery Mayhem players start with their assigned FedUp van. Vehicle opportu
 
 Seasonal employers unknowingly receive contained extraterrestrial power sources as promotional employee bonuses. The black shells and glowing elemental hexagons remain intact; nothing hatches. The recurring **H-17 / TRANSIT** paperwork stamp links the original incident carton and the farm's bonus stock. It is a clue, not the supplier's identity or a conspiracy explanation. No new boss, research career or supplier resolution is implemented.
 
-## Playable prototype
+## Turkey Trail in the career
 
 After the independent Market Shop parcel assignment pays $25, Turkey Trail Farm offers one harvest delivery. Returning the original power source now guides the player toward the farm; exploring there earlier also works after that market assignment. Visitors without the qualification can inspect the desk for the requirement.
 
@@ -14,13 +14,13 @@ The farm sits beyond the southwest neighborhood. Its connected paved lane runs s
 
 1. Walk to the gold-marked farm desk; X / INSPECT opens the job offer.
 2. Accept the contract. A confirmed loading transition issues the existing Gobble Express as a **temporary farm loan** and positions it in the farm staging lane.
-3. Follow the farm route into town. Existing WASD + Space/Shift, touch steering + GAS/BRAKE and controller equivalents are unchanged.
-4. Brake beside the Market Harvest Desk, dismount, walk to the receiving point and HAND OVER the produce parcel. The turkey must remain within 10 m. Driving through the point does not complete delivery.
-5. One valid handoff earns one violet power orb. Follow the return route and inspect the farm desk to return the borrowed turkey. The reward remains in inventory; permanent ownership is not granted.
+3. Follow the gold search area into town. Drive close to the missing harvest parcel to recover it.
+4. Enter the gold FedUp bay with the parcel aboard. Automatic docking submits the harvest manifest. The earlier Market Harvest Desk handoff remains only in regression fixtures.
+5. One valid receipt earns one violet power orb. Select **Return Turkey**, follow the return route and inspect the farm desk to return the vehicle. The reward remains in inventory.
 
-The turkey uses the approved existing model, rig, colors and seated rider. Its future vehicle-specific rear launcher is not part of this handoff prototype. The farm work parcel uses its own `delivery_ledger.gd` consignment and correct receiving address; it does not credit a FedUp fleet delivery or duplicate the $25 market payment.
+The turkey retains its approved model, rig, colors and seated rider. Its one-item recovery manifest uses the harvest job ID. The receipt grants no fleet delivery or extra Market Shop payment.
 
-If stuck or the borrowed vehicle becomes disabled, pause and choose **Return to farm / retry borrowed vehicle**. An unfinished assignment is abandoned without a reward and can be retried under the same ID. A finished assignment remains credited. This first loan uses a secured employer consignment, not the original FedUp fixed-quota cargo-spill stage.
+If stuck, pause and choose **Return to farm / retry borrowed vehicle**. An unfinished assignment can be retried under the same ID. A finished assignment remains credited.
 
 ## Inventory and receipts
 

@@ -42,7 +42,15 @@ func selection(seed_value:int) -> Array[Vector3]:
 			chosen.append(Vector3(pin.x,.78,pin.y))
 	return chosen
 
-func reset() -> void:
+var harvest:=false
+
+func suspend() -> void:
+	hide()
+	game.van.dock_locked=false
+
+func reset(farm_job:="") -> void:
+	show()
+	harvest=not farm_job.is_empty()
 	for node in parcels.values():node.queue_free()
 	parcels.clear()
 	phase=Phase.SEARCH
@@ -51,11 +59,13 @@ func reset() -> void:
 	if game.automated_run and not sites.is_empty():next=selection(713)
 	while next==sites:next=selection(randi())
 	sites=next
-	cargo.quota=COUNT
-	cargo.ledger.assign(COUNT)
+	if harvest:sites.assign([Vector3(-28,.78,44)])
+	cargo.quota=sites.size()
+	cargo.ledger.assign(cargo.quota)
+	if harvest:cargo.ledger.job_id=farm_job
 	cargo.arcade_run.marker.hide()
 	previous=game.van.position
-	for id in COUNT:
+	for id in cargo.quota:
 		var box:=Node3D.new()
 		add_child(box);box.position=sites[id];parcels[id]=box
 		preload("res://scripts/package_visual.gd").build(box,1.25,game.highway.art)
@@ -85,7 +95,7 @@ func collect(id:int) -> bool:
 	parcels.erase(id)
 	cargo.recovered=cargo.ledger.aboard()
 	picked+=1;flash=1.1;idle=0
-	game.gameplay_feedback.pickup(box.position,picked,COUNT)
+	game.gameplay_feedback.pickup(box.position,picked,cargo.quota)
 	var tween:=box.create_tween().set_parallel()
 	tween.tween_property(box,"position",game.van.position+Vector3.UP*2,.21)
 	tween.tween_property(box,"scale",Vector3.ONE*.03,.21)
@@ -109,7 +119,7 @@ func capture_frame() -> void:
 		elif command=="box" and not parcels.is_empty():van.position=sites[parcels.keys()[0]]-Vector3.UP*.7
 		van.speed=0;van.planar_velocity=Vector3.ZERO;van.velocity=Vector3.ZERO
 		previous=van.position
-	var state:={"count":cargo.recovered,"done":cargo.complete,"cuts":game.highway.cutaway_count,"bearing":game.fixed_camera.bearing,"hold":hold,"flash":flash,"pos":[game.van.position.x,game.van.position.z]}
+	var state:={"count":cargo.recovered,"story":game.incident.state if game.incident else "","done":cargo.complete,"cuts":game.highway.cutaway_count,"bearing":game.fixed_camera.bearing,"hold":hold,"flash":flash,"pos":[game.van.position.x,game.van.position.z]}
 	JavaScriptBridge.eval("window.recoveryState="+JSON.stringify(state))
 
 func tick(delta:float) -> void:
@@ -155,13 +165,20 @@ func advance_dock(delta:float) -> void:
 	for lateral in [0.0,-2.9,2.9]:
 		var at_bay:Vector3=cargo.checkpoint.to_global(Vector3(lateral,.08,0))
 		if not van.recovery_space_clear(at_bay,cargo.checkpoint.rotation.y):continue
+		var dispatch:RefCounted=game.incident.dispatch if game.incident else null
+		if dispatch and not harvest and not dispatch.can_complete():return
 		receipt=cargo.ledger.receipt(true,true)
 		if receipt.is_empty():return
 		pose=Transform3D(cargo.checkpoint.global_basis,at_bay)
 		phase=Phase.DOCKED
 		cargo.complete=true;van.delivery_complete=true
 		lock_vehicle()
-		game.fleet.award(receipt)
+		if harvest:
+			game.seasonal.ledger.complete_farm_job(receipt)
+			game.incident.state="harvest_report"
+		else:
+			if dispatch:dispatch.completed()
+			game.fleet.award(receipt)
 		game.gameplay_feedback.completed()
 		if capture:capture_frame()
 		return
@@ -205,12 +222,14 @@ func guidance() -> Dictionary:
 		step.text="ENTER THE GOLD BAY" if inside else "RETURN TO FEDUP"
 		step.target=cargo.checkpoint_position;step.label="DOCKING BAY";step.navigate=true
 	elif inside:
-		step.text="%d PACKAGES REMAINING" % (COUNT-cargo.recovered)
-		step.label="RETURN WITH ALL EIGHT"
+		step.text="%d PACKAGES REMAINING" % (cargo.quota-cargo.recovered)
+		step.label="FIND THE HARVEST PARCEL" if harvest else "RETURN WITH ALL EIGHT"
 	elif flash>0:step.text="PACKAGE FOUND  %d / 8" % cargo.recovered
 	elif stronger() and not parcels.is_empty():
 		var best:=INF
 		for area in areas():
 			if area.distance_to(at)<best:best=area.distance_to(at);step.target=area
 		step.label="SEARCH AREA";step.navigate=true
+	if harvest and not cargo.ledger.ready() and not cargo.on_foot and phase==Phase.SEARCH:
+		step.text="FIND THE HARVEST PARCEL"
 	return step

@@ -22,7 +22,15 @@ func _ready() -> void:
 	mouse_filter=Control.MOUSE_FILTER_STOP
 	replay=Button.new();replay.text="ONE MORE DELIVERY";replay.theme=game.menu.theme
 	replay.add_theme_font_override("font",LOGO);replay.add_theme_font_size_override("font_size",28)
-	replay.pressed.connect(func():game.touch_controls.release_inputs();game.cargo.next_stage())
+	replay.pressed.connect(func():
+		game.touch_controls.release_inputs()
+		if game.recovery_mode and game.incident:
+			match game.incident.state:
+				"delivery":game.incident.begin_call();return
+				"harvest_report":game.seasonal.leave_dock();return
+				"report":pass
+				_:return
+		game.cargo.next_stage())
 	add_child(replay);hide()
 	garage=Button.new();garage.text="VEHICLE GARAGE";garage.theme=game.menu.theme
 	garage.add_theme_font_override("font",LOGO);garage.add_theme_font_size_override("font_size",20)
@@ -68,6 +76,9 @@ func _process(delta:float) -> void:
 	replay.position=Vector2(24,426) if compact else Vector2(36,368)
 	replay.size=Vector2(152,54) if compact else Vector2(350,62)
 	replay.text="NEXT SHIFT" if game.recovery_mode else "DRIVE AGAIN" if compact else "ONE MORE DELIVERY"
+	if game.recovery_mode and game.incident:
+		if game.incident.state=="delivery":replay.text="DISPATCH"
+		if game.incident.state=="harvest_report":replay.text="RETURN TURKEY" if game.seasonal.completed() else "RETRY SAVE"
 	garage.position=Vector2(188,426) if compact else Vector2(398,368)
 	garage.size=Vector2(152,54) if compact else Vector2(186,62)
 	var button_px:=21 if compact else 28
@@ -121,11 +132,11 @@ func _draw() -> void:
 	Ink.hatch(self,Rect2(14,14,design.x-28,9))
 	words(Vector2(left,57),"FedUp / DISPATCH REPORT",28 if compact else 38,Color("ffd044"),LOGO)
 	words(Vector2(left,83),"FEDUP / DOCKED" if game.recovery_mode else "DELIVERY MAYHEM / ROUND COMPLETE",15 if compact else 18,Color("d9c0e4"))
-	wrapped(Vector2(left,129 if compact else 137),run.verdict(),22 if compact else 26,design.x-left*2,Color("ffd044"),LOGO)
+	wrapped(Vector2(left,129 if compact else 137),"HARVEST / ONE ORB STORED" if game.cargo.hunt and game.cargo.hunt.harvest and game.seasonal.completed() else run.verdict(),22 if compact else 26,design.x-left*2,Color("ffd044"),LOGO)
 	var time_value:="%d:%02d" % [displayed_seconds/60,displayed_seconds%60]
 	var rows:Array=[["MANIFEST","%02d / %02d DELIVERED" % [displayed_manifest,game.cargo.quota]],["ROUND TIME",time_value+" / NO DEADLINE"],["TRUCK ENERGY USED","%d%%" % displayed_energy],["PACKAGE SCRAMBLE","%02d AUTO-COLLECTED" % displayed_recovered if game.cargo.spilled else "LOAD STAYED SECURED"]]
 	if game.recovery_mode:
-		rows[0][1]="%d / 8 RECOVERED" % displayed_manifest
+		rows[0][1]="%d / %d RECOVERED" % [displayed_manifest,game.cargo.quota]
 		rows[3]=["COLLISIONS","%d   /   %d SPILLED" % [game.cargo.collision_count,game.cargo.packages.size()]]
 	for i in rows.size():
 		var y:float=(179+i*54) if compact else (180+i*40)
