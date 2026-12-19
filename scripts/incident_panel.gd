@@ -5,6 +5,7 @@ const LOGO=preload("res://assets/fonts/Bangers-Regular.ttf")
 const INK=preload("res://scripts/dashboard_ink.gd")
 var story:Node
 var card:PanelContainer
+var portrait:=preload("res://scripts/speaker_portrait.gd").new()
 var heading:Label
 var message:Label
 var next:Button
@@ -14,7 +15,7 @@ var growth_button:Button
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT);mouse_filter=Control.MOUSE_FILTER_IGNORE
-	card=PanelContainer.new();add_child(card)
+	card=PanelContainer.new();add_child(card);card.add_child(portrait)
 	var style:=StyleBoxFlat.new();style.bg_color=Color("201b30");style.border_color=Color("ffd044");style.set_border_width_all(3);style.set_corner_radius_all(16);style.set_content_margin_all(14);card.add_theme_stylebox_override("panel",style)
 	var column:=VBoxContainer.new();column.add_theme_constant_override("separation",10);card.add_child(column)
 	heading=Label.new();heading.add_theme_font_override("font",LOGO);heading.modulate=Color("ffd044");column.add_child(heading)
@@ -34,6 +35,7 @@ func _ready() -> void:
 
 func _process(_delta:float) -> void:
 	if not visible:return
+	var who:="DISPATCH"
 	var viewport_size:=get_viewport_rect().size;size=viewport_size
 	var css_height:=float(get_window().size.y)
 	if OS.has_feature("web"):css_height=float(JavaScriptBridge.eval("document.getElementById('canvas').getBoundingClientRect().height"))
@@ -46,6 +48,7 @@ func _process(_delta:float) -> void:
 	if story.state=="call":
 		var lines:Array=story.conversation()
 		heading.text="H-17 / "+lines[story.line][0]+" / %d OF %d" % [story.line+1,lines.size()]
+		who=lines[story.line][0]
 		message.text=lines[story.line][1];next.text="ACCEPT RECALL" if story.line==lines.size()-1 else "NEXT"
 		if story.dispatch and not story.answered:
 			heading.text="INCOMING CALL / FEDUP DISPATCH";next.text="ANSWER DISPATCH"
@@ -56,6 +59,7 @@ func _process(_delta:float) -> void:
 	elif story.state=="disciplinary":
 		var last:bool=story.line==story.review_length()-1
 		if story.audit_due():
+			who=story.AUDIT[story.line][0]
 			heading.text="H-17 REVIEW / "+story.AUDIT[story.line][0]
 			message.text=story.AUDIT[story.line][1]
 		else:
@@ -68,6 +72,7 @@ func _process(_delta:float) -> void:
 	elif story.state=="assignment_failed":
 		heading.text="PERFORMANCE REVIEW / RETRY ASSIGNMENT";message.text=story.dispatch.summary()+"\nNo delivery credit awarded. Retry keeps the same ignored call.";next.text="RETRY THIS ASSIGNMENT"
 	else:
+		who="DRIVER"
 		heading.text="H-17 / ORB ACTIVATION" if story.state=="hatching" else "THE SIGNAL ANSWERS"
 		message.text=story.reveal_caption() if story.state=="hatching" else story.activation_message()
 		next.text=["STORE ORB / LOG SIGNAL","SAVE BOTH SCANS","FILE EVIDENCE"][mini(story.investigation(),2)]
@@ -77,3 +82,4 @@ func _process(_delta:float) -> void:
 	skip_button.text="FAST-FORWARD / FINAL REVIEW" if story.state=="disciplinary" else "FAST-FORWARD / ACCEPT RECALL"
 	ignore_button.visible=story.state=="call" and story.dispatch!=null and not story.answered and story.dispatch.ignores<3 and not story.dispatch.review_pending
 	card.size.y=0;card.position=Vector2((viewport_size.x-width)*.5,viewport_size.y-card.get_combined_minimum_size().y-20)
+	portrait.present(card,who,ratio,story.state not in ["call","disciplinary","assignment_failed"])

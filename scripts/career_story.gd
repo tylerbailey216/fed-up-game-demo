@@ -8,6 +8,7 @@ var uniform_prop:Node3D
 var egg_prop:Node3D
 var marker:Label3D
 var panel:PanelContainer
+var portrait:=preload("res://scripts/speaker_portrait.gd").new()
 var heading:Label
 var message:Label
 var primary:Button
@@ -34,6 +35,7 @@ var relay_signs:Array[Label3D]=[]
 var dwell:=0.0
 var still_at:=Vector3.INF
 var scan_retry:=0.0
+var pickup_retry:=0.0
 
 func scan_count() -> int:
 	return int(ledger.contracts.get("relay_scans",0))
@@ -54,7 +56,7 @@ func decode_pending() -> bool:
 	return after_farm() and scan_count()>=3 and not ledger.contracts.has("relay_decoded") and ledger.egg!="dumpster"
 
 func survey() -> bool:
-	return after_farm() and not decode_pending() and not beacon_pending() and ledger.egg!="dumpster"
+	return not run_active() and after_farm() and not decode_pending() and not beacon_pending() and ledger.egg!="dumpster"
 
 func relay_unlocked() -> bool:
 	return game.recovery_mode and (active() or ledger.h17_logs>0 or (game.incident and game.incident.dispatch and game.incident.dispatch.ignores>0))
@@ -85,13 +87,14 @@ func update_relay(delta:float) -> void:
 	var sign:=relay_signs[id]
 	sign.text="H-17 / STOP TO SCAN / $%d" % (15 if scan_count()%3==2 else 5)
 	scan_retry=maxf(0,scan_retry-delta)
-	if at.distance_to(relay_target())>4 or at.distance_to(still_at)>.45 or scan_retry>0:
+	var duration:=.5 if ledger.has_scanner() else 1.0
+	if at.distance_to(relay_target())>(7 if ledger.has_scanner() else 4) or at.distance_to(still_at)>.45 or scan_retry>0:
 		dwell=0
 		still_at=at
 		return
 	dwell+=delta
-	sign.text="SCANNING / %d%%" % mini(100,int(dwell*100))
-	if dwell<1:return
+	sign.text="SCANNING / %d%%" % mini(100,int(dwell*100/duration))
+	if dwell<duration:return
 	dwell=0
 	var before:=ledger.snapshot()
 	var count:=scan_count()+1
@@ -175,7 +178,37 @@ func build_civilian_job() -> void:
 	model.box(Vector3(0,.3,0),Vector3(.65,.6,.55),Color("bc8855"));model.box(Vector3(0,.61,0),Vector3(.15,.025,.55),Color("f3ebd8"));model.batch()
 	update_civilian_job()
 
+func run_active() -> bool:
+	return after_farm() and not ledger.run_state().is_empty()
+
+func market_offer() -> void:
+	var job:=ledger.market_run()
+	heading.text="CORNER MARKET / BALANCE $%d" % ledger.money
+	secondary.visible=true
+	secondary.text="NOT NOW"
+	match ledger.run_state():
+		"pickup":
+			message.text="Still looking for %s? Walk over the marked box, then come back for $%d." % [job.item,job.pay]
+			primary.text="KEEP SEARCHING"
+			secondary.visible=false
+		"carrying":
+			message.text="You found %s! Here is your finder?s fee. Turkey Trail sells a scanner if you need a faster read on those signals." % job.item
+			primary.text="HAND OVER / COLLECT $%d" % job.pay
+		_:
+			message.text="I?m missing %s. Bring the marked box back here on foot for $%d. No uniform required." % [job.item,job.pay]
+			primary.text="TAKE JOB / $%d" % job.pay
+
 func update_civilian_job() -> void:
+	if after_farm():
+		var collecting:=ledger.run_state()=="pickup"
+		var destination:Vector3=ledger.market_run().point if collecting else shop_target
+		market_kiosk.show()
+		civilian_parcel.position=destination
+		civilian_parcel.visible=collecting
+		job_marker.visible=collecting or game.cargo.player_position().distance_to(shop_target)>=4.3
+		job_marker.position=destination+Vector3.UP*2.8
+		job_marker.text="WALK OVER BOX" if collecting else ("MARKET / COLLECT PAY" if run_active() else "MARKET / PAID WORK")
+		return
 	var state:String=ledger.contracts.get("market_recovery","")
 	var available:bool=active() and ledger.uniform=="dumpster"
 	market_kiosk.visible=active()
@@ -185,7 +218,7 @@ func update_civilian_job() -> void:
 	job_marker.text="MARKET PARCEL / WALK OVER TO PICK UP" if state=="accepted" else ("MARKET SHOP / RETURN PARCEL / X OR INSPECT" if state=="carrying" else ("MARKET SHOP / JOB COMPLETE" if state=="completed" else "MARKET SHOP / HELP WANTED / X OR INSPECT"))
 
 func build_panel() -> void:
-	panel=PanelContainer.new();game.hud.add_child(panel)
+	panel=PanelContainer.new();game.hud.add_child(panel);panel.add_child(portrait)
 	var style:=StyleBoxFlat.new();style.bg_color=Color("201b30");style.border_color=Color("ffd044");style.set_border_width_all(3);style.set_corner_radius_all(14);style.set_content_margin_all(14);panel.add_theme_stylebox_override("panel",style)
 	var column:=VBoxContainer.new();column.add_theme_constant_override("separation",10);panel.add_child(column)
 	heading=Label.new();heading.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;heading.add_theme_font_override("font",preload("res://assets/fonts/Bangers-Regular.ttf"));heading.modulate=Color("ffd044");column.add_child(heading)
@@ -227,6 +260,7 @@ func near_target() -> bool:
 	return game.cargo.on_foot and game.cargo.actor.position.distance_to(target)<4.3
 
 func guidance_target() -> Vector3:
+	if run_active():return ledger.market_run().point if ledger.run_state()=="pickup" else shop_target
 	if beacon_pending() or decode_pending():return source_target
 	if survey():return relay_target()
 	if game.seasonal and ledger.egg=="source":return game.seasonal.target()
@@ -238,8 +272,9 @@ func guidance_target() -> Vector3:
 	return parcel_target if ledger.contracts.get("market_recovery","")=="accepted" else shop_target
 
 func guidance_label() -> String:
+	if run_active():return "MARKET BOX" if ledger.run_state()=="pickup" else "CORNER MARKET"
 	if beacon_pending() or decode_pending():return "TRANSMITTER / INSPECT"
-	if survey():return "H-17 / STOP 1 SECOND"
+	if survey():return "STOP 0.5 SEC" if ledger.has_scanner() else "STOP 1 SEC"
 	if game.seasonal and ledger.egg=="source":return "TURKEY TRAIL FARM / HARVEST WORK"
 	if ledger.uniform=="worn":return "DUMPSTER / RETURN UNIFORM"
 	if ledger.egg=="source":return "POWER RETURNED / DEMO COMPLETE"
@@ -248,6 +283,7 @@ func guidance_label() -> String:
 	return "MARKET PARCEL / WALK OVER" if ledger.contracts.get("market_recovery","")=="accepted" else "MARKET / INSPECT DESK"
 
 func objective() -> String:
+	if run_active():return "PICK UP THE MARKET BOX" if ledger.run_state()=="pickup" else "RETURN FOR $%d" % ledger.market_run().pay
 	if decode_pending():return "DECODE THE SIGNAL"
 	if beacon_pending():return "VISIT THE TRANSMITTER"
 	if survey():return "SCAN H-17 RELAY %d/3" % (scan_count()%3+1)
@@ -279,6 +315,12 @@ func interact() -> void:
 	prompt="civilian_job" if kind in ["job","handover","job_details"] else kind
 	refresh_panel();panel.show()
 
+func speaker() -> String:
+	if prompt=="orb_inventory":return ""
+	if prompt=="civilian_job":return "MARKET"
+	if prompt=="source" and not decode_pending():return "BEACON"
+	return "DRIVER" if ledger.uniform=="worn" else "YOU"
+
 func refresh_panel() -> void:
 	inventory_ui.backdrop.hide();inventory_ui.restore_actions();inventory_ui.root.hide();message.show()
 	dismiss.visible=prompt=="orb_inventory"
@@ -302,6 +344,7 @@ func refresh_panel() -> void:
 	primary.disabled=false
 	if prompt=="civilian_job":
 		var state:String=ledger.contracts.get("market_recovery","")
+		if after_farm():market_offer();return
 		heading.text="MARKET SHOP / INDEPENDENT WORK"
 		message.text="FedUp lost our parcel down the street. Find the gold box on foot and bring it back for $25. You can keep the stories about your last boss." if state.is_empty() else ("Walk over the marked parcel, then return here. The shop parcel is separate from FedUp cargo." if state=="accepted" else ("That's our parcel! Hand it over to receive your $25 payment." if state=="carrying" else "Thanks! Turkey Trail needs a finder too. Their bonus crates keep humming. Balance $%d." % ledger.money))
 		if state.is_empty() and ledger.dismissal=="h17_audit":
@@ -328,6 +371,16 @@ func choose_primary() -> void:
 	if prompt=="orb_inventory":
 		inventory_ui.primary_action();return
 	if prompt=="civilian_job":
+		if after_farm():
+			var state:=ledger.run_state()
+			var pay:int=ledger.market_run().pay
+			if state!="pickup" and not ledger.advance_run(state):
+				message.text="Could not save the job. Check storage and try again."
+				return
+			if state=="carrying":game.van.notify_driver("PAYMENT RECEIVED / +$%d" % pay)
+			update_civilian_job()
+			close_panel()
+			return
 		if ledger.contracts.get("market_recovery","").is_empty():ledger.accept_civilian_job()
 		elif ledger.contracts.get("market_recovery","")=="carrying":
 			var before:=ledger.money
@@ -370,6 +423,15 @@ func _process(_delta:float) -> void:
 	source_marker.visible=(ledger.original_equipped() or (after_farm() and ledger.egg in ["inventory","source"])) and ledger.contracts.get("market_recovery","")=="completed"
 	returned_orb.visible=ledger.egg=="source"
 	update_civilian_job()
+	pickup_retry=maxf(0,pickup_retry-_delta)
+	if pickup_retry==0 and run_active() and ledger.run_state()=="pickup" and game.driving and not game.paused and game.cargo.on_foot and not game.options.visible and not panel.visible and not game.seasonal.panel.visible:
+		if game.cargo.player_position().distance_to(civilian_parcel.position+Vector3.UP*.3)<1.6:
+			if ledger.advance_run("pickup"):
+				update_civilian_job()
+				game.van.notify_driver("MARKET PARCEL COLLECTED")
+			else:
+				pickup_retry=3
+				game.van.notify_driver("MARKET PICKUP / SAVE FAILED")
 	marker.visible=active() and not near_target() and not ledger.orb_equipped and ledger.egg=="dumpster"
 	if game.driving and not game.paused and not game.options.visible and not panel.visible and ledger.contracts.get("market_recovery","")=="accepted" and game.cargo.player_position().distance_to(parcel_target+Vector3.UP*.3)<1.4:
 		if ledger.collect_civilian_parcel():game.van.notify_driver("MARKET PARCEL COLLECTED / RETURN TO MARKET SHOP / GOLD MARKER")
@@ -385,6 +447,7 @@ func _process(_delta:float) -> void:
 	for button in [primary,secondary,dismiss,next_orb]:button.custom_minimum_size.y=maxf(44,44*ratio);button.add_theme_font_size_override("font_size",roundi(18*ratio))
 	if prompt=="orb_inventory":inventory_ui.layout(ratio)
 	panel.size.y=0;panel.position=Vector2((size.x-width)*.5,(size.y-panel.get_combined_minimum_size().y)*.5 if prompt=="orb_inventory" else size.y-panel.get_combined_minimum_size().y-20)
+	portrait.present(panel,speaker(),ratio,prompt in ["uniform","egg","stored"])
 
 func publish_qa() -> void:
 	var command:String=str(JavaScriptBridge.eval("window.fedupCareerCommand || ''"));JavaScriptBridge.eval("window.fedupCareerCommand=''")

@@ -128,6 +128,42 @@ func return_orb() -> bool:
 func vehicle_access(id:String,qualified:bool) -> bool:
 	return personal_vehicles.has(id) or vehicle_loans.has(id) or (employment=="fedup" and qualified)
 
+const SCANNER_PRICE:=40
+const RUNS:=[
+	{"item":"coffee beans","point":Vector3(38,0,25),"pay":12},
+	{"item":"a crate of peaches","point":Vector3(-28,0,44),"pay":18},
+	{"item":"our emergency waffle iron","point":Vector3(35,0,68),"pay":14},
+	{"item":"a box of return labels","point":Vector3(-38,0,22),"pay":22}]
+
+func market_run() -> Dictionary:
+	return RUNS[int(contracts.get("market_paid",0))%RUNS.size()]
+
+func run_state() -> String:
+	return contracts.get("market_run","")
+
+func advance_run(expected:String) -> bool:
+	if contracts.get(FARM_JOB)!="completed" or not vehicle_loans.is_empty() or expected!=run_state():return false
+	var before:=snapshot()
+	match expected:
+		"":contracts["market_run"]="pickup"
+		"pickup":contracts["market_run"]="carrying"
+		"carrying":
+			money+=market_run().pay
+			contracts["market_paid"]=int(contracts.get("market_paid",0))+1
+			contracts.erase("market_run")
+		_:return false
+	return commit_seasonal(before)
+
+func has_scanner() -> bool:
+	return contracts.get("farm_scanner",false)
+
+func buy_scanner() -> bool:
+	if contracts.get(FARM_JOB)!="completed" or vehicle_loans.has("turkey") or money<SCANNER_PRICE or has_scanner():return false
+	var before:=snapshot()
+	money-=SCANNER_PRICE
+	contracts["farm_scanner"]=true
+	return commit_seasonal(before)
+
 func accept_civilian_job() -> bool:
 	if employment!="terminated" or uniform!="dumpster" or contracts.has("market_recovery"):return false
 	contracts["market_recovery"]="accepted";occupation="independent_courier"

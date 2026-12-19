@@ -10,6 +10,7 @@ var ledger:RefCounted
 var consignment:=preload("res://scripts/delivery_ledger.gd").new()
 var receipt:Dictionary={}
 var panel:PanelContainer
+var portrait:=preload("res://scripts/speaker_portrait.gd").new()
 var heading:Label
 var copy:Label
 var primary:Button
@@ -113,13 +114,29 @@ func interact() -> void:
 		"info":copy.text="Turkey Trail hires independent couriers. Complete the Market Shop's on-foot parcel assignment first, then return here for harvest work. The farm supplies the delivery turkey.";primary.text="BACK TO CURRENT ASSIGNMENT"
 		"offer":copy.text="Part-time harvest work! Borrow our Gobble Express turkey and take one produce parcel to the Market Harvest Desk. Park, dismount and hand it over. Your bonus: one collectible power orb from our promotional shipment. Paperwork stamp: H-17. DEMO CONTRACT: open year-round.";primary.text="ACCEPT JOB / BORROW TURKEY"
 		"delivery":copy.text="Market Harvest Desk / correct produce parcel. Hand it over to complete this unique assignment and receive one promotional orb. Bring the borrowed turkey within 10 m.";primary.text="HAND OVER HARVEST PARCEL"
-		"return":copy.text="Gobble Express is home! Keep the orb. When the H-17 crate arrived, the barn radio played three notes. Visit the violet transmitter. Stop at cyan H-17 signals for paid scans.";primary.text="RETURN BORROWED TURKEY"
+		"return":copy.text="Gobble Express is home! Keep the orb. When the H-17 crate arrived, the barn radio played three notes. Visit the violet transmitter. Corner Market has paid work. Come back here for a $40 signal scanner.";primary.text="RETURN BORROWED TURKEY"
 		"done":copy.text="The turkey is off duty. The H-17 stamp on the bonus crate matches the one on that FedUp paperwork. Whoever packed it left the supplier line blank.";primary.text="CONTINUE EXPLORING"
+	if game.recovery_mode and prompt=="done":
+		heading.text="FARM SUPPLY / BALANCE $%d" % ledger.money
+		copy.text="Corner Market has paid work. Our signal scanner cuts scan time in half and reaches seven metres. Even picks up the barn radio."
+		primary.text="BUY SCANNER / $40" if ledger.money>=ledger.SCANNER_PRICE else "NEED $40 / CLOSE"
+		if ledger.has_scanner():
+			copy.text="Your scanner is tuned. Stop within seven metres for half a second. Looking for more work? Try Corner Market."
+			primary.text="BACK TO TOWN"
 	if game.recovery_mode and prompt=="offer":
 		copy.text="Find the harvest box and dock at FedUp for one H-17 orb. Hold GAS (Space) to hop and float. Release to land faster, then hold again for another jump. Please return the bird."
 	cancel.text="NOT NOW";panel.show()
 
 func confirm() -> void:
+	if prompt=="done" and game.recovery_mode and not ledger.has_scanner() and ledger.money>=ledger.SCANNER_PRICE:
+		if not ledger.buy_scanner():
+			copy.text="Could not save purchase. You still have your money."
+			return
+		heading.text="SCANNER FITTED / $%d LEFT" % ledger.money
+		copy.text="Stop within seven metres of a cyan signal for half a second. The scanner works on foot, too."
+		primary.text="BACK TO TOWN"
+		cancel.text="CLOSE"
+		return
 	match prompt:
 		"offer":
 			if ledger.accept_farm_job():reload_assignment();return
@@ -145,7 +162,7 @@ func close() -> void:
 	panel.hide();prompt="";game.cargo.actor.set_physics_process(game.cargo.on_foot);game.touch_controls.release_inputs()
 
 func build_panel() -> void:
-	panel=PanelContainer.new();panel.theme=game.menu.theme;game.hud.add_child(panel)
+	panel=PanelContainer.new();panel.theme=game.menu.theme;game.hud.add_child(panel);panel.add_child(portrait)
 	var skin:=StyleBoxFlat.new();skin.bg_color=Color("201b30");skin.border_color=Color("ffd044");skin.set_border_width_all(3);skin.set_corner_radius_all(12);skin.set_content_margin_all(12);panel.add_theme_stylebox_override("panel",skin)
 	var column:=VBoxContainer.new();column.add_theme_constant_override("separation",8);panel.add_child(column)
 	heading=Label.new();heading.add_theme_font_override("font",preload("res://assets/fonts/Bangers-Regular.ttf"));heading.modulate=Color("ffd044");heading.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;column.add_child(heading)
@@ -225,6 +242,7 @@ func _process(_delta:float) -> void:
 		heading.add_theme_font_size_override("font_size",roundi(22*ratio));copy.add_theme_font_size_override("font_size",roundi(17*ratio))
 		for button in [primary,cancel]:button.custom_minimum_size.y=44*ratio;button.add_theme_font_size_override("font_size",roundi(18*ratio))
 		panel.size.y=0;panel.position=Vector2((size.x-width)*.5,size.y-panel.get_combined_minimum_size().y-12)
+		portrait.present(panel,"MARKET" if prompt=="delivery" else "TURKEY TRAIL",ratio)
 
 func button_point(button:Button) -> Array:
 	var at:=button.get_global_rect().get_center();return [at.x,at.y]

@@ -131,7 +131,8 @@ func run(scene:Node) -> void:
 	game.cargo.actor.position=town.source_target+Vector3(0,.25,-1.5)
 	check(town.nearby_interaction()=="source" and town.guidance_target()==town.source_target,"stored original after farm")
 	game.cargo.interact()
-	check(town.prompt=="source","beacon responds")
+	await frames(3)
+	check(town.prompt=="source" and town.portrait.speaker=="BEACON","beacon responds")
 	town.choose_secondary()
 	check(town.survey() and town.ledger.orb_count()==2,"keep and trace")
 	for i in 3:
@@ -148,6 +149,29 @@ func run(scene:Node) -> void:
 	else:
 		town.choose_primary()
 		check(town.ledger.egg=="source" and town.ledger.orb_count()==1 and town.nearby_interaction()=="source","return original only and revisit")
+	game.cargo.actor.position=town.shop_target+Vector3.UP*.25
+	game.cargo.interact()
+	await frames(3)
+	check(town.portrait.speaker=="MARKET" and town.primary.text.contains("$12"),"market speaker and offer")
+	town.choose_primary()
+	check(town.run_active() and town.ledger.run_state()=="pickup","accept independent work")
+	game.cargo.actor.position=town.guidance_target()+Vector3.UP*.25
+	await frames(5)
+	check(town.ledger.run_state()=="carrying" and town.guidance_target()==town.shop_target,"collect independent box")
+	game.cargo.actor.position=town.shop_target+Vector3.UP*.25
+	game.cargo.interact()
+	town.choose_primary()
+	check(town.ledger.money==62 and not town.ledger.advance_run("carrying") and town.ledger.market_run().pay==18,"unique payout and new offer")
+	game.cargo.actor.position=game.seasonal.FARM+Vector3.UP*.25
+	game.cargo.interact()
+	await frames(3)
+	check(game.seasonal.portrait.speaker=="TURKEY TRAIL","farm portrait")
+	game.seasonal.confirm()
+	check(town.ledger.money==22 and town.ledger.has_scanner() and not town.ledger.buy_scanner(),"single scanner purchase")
+	game.seasonal.close()
+	game.cargo.actor.position=town.relay_target()+Vector3(5,.25,0)
+	await frames(40)
+	check(town.scan_count()==4,"extended scan range")
 	var reason:String=game.career.ledger.dismissal
 	if cooperative:
 		game.return_to_menu()
@@ -194,6 +218,14 @@ func investigate() -> void:
 	var loaded:=preload("res://scripts/career_state.gd").new()
 	loaded.path=store.path;loaded.load_progress()
 	check(loaded.h17_logs==2 and loaded.orb_count()==1,"evidence survives save")
+	loaded.contracts[loaded.FARM_JOB]="completed"
+	loaded.money=39
+	check(not loaded.buy_scanner() and loaded.money==39,"insufficient funds")
+	loaded.money=60
+	check(loaded.buy_scanner() and not loaded.buy_scanner() and loaded.advance_run("") and loaded.advance_run("pickup"),"purchase and pickup")
+	store.load_progress()
+	check(store.has_scanner() and store.money==20 and store.run_state()=="carrying","equipment and box survive reload")
+	check(store.advance_run("carrying") and store.money==32,"resume paid work")
 	for stage in [1,2]:
 		check(game.cargo.hunt.mission==3+stage,"investigation shift")
 		await recover()
@@ -217,6 +249,8 @@ func investigate() -> void:
 	var audit:Node=game.incident
 	check(audit.state=="disciplinary" and audit.audit_due() and not game.cargo.hunt.visible,"resume pending review")
 	for i in audit.review_length():
+		await frames(3)
+		check(audit.panel.portrait.speaker==audit.AUDIT[i][0],"review speaker")
 		await click_button(audit.panel.next)
 
 func first_signal(story:Node,ledger:RefCounted) -> void:
