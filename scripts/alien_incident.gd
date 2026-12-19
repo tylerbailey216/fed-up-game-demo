@@ -71,9 +71,9 @@ func conversation() -> Array:
 func activation_message() -> String:
 	if save_failed:return "Could not save the evidence. Check storage and try again. Your report is still open."
 	match investigation():
-		1:return "One barcode, two destinations. The second copy lists Turkey Trail as a bonus shipment. Someone removed the supplier's name. Save both scans."
-		2:return "The original predates your first shift by six months. It carries your employee number. Filing the proof will open a mandatory employment review."
-	return "An extraterrestrial power source. FedUp shipped it as office supplies. Store the intact orb and log the signal with Dispatch."
+		1:return "The scanner says this box was in my van and at Turkey Trail at the same time. Someone erased the sender's name. I'd better keep both scans."
+		2:return "That's my employee number, but I didn't even work here six months ago. If I send this in, my supervisor will want to talk."
+	return "That glow is coming from an alien power source. Who put 'office supplies' on the box? I'll keep the orb and send Dispatch the reading."
 
 func _ready() -> void:
 	process_mode=Node.PROCESS_MODE_PAUSABLE
@@ -85,7 +85,7 @@ func _ready() -> void:
 		dispatch=preload("res://scripts/dispatch_assignment.gd").new();dispatch.story=self
 		if not game.dispatch_review:dispatch.path="user://fedup_dispatch.cfg"
 		if game.career_prototype and game.dispatch_review:dispatch.path="user://fedup_career_dispatch_preview.cfg"
-		dispatch.persistent=not game.automated_run and not "--dispatch-qa" in OS.get_cmdline_user_args()
+		dispatch.persistent=game.practice.is_empty() and not game.automated_run and not "--dispatch-qa" in OS.get_cmdline_user_args()
 		game.van.player_vehicle_contact.connect(func(other:Node,speed:float,closing:float,caused:bool):dispatch.contact("vehicle",other.get_instance_id(),speed,closing,caused))
 		dispatch.call_deferred("initialize")
 

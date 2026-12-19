@@ -24,6 +24,7 @@ var animation_speed:=0.0
 var running_animation:=false
 var outfit:="uniform"
 var uniform_frames:Dictionary={}
+var moves:=preload("res://scripts/street_moves.gd").new()
 var energy:=100.0
 var hit_cooldown:=0.0
 var knockback:=Vector3.ZERO
@@ -125,6 +126,7 @@ func set_outfit(value:String) -> void:
 	shown_frame=null;update_illustration(false,false)
 
 func set_enabled(value:bool) -> void:
+	moves.reset()
 	enabled=value;visible=value;visual.visible=value;set_physics_process(value)
 	collision_layer=2 if value else 0;collision_mask=(1|8) if value else 0
 	if value:
@@ -199,6 +201,7 @@ func _physics_process(delta:float) -> void:
 	for car in game.get_tree().get_nodes_in_group("traffic_vehicle"):
 		if not is_instance_valid(car) or car.get_meta("off_shift",false) or car.global_position.distance_squared_to(global_position)>64:continue
 		var local:Vector3=car.to_local(global_position)
+		if game.get("town_clock") and (moves.climbing or local.y>float(car.definition.get("height",1.5))-.35):continue
 		if absf(local.x)<car.body_width*.5+.4 and absf(local.z)<car.body_length*.5+.4 and absf(local.y)<3:
 			receive_vehicle_hit(car.global_position,car.linear_velocity.length())
 	if game.arcade:camera_angle=game.fixed_camera.bearing
@@ -215,10 +218,12 @@ func _physics_process(delta:float) -> void:
 	velocity.x=move_toward(velocity.x,direction.x*speed,delta*24)
 	velocity.z=move_toward(velocity.z,direction.z*speed,delta*24)
 	velocity+=knockback*delta*8;knockback=knockback.move_toward(Vector3.ZERO,delta*12)
-	velocity.y-=9.81*delta;move_and_slide()
+	if game.get("town_clock"):moves.step(self,direction,delta)
+	else:velocity.y-=9.81*delta;move_and_slide()
 	if direction.length()>.1:facing=atan2(-direction.x,-direction.z)
 	# Drive cadence from real travel, so feet stop cycling when blocked by a wall.
 	animation_speed=Vector2(get_position_delta().x,get_position_delta().z).length()/delta
+	if moves.climbing:animation_speed=maxf(3,animation_speed)
 	running_animation=running
 	update_camera(1-exp(-9*delta))
 	if global_position.y< -5:global_position=game.cargo.safe_foot_position;velocity=Vector3.ZERO

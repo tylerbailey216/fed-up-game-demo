@@ -31,9 +31,8 @@ var inventory_ui:=preload("res://scripts/orb_inventory_ui.gd").new()
 # Optional scans use surveyed public curbs, independent of parcel and orb receipts.
 const RELAYS:=[Vector3(-38,0,22),Vector3(-20,0,-44),Vector3(38,0,-20),Vector3(35,0,68),Vector3(-28,0,44),Vector3(93,0,0)]
 const CLUES:=["A TRUCK WITH NO DRIVER","TWO LABELS, ONE BOX","NO RETURN ADDRESS","THE BARN RADIO ANSWERS","A THIRD NOTE","A SIGNAL FROM ABOVE"]
-var relay_signs:Array[Label3D]=[]
+var beacon:=preload("res://scripts/light_beacon.gd").new()
 var dwell:=0.0
-var still_at:=Vector3.INF
 var scan_retry:=0.0
 var pickup_retry:=0.0
 
@@ -52,7 +51,7 @@ func final_lead() -> bool:
 func journal() -> String:
 	if run_active():return "CORNER MARKET / $%d\n%s\nH-17 / %d OF 6 READINGS" % [ledger.money,objective(),scan_count()]
 	if finished():return "DEMO COMPLETE / MISPLACED MANIFEST\nCorner Market is still hiring.\nYour evidence is saved for the next expansion."
-	var lead:String=["Record three cyan signals.","Two more recordings to triangulate.","One more recording to triangulate.","Decode the tape, then find the carrier.","Follow the moving signal after dark.","Lose the shadows and hold still.","Bring the recording to the beacon."][scan_count()]
+	var lead:String=["Walk into three cyan beams.","Two more recordings to triangulate.","One more recording to triangulate.","Decode the tape, then find the carrier.","Follow the moving signal after dark.","Lose the shadows and enter the beam.","Bring the recording to the beacon."][scan_count()]
 	return "H-17 / %d OF 6 READINGS\n%s\nBalance $%d / %s" % [scan_count(),lead,ledger.money,"Scanner fitted" if ledger.has_scanner() else "Standard receiver"]
 
 func scan_count() -> int:
@@ -92,33 +91,19 @@ func update_relay(delta:float) -> void:
 	if game.seasonal and game.seasonal.panel.visible:available=false
 	if not available:
 		dwell=0
-		for sign in relay_signs:sign.hide()
+		beacon.hide()
 		return
 	var at:Vector3=game.cargo.player_position()
 	var id:=relay_id()
-	if relay_signs.is_empty():
-		for point in RELAYS:
-			var sign:=Label3D.new()
-			sign.font=source_marker.font
-			sign.font_size=36
-			sign.pixel_size=.018
-			sign.billboard=BaseMaterial3D.BILLBOARD_ENABLED
-			sign.modulate=Color("65fff4")
-			sign.outline_size=10
-			sign.position=point+Vector3.UP*3.6
-			add_child(sign)
-			relay_signs.append(sign)
-	for i in relay_signs.size():
-		relay_signs[i].visible=i==id and at.distance_to(RELAYS[i])<65
-	var sign:=relay_signs[id]
-	sign.position=relay_target()+Vector3.UP*3.6
-	sign.visible=at.distance_to(relay_target())<65
-	sign.text="H-17 / STOP TO SCAN / $%d" % (15 if scan_count()%3==2 else 5)
+	beacon.visible=at.distance_to(relay_target())<100
+	var contact:=beacon.track(relay_target(),at,game.cargo.on_foot,ledger.has_scanner(),delta)
+	var sign:=beacon.sign
+	sign.text="STEP INTO THE LIGHT" if game.cargo.on_foot else "PARK AND WALK INTO THE LIGHT"
 	scan_retry=maxf(0,scan_retry-delta)
 	var duration:=.5 if ledger.has_scanner() else 1.0
 	var moving:=night_lead() and scan_count()==4
 	if moving:
-		sign.text="FOLLOW THE ECHO"
+		sign.text="STAY IN THE MOVING LIGHT"
 		duration=2.5 if ledger.has_scanner() else 4.0
 	elif night_lead():
 		duration=1.5 if ledger.has_scanner() else 2.5
@@ -126,9 +111,8 @@ func update_relay(delta:float) -> void:
 			dwell=0
 			sign.text="LOSE THE SHADOWS FIRST"
 			return
-	if at.distance_to(relay_target())>(7 if ledger.has_scanner() else 4) or (not moving and at.distance_to(still_at)>.45) or scan_retry>0:
+	if not contact or scan_retry>0:
 		dwell=0
-		still_at=at
 		return
 	dwell+=delta
 	sign.text="SCANNING / %d%%" % mini(100,int(dwell*100/duration))
@@ -152,7 +136,7 @@ func update_relay(delta:float) -> void:
 		scan_retry=3
 		game.van.notify_driver("H-17 / SAVE FAILED")
 		return
-	sign.hide()
+	beacon.hide()
 	if game.cargo.on_foot:game.cargo.actor.mark_checkpoint()
 	var clue:String=CLUES[id] if count<=3 else ["CARRIER ACTIVE AFTER DARK","THE ECHO IS YOU","WAREHOUSE 17 FOUND"][count-4]
 	game.van.notify_driver("H-17 +$%d / %s" % [payment,clue])
@@ -162,8 +146,9 @@ func active() -> bool:
 
 func _ready() -> void:
 	process_mode=Node.PROCESS_MODE_PAUSABLE
+	add_child(beacon);beacon.hide()
 	if not game.dispatch_review:ledger.path="user://fedup_career.cfg"
-	ledger.persistent=not game.automated_run and not "--career-qa" in OS.get_cmdline_user_args()
+	ledger.persistent=game.practice.is_empty() and not game.automated_run and not "--career-qa" in OS.get_cmdline_user_args()
 	ledger.load_progress()
 	if get_tree().has_meta("seasonal_snapshot"):ledger.restore(get_tree().get_meta("seasonal_snapshot"));get_tree().remove_meta("seasonal_snapshot")
 	for vehicle in game.fleet.catalog:
@@ -236,10 +221,10 @@ func market_offer() -> void:
 			primary.text="KEEP SEARCHING"
 			secondary.visible=false
 		"carrying":
-			message.text="You found %s! Here is your finder?s fee. Turkey Trail sells a scanner if you need a faster read on those signals." % job.item
+			message.text="You found %s! Here's your pay. If you want a faster scanner, the folks at Turkey Trail sell one." % job.item
 			primary.text="HAND OVER / COLLECT $%d" % job.pay
 		_:
-			message.text="I?m missing %s. Bring the marked box back here on foot for $%d. No uniform required." % [job.item,job.pay]
+			message.text="I'm missing %s. Bring the marked box back here on foot for $%d. No uniform required." % [job.item,job.pay]
 			primary.text="TAKE JOB / $%d" % job.pay
 
 func update_civilian_job() -> void:
@@ -320,8 +305,8 @@ func guidance_label() -> String:
 	if run_active():return "MARKET BOX" if ledger.run_state()=="pickup" else "CORNER MARKET"
 	if finished():return "MARKET / PAID WORK"
 	if wait_for_dark() or final_lead() or beacon_pending() or decode_pending():return "TRANSMITTER / INSPECT"
-	if night_lead():return "STAY CLOSE" if scan_count()==4 else "BREAK PURSUIT / STOP"
-	if survey():return "STOP 0.5 SEC" if ledger.has_scanner() else "STOP 1 SEC"
+	if night_lead():return "STAY CLOSE" if scan_count()==4 else "LOSE THEM / ENTER LIGHT"
+	if survey():return "WALK INTO THE LIGHT"
 	if game.seasonal and ledger.egg=="source":return "TURKEY TRAIL FARM / HARVEST WORK"
 	if ledger.uniform=="worn":return "DUMPSTER / RETURN UNIFORM"
 	if ledger.egg=="source":return "POWER RETURNED / DEMO COMPLETE"
@@ -387,15 +372,15 @@ func refresh_panel() -> void:
 		primary.disabled=false;primary.text="FILE MANIFEST / FINISH DEMO";secondary.text="NOT YET";secondary.visible=true;return
 	if prompt=="source" and wait_for_dark():
 		heading.text="H-17 / NIGHT SHIFT"
-		message.text="The carrier moves after dark. Follow its cyan signal. Shadows call each other. Run or change direction four times quickly to shake them. Record the last signal in silence."
+		message.text="See that light moving down the sidewalk? Stay inside it after dark. If a shadow spots you, it calls the others. Run or turn four times fast. Lose them before stepping into the last beam."
 		primary.disabled=false;primary.text="WAIT UNTIL 20:00";secondary.text="STAY IN TOWN";secondary.visible=true;return
 	if prompt=="ending":
 		heading.text="MISPLACED MANIFEST / DEMO COMPLETE"
-		message.text="Your evidence is safe. Dispatch just sent a tracking number for the moon. Thanks for playing! Keep exploring or take more Corner Market jobs while we prepare the next world."
+		message.text="I saved your evidence. One more thing. That tracking number goes to the moon. Take a break, check the new gate at Turkey Trail, or pick up more work at Corner Market."
 		primary.disabled=false;primary.text="CONTINUE EXPLORING";secondary.visible=false;return
 	if prompt=="source" and decode_pending():
 		heading.text="THE THIRD NOTE"
-		message.text="The three recordings overlap. The voice is yours. 'Do not sign for crate H-17.' The timestamp is tomorrow. Behind you, a turkey gobbles. Dispatch has marked the recording as hold music."
+		message.text="That's my voice on all three recordings. I'm telling myself not to sign for crate H-17. But the date says tomorrow. And why can I hear Gobble Express in the background?"
 		primary.disabled=false;primary.text="SAVE RECORDING";secondary.visible=false;return
 	if prompt=="source":
 		heading.text="A SIGNAL ANSWERS"
@@ -403,11 +388,11 @@ func refresh_panel() -> void:
 		if after_farm():
 			if ledger.egg=="source":
 				heading.text="BEACON ONLINE"
-				message.text="The voice returns. 'We have power. Your farm shipment carried a copy of our call.' Record three cyan signals, then decode them here. Follow the carrier at night and shake the shadows before your last reading."
+				message.text="The voice returns. 'We have power. Your farm shipment carried a copy of our call.' Step inside the cyan beams. Bring the first three recordings here. After dark, follow the moving light and lose the shadows before the last reading."
 				primary.disabled=false;primary.text="TRACE SIGNALS";secondary.visible=false;return
 			if finished():
 				message.text="The manifest is safe. You can still return the original orb or keep it. Your farm bonus stays with you."
-			else:message.text="The voice crackles. 'Two shipments. One call for help. Please send the original orb home.' The transmitter only accepts the original. Your farm bonus stays yours. Either choice lets you trace H-17 signals."
+			else:message.text="We sent the same distress call twice. The first orb can power our beacon. Can you send it back? Keep the one you earned at the farm. You can follow the cyan lights either way."
 		primary.disabled=false;primary.text="RETURN ORIGINAL ORB";secondary.text="KEEP IT FOR NOW";secondary.visible=true;return
 	if prompt=="orb_inventory":
 		inventory_ui.refresh();return
@@ -422,9 +407,9 @@ func refresh_panel() -> void:
 		primary.text="ACCEPT JOB / $25" if state.is_empty() else ("HAND OVER PARCEL / COLLECT $25" if state=="carrying" else "CONTINUE EXPLORING")
 		secondary.text="NOT NOW";secondary.visible=state.is_empty();return
 	heading.text="OUT OF UNIFORM / ANOTHER BEGINNING"
-	message.text=("Return your uniform here. Your orb is humming in time with the scanner under the cardboard." if ledger.egg=="inventory" else "Leave your uniform here. Under the cardboard, something stamped H-17 is glowing through two layers of company policy.") if prompt=="uniform" else ("A black orb floats out of an H-17 carton. Violet hexagons pulse across it. The label says POWER SOURCE. The disposal slip says PAPER ONLY." if prompt=="egg" else "Your uniform is here. The H-17 paperwork gives a weight, a tracking number and absolutely no supplier.")
+	message.text=("They really want my uniform in the dumpster? Hang on. Something under that cardboard is humming along with my orb." if ledger.egg=="inventory" else "I'll leave the uniform here. Wait. There's a box under the cardboard. It says H-17, and it's glowing.") if prompt=="uniform" else ("That black orb just floated out of the H-17 box. The label says it's a power source. So why was it in the paper bin?" if prompt=="egg" else "Your uniform is here. The H-17 paperwork gives a weight, a tracking number and absolutely no supplier.")
 	if prompt=="uniform" and ledger.dismissal=="h17_audit":
-		message.text="Your employee number is still on the H-17 carbon copy. Pocket the slip and leave the uniform. The Corner Market needs a finder."
+		message.text="My employee number is right there on the carbon copy. I'll keep it, drop off this uniform and see if Corner Market is hiring."
 	primary.text="RETURN UNIFORM" if prompt=="uniform" else ("TAKE THE ORB" if prompt=="egg" else ("OPEN ORB INVENTORY" if ledger.egg=="inventory" else "CONTINUE ON FOOT"))
 	secondary.text="NOT YET" if prompt=="uniform" else "LEAVE ORB / KEEP EXPLORING";secondary.visible=prompt!="stored"
 

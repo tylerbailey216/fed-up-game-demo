@@ -24,7 +24,9 @@ func spawn_reference_car(kind:String,route:Array[Vector3],edge:int,fraction:floa
 	if game.get("zen")==true:car.cruise_speed=minf(pace*.85,5.5)
 	car.position=route[edge].lerp(route[car.waypoint],fraction)+Vector3.UP*.06
 	var direction:Vector3=route[car.waypoint]-car.position;car.rotation.y=atan2(-direction.x,-direction.z)
-	add_child(car);city_art.build(car,highway,kind);cars.append(car);return car
+	add_child(car);city_art.build(car,highway,kind);cars.append(car)
+	if kind=="police" and game.get("town_clock"):game.town_clock.mark_patrol(car)
+	return car
 
 func mesh_box(parent: Node3D, pos: Vector3, size: Vector3, color: Color) -> MeshInstance3D:
 	var node := MeshInstance3D.new()
@@ -156,6 +158,7 @@ func make_signal(at: Vector3, axis: String, heading: float) -> void:
 	add_child(pole)
 	pole.position = at
 	pole.rotation.y = heading
+	if game.get("recovery_mode"):preload("res://scripts/street_moves.gd").register(pole,Vector3.UP*5.4,"signal")
 	var solid:=StaticBody3D.new();var shape:=CollisionShape3D.new();var cylinder:=CylinderShape3D.new()
 	cylinder.radius=.13;cylinder.height=5.2;shape.shape=cylinder;shape.position.y=2.6;solid.add_child(shape);pole.add_child(solid)
 	mesh_box(pole,Vector3(0,2.6,0),Vector3(0.18,5.2,0.18),Color("303846"))

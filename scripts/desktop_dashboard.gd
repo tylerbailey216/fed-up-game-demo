@@ -69,7 +69,7 @@ static func worker(c:Control) -> void:
 		Ink.plate(c,Rect2(850,634,390,35),true,true)
 		c.caption(Vector2(865,659),"X  ENTER TURKEY" if c.cargo.game.seasonal and c.cargo.game.seasonal.borrowed() else "X  ENTER TRUCK",19,GOLD,true)
 	else:
-		c.caption(Vector2(854,648),"STOP AT CYAN SIGNALS" if exploring else "FOLLOW THE MARKER" if career else (("RETURN BESIDE VEHICLE / REPAIR" if c.cargo.load_restored else "WALK OVER LOOSE BOXES") if c.vehicle.wrecked else "RETURN TO YOUR VEHICLE"),16,CYAN,true)
+		c.caption(Vector2(854,648),"STEP INTO THE LIGHT" if exploring else "FOLLOW THE MARKER" if career else (("RETURN BESIDE VEHICLE / REPAIR" if c.cargo.load_restored else "WALK OVER LOOSE BOXES") if c.vehicle.wrecked else "RETURN TO YOUR VEHICLE"),16,CYAN,true)
 
 static func controls(c:Control) -> void:
 	var pad:bool=not Input.get_connected_joypads().is_empty()

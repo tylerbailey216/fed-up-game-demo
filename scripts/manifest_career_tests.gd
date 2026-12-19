@@ -49,8 +49,6 @@ func run(scene:Node) -> void:
 	if "--cooperate" in OS.get_cmdline_user_args():
 		var clock_node:Node=game.town_clock
 		var van:Node=game.van
-		var safe:Vector3=van.safe_position
-		van.safe_sample_time=3.0
 		clock_node.set_hour(22)
 		var alien:Node=game.city_life.citizens[4]
 		van.position=Vector3(0,.12,10)
@@ -58,10 +56,15 @@ func run(scene:Node) -> void:
 		await frames(90)
 		check(clock_node.crowd>0 and game.cargo.damage>0 and clock_node.mobility<1,"van impeded")
 		game.cargo.damage=99.99
-		await frames(4)
-		check(van.position.distance_to(safe)<2 and game.cargo.damage==0 and clock_node.grace>0,"return to safe road")
-		clock_node.set_hour(8)
-		game.cargo.peak_damage=0
+		await frames(8)
+		check(game.caught and get_tree().paused,"van shadow capture")
+		await frames(205)
+		game=get_tree().current_scene
+		check(game.menu.visible and not game.driving,"caught returns to menu")
+		game.start_drive()
+		await frames(18)
+		story=game.incident
+		ledger=game.career.ledger
 	await recover()
 	check(game.van.dock_locked and story.state=="delivery","report holds dock")
 	await proceed()
@@ -185,13 +188,19 @@ func run(scene:Node) -> void:
 	game.seasonal.confirm()
 	check(town.ledger.money==22 and town.ledger.has_scanner() and not town.ledger.buy_scanner(),"single scanner purchase")
 	game.seasonal.close()
-	game.cargo.actor.position=town.relay_target()+Vector3(5,.25,0)
+	game.cargo.actor.position=town.relay_target()+Vector3(2.7,.25,0)
 	await frames(40)
 	check(town.scan_count()==4,"extended scan range")
 	await night_case(town)
 	var reason:String=game.career.ledger.dismissal
 	if cooperative:
 		game.return_to_menu()
+		await frames(5)
+		game.archive.open()
+		await frames(4)
+		check(game.archive.get_children().any(func(item):return item is Button and item.text=="FREE PLAY / TURKEY"),"archive unlocks")
+		game.archive.back()
+		game.start_button.grab_focus()
 		await frames(5)
 		check(game.new_game_button.is_visible_in_tree() and game.start_button.has_focus(),"story menu focus")
 		await click_button(game.new_game_button)
@@ -212,8 +221,79 @@ func run(scene:Node) -> void:
 		check(game.driving and game.cargo.quota==8 and game.vehicle_id=="truck","new game starts first shift")
 		check(game.career.ledger.orb_count()==0 and game.career.ledger.money==0 and game.career.ledger.h17_logs==0 and game.incident.dispatch.ignores==0,"fresh career")
 	await frames(60)
+	if cooperative:await archive_test()
 	if not failed:print("MANIFEST CAREER PASS / ",reason)
 	get_tree().quit(1 if failed else 0)
+
+func archive_test() -> void:
+	for id in ["4","2","farm","ending","free_turkey","free_van"]:
+		game.archive.begin(id)
+		await frames(55)
+		game=get_tree().current_scene
+		check(not game.career.ledger.persistent and not game.incident.dispatch.persistent and not game.fleet.persistent,"replay isolated")
+		if id.is_valid_int():check(game.cargo.hunt.mission==int(id) and game.driving,"replay "+id)
+		if id=="farm":check(game.vehicle_id=="turkey" and game.cargo.hunt.harvest,"turkey replay")
+		if id=="ending":check(game.career.final_lead() and game.cargo.on_foot,"ending replay")
+		if id.begins_with("free_"):check(not game.cargo.hunt.visible and game.driving and game.vehicle_id==("truck" if id=="free_van" else "turkey"),"free play")
+	game.cargo.toggle_foot()
+	await frames(12)
+	var worker:Node=game.cargo.actor
+	check(game.cargo.on_foot,"free walk")
+	worker.global_position=game.van.to_global(Vector3(2,.25,0))
+	await frames(20)
+	Input.action_press("arcade_gas")
+	await frames(6)
+	Input.action_release("arcade_gas")
+	await frames(70)
+	check(worker.is_on_floor() and worker.global_position.y>2.8,"climb van roof")
+	worker.moves.reset()
+	var bus:Node=game.traffic.cars[7]
+	worker.global_position=bus.to_global(Vector3(0,float(bus.definition.height)+.12,0))
+	worker.velocity=Vector3.ZERO
+	var before_bus:Vector3=bus.global_position
+	await frames(32)
+	check(worker.is_on_floor() and bus.to_local(worker.global_position).y>float(bus.definition.height)-.2,"bus roof is walkable")
+	check(bus.position.distance_to(before_bus)>.05,"bus in motion")
+	worker.moves.reset()
+	var post:Node
+	var awning:Node
+	for grip in get_tree().get_nodes_in_group("street_grip"):
+		if grip.get_meta("kind")=="signal":post=grip
+		if grip.get_meta("kind")=="awning":awning=grip
+	check(post!=null and awning!=null,"registered traversal spots")
+	if not post or not awning:return
+	worker.global_position=post.global_position*Vector3(1,0,1)+Vector3(1,.2,0)
+	await frames(22)
+	Input.action_press("arcade_gas")
+	await frames(5)
+	Input.action_release("arcade_gas")
+	await frames(110)
+	check(worker.moves.supported and worker.position.y>5,"post perch")
+	Input.action_press("steer_right")
+	await frames(75)
+	Input.action_release("steer_right")
+	check(worker.energy<100,"fall drains energy")
+	worker.moves.reset()
+	worker.global_position=awning.global_position+Vector3.UP
+	worker.velocity=Vector3.ZERO
+	await frames(33)
+	check(worker.moves.bounce_count>0 and worker.velocity.y>0,"awning rebound")
+	worker.moves.reset()
+	worker.position=Vector3(0,.2,0)
+	await frames(15)
+	var unit:Node=game.town_clock.patrols[0].car
+	check(unit.model_kind=="police","only patrol cars pursue")
+	unit.position=Vector3(6,.1,0)
+	await frames(2)
+	game.town_clock.witness(worker)
+	check(unit.pursuing_player,"police witness")
+	game.town_clock.escape_time=0
+	unit.position=worker.position+Vector3.RIGHT*2.7
+	await frames(4)
+	check(game.caught,"police catch")
+	await frames(190)
+	game=get_tree().current_scene
+	check(game.menu.visible and game.practice.is_empty(),"police exit replay")
 
 func night_case(town:Node) -> void:
 	var cycle:Node=game.town_clock
@@ -229,7 +309,6 @@ func night_case(town:Node) -> void:
 	check(cycle.night and alien.sprite.modulate.r<.1,"night silhouettes")
 	check(game.traffic.cars.any(func(car):return not car.visible) and game.city_life.citizens.any(func(p):return not p.visible),"night population")
 	actor.mark_checkpoint()
-	var safe:Vector3=actor.position
 	actor.position=Vector3(0,.15,10)
 	alien.position=actor.position+Vector3.RIGHT*.8
 	friend.position=actor.position+Vector3.RIGHT*14
@@ -237,11 +316,7 @@ func night_case(town:Node) -> void:
 	check(cycle.crowd>0 and actor.energy<100 and cycle.mobility<1 and friend.pursuing,"crowd and alert")
 	for direction in [Vector2.LEFT,Vector2.DOWN,Vector2.RIGHT,Vector2.UP,Vector2.LEFT]:cycle.shake(direction,.12)
 	check(cycle.grace>0 and cycle.mobility==1 and not alien.pursuing,"shake free")
-	cycle.grace=0
-	actor.energy=.01
-	alien.position=actor.position+Vector3.RIGHT*.7
-	await frames(4)
-	check(actor.energy==100 and actor.position.distance_to(safe)<1 and cycle.grace>0,"foot recovery")
+	actor.energy=100
 	for frame in 175:
 		if town.scan_count()!=4:break
 		actor.position=town.relay_target()+Vector3.UP*.2

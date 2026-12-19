@@ -55,6 +55,9 @@ func _ready() -> void:
 	ledger=game.career.ledger
 	build_world();build_panel()
 	if borrowed() and not game.recovery_mode:consignment.begin(1,JOB);consignment.assign_destination(0,ADDRESS)
+	if borrowed() and get_tree().get_meta("caught_return",false):
+		get_tree().remove_meta("caught_return")
+		while not game.driving:await get_tree().process_frame
 	call_deferred("resume_contract")
 
 func resume_contract() -> void:
@@ -111,20 +114,20 @@ func interact() -> void:
 	prompt="info" if not eligible() else ("return" if borrowed() and completed() else ("delivery" if borrowed() else ("done" if completed() else "offer")))
 	heading.text="TURKEY TRAIL FARM / HARVEST COURIER"
 	match prompt:
-		"info":copy.text="Turkey Trail hires independent couriers. Complete the Market Shop's on-foot parcel assignment first, then return here for harvest work. The farm supplies the delivery turkey.";primary.text="BACK TO CURRENT ASSIGNMENT"
+		"info":copy.text="Looking for work? Help Corner Market find their missing box first. Then come back here. We'll lend you a turkey. Yes, you ride it.";primary.text="BACK TO CURRENT ASSIGNMENT"
 		"offer":copy.text="Part-time harvest work! Borrow our Gobble Express turkey and take one produce parcel to the Market Harvest Desk. Park, dismount and hand it over. Your bonus: one collectible power orb from our promotional shipment. Paperwork stamp: H-17. DEMO CONTRACT: open year-round.";primary.text="ACCEPT JOB / BORROW TURKEY"
 		"delivery":copy.text="Market Harvest Desk / correct produce parcel. Hand it over to complete this unique assignment and receive one promotional orb. Bring the borrowed turkey within 10 m.";primary.text="HAND OVER HARVEST PARCEL"
 		"return":copy.text="Gobble Express is home! Keep the orb. When the H-17 crate arrived, the barn radio played three notes. Visit the violet transmitter. Corner Market has paid work. Come back here for a $40 signal scanner.";primary.text="RETURN BORROWED TURKEY"
 		"done":copy.text="The turkey is off duty. The H-17 stamp on the bonus crate matches the one on that FedUp paperwork. Whoever packed it left the supplier line blank.";primary.text="CONTINUE EXPLORING"
 	if game.recovery_mode and prompt=="done":
 		heading.text="FARM SUPPLY / BALANCE $%d" % ledger.money
-		copy.text="Corner Market has paid work. Our signal scanner cuts scan time in half and reaches seven metres. Even picks up the barn radio."
+		copy.text="Corner Market has paid work. Our scanner widens the beam and reads it faster. Even picks up the barn radio."
 		primary.text="BUY SCANNER / $40" if ledger.money>=ledger.SCANNER_PRICE else "NEED $40 / CLOSE"
 		if ledger.has_scanner():
-			copy.text="Your scanner is tuned. Stop within seven metres for half a second. Looking for more work? Try Corner Market."
+			copy.text="Your scanner is tuned. Step into a cyan beam for half a second. Looking for more work? Try Corner Market."
 			primary.text="BACK TO TOWN"
 	if game.recovery_mode and prompt=="offer":
-		copy.text="Find the harvest box and dock at FedUp for one H-17 orb. Hold GAS (Space) to hop and float. Release to land faster, then hold again for another jump. Please return the bird."
+		copy.text="Our harvest box fell off a truck. Ride Gobble Express to the gold area and bring the box to the FedUp bay. Hold GAS or Space to hop. Bring the bird back and keep the orb."
 	cancel.text="NOT NOW";panel.show()
 
 func confirm() -> void:
@@ -133,7 +136,7 @@ func confirm() -> void:
 			copy.text="Could not save purchase. You still have your money."
 			return
 		heading.text="SCANNER FITTED / $%d LEFT" % ledger.money
-		copy.text="Stop within seven metres of a cyan signal for half a second. The scanner works on foot, too."
+		copy.text="Walk into the wider cyan beam. A normal reading now takes half a second."
 		primary.text="BACK TO TOWN"
 		cancel.text="CLOSE"
 		return
@@ -173,6 +176,42 @@ func build_panel() -> void:
 
 func label(at:Vector3,text:String,root:Node3D) -> Label3D:
 	var sign:=Label3D.new();sign.font=preload("res://assets/fonts/Bangers-Regular.ttf");sign.text=text;sign.font_size=40;sign.pixel_size=.014;sign.modulate=Color("ffd044");sign.outline_size=8;sign.billboard=BaseMaterial3D.BILLBOARD_ENABLED;root.add_child(sign);sign.position=at;return sign
+
+func build_winter_gate(m:RefCounted) -> void:
+	# The fenced paddock is a preview. Never advertise an open transfer.
+	var base:=Vector3(-113,0,96.45)
+	var ink:=Color("221b39")
+	var ice:=Color("bbf5fc")
+	for side in [-1,1]:
+		var foot:Vector3=base+Vector3.RIGHT*side*4.35
+		m.box(foot+Vector3.UP*2.3,Vector3(.58,4.6,.58),ink)
+		for j in 9:
+			m.box(foot+Vector3.UP*(.25+j*.48),Vector3(.46,.46,.63),Color("db3753") if j%2==0 else ice)
+		m.ball(foot+Vector3.UP*4.75,Vector3.ONE*.89,m.GOLD)
+		for k in 3:
+			var pine:=CylinderMesh.new()
+			pine.top_radius=0;pine.bottom_radius=1.45-k*.23;pine.height=2.1;pine.radial_segments=8
+			var at:Vector3=foot+Vector3(side*1.95,1.35+k*.94,1.1)
+			m.shape(pine,at,Color("20615c"))
+			m.shape(pine,at+Vector3.UP*.37,ice,Vector3(.7,.72,.7))
+	m.box(base+Vector3.UP*3.7,Vector3(9,1.5,.45),ink)
+	m.box(base+Vector3.UP*4.49,Vector3(9.3,.18,.6),ice)
+	for k in 15:m.ball(base+Vector3(-3.92+k*.56,2.88,-.27),Vector3.ONE*.23,[ice,m.GOLD,Color("ff5577")][k%3])
+	m.batch()
+	var banner:=label(base+Vector3(0,5.75,0),"WINTER WONDERLAND",self)
+	banner.modulate=ice;banner.pixel_size=.017;banner.no_depth_test=true
+	var soon:=label(base+Vector3(0,4.88,0),"COMING SOON",self)
+	soon.pixel_size=.013;soon.no_depth_test=true
+	var snow:=CPUParticles3D.new()
+	snow.position=base+Vector3.UP*6
+	snow.amount=96;snow.lifetime=4.0;snow.preprocess=3.0
+	snow.emission_shape=CPUParticles3D.EMISSION_SHAPE_BOX
+	snow.emission_box_extents=Vector3(6,.3,2)
+	snow.gravity=Vector3(.16,-.75,0)
+	snow.initial_velocity_min=.12;snow.initial_velocity_max=.52
+	var flake:=BoxMesh.new();flake.size=Vector3.ONE*.085
+	var white:=StandardMaterial3D.new();white.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
+	flake.material=white;snow.mesh=flake;add_child(snow)
 
 func build_world() -> void:
 	var world:Node=game.highway
@@ -218,6 +257,7 @@ func build_world() -> void:
 	m.box(Vector3(-99,.81,94),Vector3(.22,.03,1.02),Color("ffe0a2"))
 	m.box(Vector3(-99,.42,93.49),Vector3(.68,.38,.03),Color("fff1d0"))
 	m.batch()
+	if game.recovery_mode:build_winter_gate(m)
 	label(Vector3(-110,9.5,74),"TURKEY TRAIL FARM",self)
 	market_sign=label(STALL+Vector3(0,3.8,2),"MARKET HARVEST DESK",self)
 	label(Vector3(-99,1.3,94),"BONUS STOCK / H-17",self)

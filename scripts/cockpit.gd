@@ -358,7 +358,14 @@ func objective_presentation() -> Dictionary:
 	if cargo and cargo.game.get("town_clock"):
 		var cycle:Node=cargo.game.town_clock
 		var time:String=cycle.stamp()
-		if cycle.alert>0:
+		if str(cargo.game.practice.get("id","")).begins_with("free_"):
+			result={"title":"FREE PLAY","text":"EXPLORE THE TOWN","detail":"JUMP OR CLIMB ON FOOT" if cargo.on_foot else "STOP AND EXIT TO EXPLORE","urgent":false}
+		if cycle.police_time>0:
+			result.title="POLICE / "+time
+			result.urgent=true
+			result.text="GET AWAY FROM THE PATROL"
+			result.detail="Turn a corner or outrun the car."
+		elif cycle.alert>0:
 			var energy:float=cargo.actor.energy if cargo.on_foot else 100-cargo.damage
 			result.title="SHADOWS / %s" % time
 			result.urgent=true

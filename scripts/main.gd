@@ -54,7 +54,10 @@ var cargo: Node3D
 var touch_controls: Node
 var legacy_test := false
 var city_life:Node3D
+var archive:Node
+var practice:Dictionary={}
 var town_clock:Node
+var caught:=false
 var camera_drag_button:=0
 var fleet:=preload("res://scripts/fleet_progress.gd").new()
 var vehicle_id:="truck"
@@ -113,6 +116,7 @@ func _ready() -> void:
 	# Approved dispatch flow is ordinary Mayhem; historical QA fixtures retain
 	# their original story expectations unless explicitly testing dispatch.
 	if not automated_run and not qa_run and not progression_prototype and not package_prototype:dispatch_prototype=true;career_prototype=true
+	practice=get_tree().get_meta("practice",{})
 	fleet.persistent=not automated_run and not "--fleet-qa" in args and not package_prototype
 	if dispatch_review:fleet.path="user://fedup_dispatch_fleet_preview.cfg";fleet.legacy_import_path="user://fedup_fleet.cfg"
 	if career_prototype and dispatch_review:fleet.path="user://fedup_career_fleet_preview.cfg"
@@ -124,6 +128,7 @@ func _ready() -> void:
 		fleet.deliveries=fixture.deliveries;fleet.selected=fixture.selected
 	else:fleet.load_progress()
 	if progression_prototype and get_tree().has_meta("progression_snapshot"):fleet.restore_snapshot(get_tree().get_meta("progression_snapshot"));get_tree().remove_meta("progression_snapshot")
+	if not practice.is_empty():fleet.persistent=false
 	if package_prototype:fleet.selected="truck"
 	vehicle_id=fleet.selected;flight.game=self
 	if progression_prototype and get_tree().get_meta("freight_trial",false) and fleet.start_trial("semi","freight_orientation"):vehicle_id="semi"
@@ -158,7 +163,7 @@ func _ready() -> void:
 		else:assignment.load_progress()
 		assignment_active=assignment.employment=="terminated"
 		if not assignment_active:case_progress=assignment.h17_logs
-		vehicle_id="turkey" if assignment.vehicle_loans.has("turkey") else "truck"
+		vehicle_id="turkey" if assignment.vehicle_loans.has("turkey") or practice.get("id")=="free_turkey" else "truck"
 	if progression_prototype and arcade and not fleet.active_contract.is_empty():package_prototype=true;fleet.selected="truck";vehicle_id="truck"
 	zen=not arcade and not legacy_test and (str(get_tree().get_meta("game_mode",""))=="zen" or not validation_run or "--zen" in args or "--zen-test" in args or "--zen-switch-test" in args or "--location-switch-test" in args)
 	if "--city-curb-return-test" in args or "--city-curb-return-capture" in args:zen=true
@@ -367,6 +372,12 @@ func _ready() -> void:
 		get_tree().remove_meta("start_selected_location")
 		start_drive()
 		if zen:restore_zen_transfer()
+		if str(practice.get("id","")).begins_with("free_"):
+			cargo.hunt.suspend()
+			cargo.checkpoint.hide()
+			cargo.arcade_run.marker.hide()
+			incident.state="free_play"
+			cargo.complete=false
 	if "--fleet-test" in args:
 		var tests:=preload("res://scripts/fleet_tests.gd").new();add_child(tests)
 		await tests.run(self);return
@@ -746,6 +757,10 @@ func build_ui() -> void:
 	if recovery_mode:
 		new_game_button=button("NEW GAME",show_restart,choices)
 		build_restart(margin)
+		archive=preload("res://scripts/mission_archive.gd").new()
+		archive.game=self;archive.hide();margin.add_child(archive)
+		if practice.is_empty():archive.opener=button("MISSION ARCHIVE",archive.open,choices)
+		else:archive.opener=button("EXIT REPLAY",archive.leave,choices)
 		case_briefing=text_label("",24)
 		choices.add_child(case_briefing)
 		update_case_briefing()
@@ -763,6 +778,7 @@ func build_ui() -> void:
 	start_button.add_theme_color_override("font_pressed_color",Color("23152f"))
 	start_button.add_theme_color_override("font_color",Color("23152f"));start_button.add_theme_color_override("font_hover_color",Color("23152f"));start_button.add_theme_color_override("font_focus_color",Color("23152f"))
 	map_button = button("Delivery Mayhem / Arcade" if zen else "Zen Drive / Explore at your pace",func(): switch_location(true),choices)
+	if not practice.is_empty():map_button.hide()
 	if zen:arcade_button=map_button
 	button("Dashboard / Audio [Tab]",toggle_options,choices)
 	button("Fullscreen / windowed",toggle_fullscreen,choices)
@@ -779,7 +795,7 @@ func build_ui() -> void:
 		credit.uri = "https://www.openstreetmap.org/copyright"
 		choices.add_child(credit)
 	if not arcade:choices.add_child(text_label("No timer. No delivery quota. Just drive.\nFollow signed connections between city and open road.",20))
-	choices.add_child(text_label(("WASD / arrows: direction / SPACE: accelerator / SHIFT: brake\nTouch: direction stick + GAS / BRAKE / X enter or exit" if highway.get("manual_arcade")==true else "WASD / arrows or thumbstick: point to drive\nRelease to stop / X enter or exit / C or VIEW distance") if arcade else "WASD drive / X exit or re-enter truck / C camera\nTouch: landscape recommended / portrait supported",18))
+	choices.add_child(text_label(("WASD / arrows: direction / SPACE: accelerator / SHIFT: brake\nOn foot: Space to jump or climb. Avoid police.\nTouch: use the stick and JUMP / CLIMB." if highway.get("manual_arcade")==true else "WASD / arrows or thumbstick: point to drive\nRelease to stop / X enter or exit / C or VIEW distance") if arcade else "WASD drive / X exit or re-enter truck / C camera\nTouch: landscape recommended / portrait supported",18))
 	if FileAccess.file_exists("res://data/build_version.json"):
 		var version:Dictionary=JSON.parse_string(FileAccess.get_file_as_string("res://data/build_version.json"))
 		choices.add_child(text_label("BUILD "+str(version.state_id),14))
@@ -1244,7 +1260,7 @@ func update_case_briefing() -> void:
 		assignment_active=career.active()
 		case_progress=career.ledger.h17_logs
 	var continuing:bool=assignment_active or case_progress>0 or has_started or (incident and incident.dispatch and (incident.dispatch.ignores>0 or incident.dispatch.review_pending))
-	new_game_button.visible=continuing
+	new_game_button.visible=continuing and practice.is_empty()
 	start_button.text="CONTINUE STORY" if continuing else "NEW GAME"
 	var briefings:=[
 		"Dispatch lost eight boxes across town.\nSearch gold areas, then dock at the gold bay.\nDrive close to collect. Drag to rotate.",
@@ -1252,15 +1268,17 @@ func update_case_briefing() -> void:
 		"H-17 / 2 of 3 signals logged.\nRecover eight boxes carrying your ID.\nAnswer Dispatch to trace the signature.",
 		"H-17 / Evidence filed.\nYour employment review is waiting."]
 	var briefing:String=briefings[case_progress]
-	if assignment_active:briefing="Follow your current story objective.\nMarket Shop and Turkey Trail share this career.\nOpen Inventory to manage power orbs."
+	if assignment_active:briefing="Look for the gold marker on your map.\nAsk at Corner Market for work.\nOpen Inventory to equip a power orb."
 	if incident and incident.dispatch and incident.dispatch.active:
 		briefing=cargo.hunt.title()+" / Dispatch assignment.\nFind eight boxes and dock.\nYour saved investigation will wait."
 	if continuing and not assignment_active:
-		briefing=briefing.get_slice("\n",0)+"\n"+briefing.get_slice("\n",1)+"\nOptional: stop at cyan H-17 signals for cash."
+		briefing=briefing.get_slice("\n",0)+"\n"+briefing.get_slice("\n",1)+"\nWalk into cyan beams to earn extra cash."
 	if career and career.after_farm():briefing=career.journal()
+	if not practice.is_empty():briefing="Replay progress stays separate.\nChoose Exit Replay to return to your story."
 	case_briefing.text=briefing
 
 func return_to_menu() -> void:
+	if not practice.is_empty():archive.leave();return
 	update_case_briefing()
 	if progression_prototype:
 		fleet.end_trial()
@@ -1327,7 +1345,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		menu_title.text = "TAKE A BREATHER" if paused else "FedUp / DRIVER"
 		start_button.text = "Resume drive"
 		if paused:
-			if new_game_button:new_game_button.show()
+			if new_game_button and practice.is_empty():new_game_button.show()
 			start_button.grab_focus()
 	if not driving or paused:
 		return
@@ -1352,6 +1370,9 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		van.recover_upright()
 
 func _input(event: InputEvent) -> void:
+	if caught:get_viewport().set_input_as_handled();return
+	if archive and archive.visible and event.is_action_pressed("ui_cancel"):
+		archive.back();get_viewport().set_input_as_handled();return
 	if restart_choices and restart_choices.is_visible_in_tree():
 		if event.is_action_pressed("ui_cancel") or (event is InputEventKey and event.pressed and event.keycode==KEY_ESCAPE):
 			cancel_restart()

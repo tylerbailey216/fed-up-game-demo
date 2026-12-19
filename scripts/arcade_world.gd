@@ -78,6 +78,7 @@ func _ready() -> void:
 	for p in [Vector3(20,0,19),Vector3(20,0,29),Vector3(-87,0,-35),Vector3(60,0,30),Vector3(-26,0,65),Vector3(-57,0,-66),Vector3(87,0,-30)]:tree(p)
 	for p in [Vector3(-65.8,0,35),Vector3(48.2,0,-35),Vector3(2.2,0,-42),Vector3(2.2,0,42)]:
 		var lamp:=Node3D.new();lamp.position=p;add_child(lamp);build_lamp(lamp)
+		preload("res://scripts/street_moves.gd").register(lamp,Vector3(8.8,9.5,0),"lamp")
 	for z in [-12,12]:
 		for i in 7:block(self,Vector3(-5+i*1.6,.035,z),Vector3(.8,.025,3),Color("f3ebd8"))
 	sign_at(Vector3(7,5,63),"FedUp / COLLECTION BAY",0)
@@ -176,6 +177,7 @@ func storefront(root:Node3D,dimensions:Vector3,identity:Dictionary={}) -> void:
 		block(root,Vector3(0,.29,face+s*.15),Vector3(1.65,.12,.3),ink)
 		# Individually drawn awning stripes use the same batched material.
 		var awning_width:float=dimensions.x-1
+		preload("res://scripts/street_moves.gd").register(root,Vector3(0,3.25,face+s*.78),"awning",awning_width)
 		var count:=maxi(4,int(awning_width/.8))
 		for stripe in count:
 			var x:float=-awning_width*.5+(stripe+.5)*awning_width/count
@@ -194,6 +196,7 @@ func storefront(root:Node3D,dimensions:Vector3,identity:Dictionary={}) -> void:
 		label.no_depth_test=false;root.add_child(label)
 
 func tree(at:Vector3) -> void:
+	preload("res://scripts/street_moves.gd").register(self,at+Vector3.UP*6.15,"tree")
 	tree_collision(at,.28,3.2);block(self,at+Vector3.UP*1.6,Vector3(.45,3.2,.45),Color("65503a"))
 	var leaf:=preload("res://scripts/foliage_mesh.gd").crown(.5,1.0,7,3)
 	var poses:Array[Transform3D]=[]

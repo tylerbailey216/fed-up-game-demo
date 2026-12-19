@@ -57,7 +57,7 @@ func draw(c:Control) -> void:
 	if not wide:
 		var hint:="POINT TO WALK / WALK OVER BOXES" if walking else "POINT TO DRIVE / RELEASE TO STOP"
 		if mayhem:hint="DRAG SCENE: ROTATE / HOLD VIEW: RESET"
-		if exploring:hint="CYAN SIGNAL / STOP TO SCAN"
+		if exploring:hint="WALK INTO THE CYAN LIGHT"
 		elif career:hint="FOLLOW GOLD MARKER / INSPECT NEARBY"
 		if mayhem and c.cargo.game.incident and c.cargo.game.incident.state=="assignment":
 			var dispatch:RefCounted=c.cargo.game.incident.dispatch
@@ -97,7 +97,7 @@ func draw(c:Control) -> void:
 		if not zen and c.pickup_pulse>0:
 			c.draw_line(housing.position+Vector2(65,68 if wide else 82),housing.position+Vector2(housing.size.x-15,68 if wide else 82),Color(GOLD,c.pickup_pulse/.55),2,true)
 		var action:Dictionary=preload("res://scripts/context_action.gd").current(c.cargo.game)
-		var hint:="STOP AT CYAN SIGNALS" if exploring else "FOLLOW THE MARKER" if career else ("RETURN BESIDE VEHICLE / REPAIR" if c.cargo.load_restored else "WALK OVER LOOSE BOXES") if c.vehicle.wrecked else "RETURN TO YOUR VEHICLE"
+		var hint:="STEP INTO THE LIGHT" if exploring else "FOLLOW THE MARKER" if career else ("RETURN BESIDE VEHICLE / REPAIR" if c.cargo.load_restored else "WALK OVER LOOSE BOXES") if c.vehicle.wrecked else "RETURN TO YOUR VEHICLE"
 		if not action.is_empty():hint=preload("res://scripts/guidance_copy.gd").action(str(action.text),str(action.key),c.touch_input())
 		text(c,housing.position+Vector2(15,housing.size.y-14),hint,12,CYAN)
 	elif not c.action_prompt_visible:

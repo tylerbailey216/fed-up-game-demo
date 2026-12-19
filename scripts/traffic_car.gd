@@ -1,5 +1,6 @@
 extends RigidBody3D
 ## Force-driven traffic: sensing/braking never locks a car against player pushes.
+var pursuing_player:=false
 var district: Node3D
 var route: Array[Vector3] = []
 var waypoint := 0
@@ -75,13 +76,16 @@ func _physics_process(delta: float) -> void:
 		waypoint = (waypoint+1)%route.size()
 		target = route[waypoint]
 		gap = Vector3(target.x-position.x,0,target.z-position.z)
+	if pursuing_player:
+		gap=district.game.cargo.player_position()-position
+		gap.y=0
 	var heading := atan2(-gap.x,-gap.z)
 	var error := wrapf(heading-rotation.y,-PI,PI)
 	var speed := Vector3(linear_velocity.x,0,linear_velocity.z).length()
-	var desired := cruise_speed
-	if absf(error)>0.25 or gap.length()<13:
+	var desired := 10.0 if pursuing_player else cruise_speed
+	if absf(error)>0.25 or (not pursuing_player and gap.length()<13):
 		desired = minf(desired,4.5)
-	var signal_limit: float = district.signal_speed_limit(self)
+	var signal_limit: float = desired if pursuing_player else district.signal_speed_limit(self)
 	waiting_for_signal = signal_limit<desired
 	desired = minf(desired,signal_limit)
 	var forward := -global_basis.z
@@ -90,6 +94,7 @@ func _physics_process(delta: float) -> void:
 		var start: Vector3 = global_position+Vector3(0,0.8,0)+forward*(body_length*.5+.12)+global_basis.x*side
 		var query := PhysicsRayQueryParameters3D.create(start,start+forward*ray_length)
 		query.exclude = [get_rid()]
+		if pursuing_player:query.collision_mask=1
 		var hit := get_world_3d().direct_space_state.intersect_ray(query)
 		if not hit.is_empty():
 			var distance: float = start.distance_to(hit.position)

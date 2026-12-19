@@ -53,7 +53,7 @@ func selection(seed_value:int) -> Array[Vector3]:
 	var rng:=RandomNumberGenerator.new()
 	rng.seed=seed_value
 	var chosen:Array[Vector3]=[]
-	var mix:Array=JOBS[mission].mix
+	var mix:Array=[1,3,4] if game and game.practice.get("hard",false) else JOBS[mission].mix
 	for tier in mix.size():
 		var pool:Array=POOLS[tier].duplicate()
 		for i in mix[tier]:
@@ -139,6 +139,11 @@ func capture_frame() -> void:
 			game.town_clock.set_hour(21)
 			van.position=Vector3(-20,.15,-42)
 		elif command=="sunrise" and game.town_clock:game.town_clock.set_hour(6.5)
+		elif command=="winter":van.position=Vector3(-111,.1,92)
+		elif command=="beacon":
+			game.career.ledger.h17_logs=1
+			van.position=game.career.relay_target()+Vector3(6,.1,2)
+		elif command=="caught":game.town_clock.caught()
 		elif command=="works":
 			van.position=Vector3(67,.1,83)
 		elif command=="tower":
@@ -224,6 +229,7 @@ func advance_dock(delta:float) -> void:
 		else:
 			if dispatch:dispatch.completed()
 			game.fleet.award(receipt)
+		if not game.practice.is_empty():game.archive.record(receipt)
 		game.gameplay_feedback.completed()
 		if capture:capture_frame()
 		return

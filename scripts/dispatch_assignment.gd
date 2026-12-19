@@ -42,6 +42,9 @@ func save_progress() -> void:
 func initialize() -> void:
 	original_points=story.game.highway.route_points.duplicate();original_bay=story.game.cargo.checkpoint_position
 	load_progress();initialized=true
+	var replay:String=story.game.practice.get("id","")
+	if replay in ["1","2","3"]:ignores=int(replay);active=true
+	if replay=="dismissal":ignores=3;review_pending=true
 	if story.game.cargo.hunt and story.game.career.active():return
 	if story.game.cargo.hunt and story.audit_due():
 		story.game.cargo.hunt.suspend()
@@ -81,11 +84,11 @@ func minimum_energy() -> int:
 
 func call_message() -> String:
 	if story.game.cargo.hunt:
-		var reply:="Eight boxes back. Nine scans. That extra H-17 signal is still out there. Answer for the recall."
+		var reply:="You brought back eight boxes. Why did the scanner count nine? Pick up and help me find the extra one."
 		match story.game.career.ledger.h17_logs:
-			1:reply="H-17 / 2 of 3. Two scans on one barcode. Answer to check the Tower Row reader."
-			2:reply="H-17 / 3 of 3. Your ID is on the freight forms. Answer to trace the signature. Management wants a review."
-		var consequences:Array=["Ignore for Construction Cleanup near the ramps.","Ignore again for Rush Hour Recovery in heavier traffic.","Employment at risk! Ignore for a final city sweep and mandatory review."]
+			1:reply="The same box just showed up in two places. Can you check the scanner on Tower Row?"
+			2:reply="Your name is on the H-17 forms. Did you sign them? Pick up. We need to check the original."
+		var consequences:Array=["Skip this call and your next shift is at the roadworks.","Miss this one and you're on rush-hour duty.","Miss a third call and your boss will review your job after one last shift."]
 		return reply+" "+consequences[mini(ignores,2)]
 	if ignores==2:return "Two calls ignored. Employment at risk. Ignore again for the FINAL assignment: 80% energy, then a mandatory disciplinary call."
 	return "Suspicious cargo reported. Ignore for assignment %d: %d%% energy, max 5 contacts per category. Answer or fast-forward to accept recall." % [ignores+1,int(definitions[mini(ignores,2)].minimum_energy)]

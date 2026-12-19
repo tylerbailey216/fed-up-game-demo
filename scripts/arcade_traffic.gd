@@ -5,7 +5,7 @@ func _ready() -> void:
 	var clockwise:Array[Vector3]=[Vector3(-48,0,53.5),Vector3(48,0,53.5),Vector3(48,0,-53.5),Vector3(-48,0,-53.5)]
 	var counter:Array[Vector3]=[Vector3(-44,0,-49.5),Vector3(44,0,-49.5),Vector3(44,0,49.5),Vector3(-44,0,49.5)]
 	var kinds:Array=city_art.definitions.keys()
-	for i in 8:spawn_reference_car(kinds[i],clockwise if i%2==0 else counter,(i/2)%4,.45,5.6+float(i%3)*.4)
+	for i in 8:spawn_reference_car("police" if game.get("recovery_mode") and i==1 else kinds[i],clockwise if i%2==0 else counter,(i/2)%4,.45,5.6+float(i%3)*.4)
 	var crossing:Array[Vector3]=[Vector3(-44,0,2),Vector3(44,0,2),Vector3(44,0,-49.5),Vector3(-44,0,-49.5)]
 	for i in 2:spawn_reference_car(kinds[8+i],crossing,i*2,.35,6)
 	for x in [12,17]:make_barrel(Vector3(x,.65,-5))

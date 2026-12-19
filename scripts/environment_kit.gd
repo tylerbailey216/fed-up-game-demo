@@ -4,6 +4,7 @@ const INK=Color("262331")
 const CREAM=Color("f3e3bf")
 const GOLD=Color("ffd044")
 var tool:SurfaceTool
+var lights:Array[Vector3]=[]
 var pieces:=0
 var triangles:=0
 func begin() -> void:
@@ -33,6 +34,8 @@ func finish(parent:Node3D,material:Material) -> MeshInstance3D:
 	tool.index()
 	var visual:=MeshInstance3D.new();visual.mesh=tool.commit();visual.material_override=material
 	visual.set_meta("source_vertices",triangles*3);visual.set_meta("stored_vertices",visual.mesh.surface_get_array_len(0))
+	for point in lights:preload("res://scripts/street_moves.gd").register(parent,point,"lamp")
+	lights.clear()
 	parent.add_child(visual);return visual
 func planter(at:Vector3,tone:Color,flowers:=false) -> void:
 	box(at+Vector3.UP*.28,Vector3(1.6,.56,.65),INK)
@@ -84,6 +87,7 @@ func cart(at:Vector3) -> void:
 	for i in 8:box(at+Vector3(-1.22+i*.35,2.85,0),Vector3(.35,.17,1.65),CREAM if i%2 else Color("3d817d"))
 	for x in [-.8,-.4,0]:cylinder(at+Vector3(x,1.5,0),.12,.24,CREAM)
 func lamp(at:Vector3) -> void:
+	lights.append(at+Vector3.UP*4.15)
 	cylinder(at+Vector3.UP*.15,.3,.3,INK)
 	cylinder(at+Vector3.UP*1.8,.07,3.6,INK)
 	box(at+Vector3.UP*3.6,Vector3(.6,.75,.6),INK)

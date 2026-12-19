@@ -30,6 +30,7 @@ func layout() -> void:
 		regions["brake"]=Rect2(590,h-72,112,60) if Layout.wide(h) else Rect2(594,h-102,108,88)
 		regions["upright"]=Rect2(430,h-72,120,60) if Layout.wide(h) else Rect2(340,h-102,118,88)
 	if game.arcade and layout_walking:
+		if game.get("town_clock"):regions["jump"]=Rect2(575,h-64,122,52) if Layout.wide(h) else Rect2(486,h-102,150,88)
 		regions["hand"]=Rect2(430,h-54,128,42) if Layout.wide(h) else Rect2(340,h-102,118,88)
 
 func release_inputs() -> void:
@@ -138,6 +139,7 @@ func update_actions() -> void:
 		if not walking and game.highway.get("manual_arcade")==true:
 			actions.accelerate=maxf(0,-move.y);actions.brake_reverse=maxf(0,move.y)
 			actions["arcade_gas"]=float("gas" in held);actions["arcade_brake"]=float("brake" in held)
+	if walking and game.get("town_clock"):actions["arcade_gas"]=float("jump" in held)
 	for action in actions:
 		if actions[action]>.06:Input.action_press(action,actions[action])
 		else:Input.action_release(action)
@@ -155,6 +157,7 @@ func _draw() -> void:
 	var wide:=Layout.wide(size.y*720/size.x)
 	var contextual:Dictionary=preload("res://scripts/context_action.gd").current(game)
 	var labels:Dictionary={"gas":"MOVE" if walking else ("REV" if reverse_selected else "GAS"),"brake":"BACK" if walking else "BRAKE","hand":"RUN" if walking else "DRIFT","camera":"VIEW","map":"GPS","inventory":"INVENTORY","options":"SETUP","exit":preload("res://scripts/vehicle_access.gd").label(game),"upright":"RECOVER" if game.van.roll_settled else "WAIT"}
+	labels["jump"]="JUMP / CLIMB"
 	labels["exit"]=exit_label()
 	labels["gear"]="R / D" if reverse_selected else "D / R"
 	for key in regions:
