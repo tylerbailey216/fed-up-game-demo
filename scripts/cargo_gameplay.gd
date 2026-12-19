@@ -147,6 +147,7 @@ func impact_damage(level:float) -> float:
 	return lerpf(6.0,44.0,pow(clampf((level-.18)/.82,0,1),1.35))
 
 func damage_hit(level:float) -> void:
+	if hunt and game.van.dock_locked:return
 	if zen_drive:zen_drive.collision(level);return
 	if (spilled and not load_restored) or complete or damage>=100:return
 	collision_count+=1 # Diagnostic only; never gates disable or package release.
@@ -209,6 +210,7 @@ func entry_instruction(touch:=false) -> String:
 	return "TRUCK %d m / TAP ENTER WHEN BESIDE IT" % meters if touch else "TRUCK %d m / PRESS X WHEN BESIDE IT" % meters
 
 func toggle_foot() -> void:
+	if hunt and game.van.dock_locked:return
 	if on_foot and game.career and game.career.active() and not (game.seasonal and game.seasonal.borrowed()):game.van.notify_driver("COMPANY VEHICLE RECLAIMED / CONTINUE ON FOOT");return
 	if not on_foot and (game.flight.enabled or game.flight.landing) and not game.van.wrecked:
 		game.van.notify_driver("LAND THE SLEIGH BEFORE STEPPING OUT");return
@@ -249,6 +251,7 @@ func toggle_foot() -> void:
 	game.van.notify_driver("ON FOOT - WASD move / Shift run / X enter truck")
 
 func interact() -> void:
+	if hunt and game.van.dock_locked:return
 	if can_repair_truck():restore_load(true);return
 	if game.seasonal:
 		if game.seasonal.nearby():game.seasonal.interact();return
@@ -343,7 +346,7 @@ func delivery_ready() -> bool:
 
 func _physics_process(delta:float) -> void:
 	if not game.driving:return
-	if hunt and complete:hunt.lock_vehicle();return
+	if hunt and game.van.dock_locked:hunt.tick(delta);return
 	if game.career and game.career.active():
 		if on_foot and actor.is_on_floor():safe_foot_position=actor.position
 		safety.update(delta);return

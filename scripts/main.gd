@@ -56,6 +56,7 @@ var flight_button:Button
 var sleigh_snow:MultiMeshInstance3D
 var automated_run:=false
 var recovery_mode:=false
+var career_switch:Button
 var has_started:=false
 var incident:Node3D
 var package_launch:Node3D
@@ -130,13 +131,14 @@ func _ready() -> void:
 	if "--progression-test" in args:location="arcade"
 	if dispatch_prototype and validation_run:location="arcade"
 	outerbelt=location=="motorway";arcade=location=="arcade" and not legacy_test
-	var preview:bool="--recovery" in args or "--recovery-test" in args
-	if OS.has_feature("web"):preview=bool(JavaScriptBridge.eval("new URLSearchParams(location.search).has('recovery')"))
-	recovery_mode=arcade and preview
+	var regular:bool=not automated_run and not qa_run and not package_prototype and not progression_prototype and not dispatch_review and not "--incident" in args
+	var story_mode:bool=get_tree().get_meta("delivery_story",false)
+	recovery_mode=arcade and ("--recovery-test" in args or (regular and not story_mode))
 	if recovery_mode:
 		dispatch_prototype=false;career_prototype=false;vehicle_id="truck"
-		# Isolated prototype ledger. Never write real career or fleet records.
-		fleet.persistent=false
+		# Do not grant saved deliveries from the local screenshot fixture.
+		if OS.has_feature("web") and bool(JavaScriptBridge.eval("location.hostname==='127.0.0.1' && new URLSearchParams(location.search).has('capture')")):
+			fleet.persistent=false
 	seasonal_enabled=arcade and career_prototype and ((not automated_run and not qa_run) or "--seasonal-test" in args or "--seasonal-qa" in args)
 	if seasonal_enabled:
 		var assignment:=preload("res://scripts/career_state.gd").new();assignment.path="user://fedup_career.cfg" if not dispatch_review else "user://fedup_career_preview.cfg"
@@ -714,13 +716,15 @@ func build_ui() -> void:
 	if seasonal_enabled:start_button.text="START ASSIGNED VAN ROUTE"
 	if recovery_mode:
 		start_button.text="START RECOVERY"
-		choices.add_child(text_label("Search gold areas in any order. Drive near boxes.\nStop in the FedUp bay with all eight. No timer.\nDrag to rotate. G / hold VIEW to reset.",24))
+		choices.add_child(text_label("Search gold areas in any order. Drive near boxes.\nEnter the gold bay with all eight to auto-dock.\nDrag to rotate. G / hold VIEW to reset.",24))
 	elif arcade:choices.add_child(text_label("Stop at addresses. Exit, take & aim, then throw.\nLand both in orange targets. Finish at gold depot."+("\nDrag scene to look around. G / hold VIEW: reset." if highway.get("manual_arcade")==true else ""),24))
 	garage_button=button("Vehicle garage",open_garage,choices)
 	if recovery_mode:garage_button.hide()
 	var primary:=StyleBoxFlat.new();primary.bg_color=Color("ffcb47");primary.border_color=Color("130d1b");primary.set_border_width_all(3);primary.set_corner_radius_all(3);primary.shadow_color=Color("130d1b");primary.shadow_size=3
 	for state in ["normal","hover","pressed","focus"]:start_button.add_theme_stylebox_override(state,primary)
 	start_button.add_theme_color_override("font_color",Color("23152f"));start_button.add_theme_color_override("font_hover_color",Color("23152f"));start_button.add_theme_color_override("font_focus_color",Color("23152f"))
+	if recovery_mode or (seasonal_enabled and not dispatch_review):
+		career_switch=button("Delivery career / Seasonal jobs" if recovery_mode else "Lost Package Recovery",switch_assignment,choices)
 	map_button = button("Delivery Mayhem / Arcade" if zen else "Zen Drive / Explore at your pace",func(): switch_location(true),choices)
 	if zen:arcade_button=map_button
 	button("Dashboard / Audio [Tab]",toggle_options,choices)
@@ -741,7 +745,7 @@ func build_ui() -> void:
 	choices.add_child(text_label(("WASD / arrows: direction / SPACE: accelerator / SHIFT: brake\nTouch: direction stick + GAS / BRAKE / X enter or exit" if highway.get("manual_arcade")==true else "WASD / arrows or thumbstick: point to drive\nRelease to stop / X enter or exit / C or VIEW distance") if arcade else "WASD drive / X exit or re-enter truck / C camera\nTouch: landscape recommended / portrait supported",18))
 	if FileAccess.file_exists("res://data/build_version.json"):
 		var version:Dictionary=JSON.parse_string(FileAccess.get_file_as_string("res://data/build_version.json"))
-		choices.add_child(text_label("LOCAL PROTOTYPE / PHASE 1" if recovery_mode else "BUILD "+str(version.state_id),14))
+		choices.add_child(text_label("BUILD "+str(version.state_id),14))
 	hud.hide()
 	start_button.grab_focus()
 	if DisplayServer.get_name() != "headless":
@@ -961,6 +965,11 @@ func toggle_fullscreen() -> void:
 	var full := DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN
 	DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED if full else DisplayServer.WINDOW_MODE_FULLSCREEN)
 
+func switch_assignment() -> void:
+	if switching_location:return
+	get_tree().set_meta("delivery_story",recovery_mode)
+	switch_location(false,"arcade")
+
 func switch_location(start_on_load := false,destination:="") -> void:
 	if switching_location:
 		return
@@ -1033,7 +1042,8 @@ func start_drive() -> void:
 		fixed_camera.preset=0;van.set_view(false);fixed_camera.update_camera(0)
 	else:van.set_view(true if entering else van.cockpit)
 	if cargo:
-		if recovery_mode and cargo.complete:cargo.next_stage()
+		if recovery_mode and cargo.complete and entering:cargo.next_stage()
+		elif recovery_mode and van.dock_locked:cargo.hunt.lock_vehicle()
 		cargo.pause_packages(false)
 		if cargo.on_foot: cargo.actor.camera.make_current()
 	hud.show()
@@ -1141,6 +1151,7 @@ func return_to_menu() -> void:
 	start_button.grab_focus()
 
 func reset_van() -> void:
+	if van.dock_locked:return
 	if alien_encounter and alien_encounter.active:van.notify_driver("WITHDRAW FROM THE ENCOUNTER BEFORE RESETTING");return
 	if career and career.active():van.notify_driver("COMPANY VEHICLE RECLAIMED / CONTINUE ON FOOT");return
 	if cargo and (cargo.spilled or cargo.on_foot):
@@ -1186,6 +1197,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			start_button.grab_focus()
 	if not driving or paused:
 		return
+	if van.dock_locked:return
 	if alien_encounter and alien_encounter.active:
 		if event.keycode==KEY_C:toggle_camera()
 		return

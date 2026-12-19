@@ -84,11 +84,6 @@ func run(game:Node) -> void:
 		await frames(3)
 	check(c.ledger.ready() and c.recovered==8,"quota")
 	check(c.ledger.aboard()==8,"all aboard")
-	v.position=c.checkpoint_position+Vector3.UP*.1
-	v.speed=9;v.planar_velocity=Vector3.RIGHT*9
-	await frames(3)
-	check(h.hold==0.0 and not c.complete,"reject moving vehicle")
-	v.speed=0;v.planar_velocity=Vector3.ZERO;v.velocity=Vector3.ZERO
 	var before:int=game.fleet.deliveries
 	# Occupy the center lane, leaving the other docking poses available.
 	var obstruction:=StaticBody3D.new()
@@ -97,19 +92,28 @@ func run(game:Node) -> void:
 	shape.shape=block;obstruction.add_child(shape);game.add_child(obstruction)
 	obstruction.position=c.checkpoint_position+Vector3.UP
 	v.position=c.checkpoint.to_global(Vector3(2.9,.1,0))
-	await frames(85)
+	v.speed=9;v.planar_velocity=Vector3.RIGHT*9
+	Input.action_press("arcade_gas");Input.action_press("steer_left")
+	await frames(6)
+	check(v.dock_locked and h.hold>0 and not c.complete and v.speed==0,"automatic stop before submission")
+	var entry:Transform3D=v.global_transform
+	c.interact();game.reset_van();c.damage_hit(1)
+	v.position.z+=1;v.velocity=Vector3(8,0,0);v.yaw_rate=2
+	await frames(12)
+	check(v.global_transform.is_equal_approx(entry) and not c.on_foot and v.velocity==Vector3.ZERO and not c.complete,"secure through hold")
+	await frames(70)
 	check(c.complete and game.fleet.deliveries==before+1 and c.ledger.receipt(true,true).is_empty(),"single receipt")
 	var pose:Transform3D=v.global_transform
 	check(absf(c.checkpoint.to_local(v.position).x)>2,"occupied center avoided")
 	obstruction.queue_free()
 	Input.action_press("arcade_gas");v.velocity=Vector3(10,0,0);v.yaw_rate=3;v.position.x+=.4
 	await frames(12)
-	Input.action_release("arcade_gas")
+	Input.action_release("arcade_gas");Input.action_release("steer_left")
 	check(v.global_transform.is_equal_approx(pose) and v.velocity==Vector3.ZERO and v.yaw_rate==0 and game.fleet.deliveries==before+1,"dock lock")
 	var old:String=c.ledger.job_id
 	var old_sites:Array=h.sites.duplicate()
 	c.next_stage();await frames(5)
-	check(h.sites!=old_sites and c.ledger.job_id!=old and h.parcels.size()==8 and c.recovered==0 and v.active,"new shift")
+	check(h.sites!=old_sites and c.ledger.job_id!=old and h.parcels.size()==8 and c.recovered==0 and v.active and not v.dock_locked,"new shift")
 	# An empty wreck and a later disable must both allow roadside repair.
 	c.damage_hit(1);c.damage_hit(1);c.damage_hit(1)
 	await frames(6)

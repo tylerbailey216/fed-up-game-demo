@@ -114,8 +114,9 @@ func capture_frame() -> void:
 
 func tick(delta:float) -> void:
 	if capture:capture_frame()
-	if phase==Phase.DOCKED:
+	if phase!=Phase.SEARCH:
 		lock_vehicle()
+		if phase==Phase.DOCKING:advance_dock(delta)
 		return
 	var van:Node=game.van
 	cargo.arcade_run.elapsed+=delta
@@ -137,34 +138,40 @@ func tick(delta:float) -> void:
 			if near.distance_to(point)<4.6:collect(id)
 	var local:Vector3=cargo.checkpoint.to_local(at)
 	inside=absf(local.x)<4.65 and absf(local.z)<5.75 and absf(local.y)<1
-	var can_dock:bool=inside and usable and cargo.ledger.ready() and van.is_on_floor() and absf(van.speed)<.45 and van.planar_velocity.length()<.45
-	hold=hold+delta if can_dock else 0.0
-	phase=Phase.DOCKING if can_dock else Phase.SEARCH
-	if hold>=.8:
-		# The bay intersects a live street. Never snap into another vehicle.
-		var clear:=false
-		for lateral in [0.0,-2.9,2.9]:
-			var at_bay:Vector3=cargo.checkpoint.to_global(Vector3(lateral,.08,0))
-			if van.recovery_space_clear(at_bay,cargo.checkpoint.rotation.y):
-				pose=Transform3D(cargo.checkpoint.global_basis,at_bay)
-				clear=true
-				break
-		if not clear:return
-		receipt=cargo.ledger.receipt(true,true)
-		if receipt.is_empty():return
-		phase=Phase.DOCKED
-		game.fleet.award(receipt)
-		game.gameplay_feedback.completed()
-		cargo.complete=true;van.delivery_complete=true
+	if inside and usable and cargo.ledger.ready() and van.is_on_floor():
+		# Capture immediately, before the next throttle, steering or traffic tick.
+		# Only the stationary hold can submit the receipt.
+		phase=Phase.DOCKING
+		pose=van.global_transform
+		van.dock_locked=true
 		game.touch_controls.release_inputs()
 		lock_vehicle()
+
+func advance_dock(delta:float) -> void:
+	hold+=delta
+	if hold<.8:return
+	# A traffic queue can occupy the center. Keep the entry pose while waiting.
+	var van:Node=game.van
+	for lateral in [0.0,-2.9,2.9]:
+		var at_bay:Vector3=cargo.checkpoint.to_global(Vector3(lateral,.08,0))
+		if not van.recovery_space_clear(at_bay,cargo.checkpoint.rotation.y):continue
+		receipt=cargo.ledger.receipt(true,true)
+		if receipt.is_empty():return
+		pose=Transform3D(cargo.checkpoint.global_basis,at_bay)
+		phase=Phase.DOCKED
+		cargo.complete=true;van.delivery_complete=true
+		lock_vehicle()
+		game.fleet.award(receipt)
+		game.gameplay_feedback.completed()
 		if capture:capture_frame()
+		return
 
 func lock_vehicle() -> void:
 	var van:Node=game.van
 	van.active=false;van.engine_on=false;van.parking_brake=true;van.cruise=false
 	van.velocity=Vector3.ZERO;van.planar_velocity=Vector3.ZERO
 	van.speed=0;van.lateral_speed=0;van.yaw_rate=0;van.steering=0
+	van.throttle_load=0;van.rpm=0
 	van.global_transform=pose
 
 func stronger() -> bool:
@@ -195,7 +202,7 @@ func guidance() -> Dictionary:
 	elif game.van.overturned:step.text="RIGHT YOUR VAN";step.label="WAIT UNTIL SETTLED"
 	elif phase==Phase.DOCKING:step.text="DOCKING";step.label="WAIT FOR CLEAR BAY" if hold>=.8 else "HOLD POSITION"
 	elif cargo.ledger.ready():
-		step.text="STOP IN THE GOLD BAY" if inside else "RETURN TO FEDUP"
+		step.text="ENTER THE GOLD BAY" if inside else "RETURN TO FEDUP"
 		step.target=cargo.checkpoint_position;step.label="DOCKING BAY";step.navigate=true
 	elif inside:
 		step.text="%d PACKAGES REMAINING" % (COUNT-cargo.recovered)

@@ -31,6 +31,11 @@ func _ready() -> void:
 		if not game.seasonal_enabled and not game.recovery_mode:game.open_garage());add_child(garage)
 	if game.seasonal_enabled or game.recovery_mode:garage.text="MAIN MENU"
 
+func _input(event:InputEvent) -> void:
+	# Space is the accelerator. Enter, a fresh gamepad confirm or a tap continues.
+	if game.recovery_mode and is_visible_in_tree() and event is InputEventKey and event.keycode==KEY_SPACE:
+		get_viewport().set_input_as_handled()
+
 func _process(delta:float) -> void:
 	if not game.cargo.complete:
 		visible=false;was_open=false;report_age=0;animation_progress=0
@@ -47,10 +52,15 @@ func _process(delta:float) -> void:
 	var factor:=minf(2.0 if compact else 1.4,minf((viewport_size.x-32)/design.x,(viewport_size.y-32)/design.y))
 	var previous_progress:=animation_progress
 	if not was_open:
-		game.touch_controls.release_inputs();replay.grab_focus()
+		game.touch_controls.release_inputs()
+		if game.recovery_mode:
+			replay.disabled=true;garage.disabled=true
+		else:replay.grab_focus()
 		report_age=0;animation_progress=0
 	report_age=minf(REVEAL_SECONDS,report_age+delta)
 	animation_progress=clampf(report_age/REVEAL_SECONDS,0,1)
+	if game.recovery_mode and replay.disabled and report_age>=REVEAL_SECONDS and not Input.is_action_pressed("ui_accept") and not Input.is_action_pressed("arcade_gas"):
+		replay.disabled=false;garage.disabled=false;replay.grab_focus()
 	var settle:=1.0-pow(1.0-animation_progress,3)
 	scale=Vector2.ONE*factor;size=design
 	position=(viewport_size-design*factor)*.5+Vector2(0,(1-settle)*14*factor)
@@ -60,8 +70,6 @@ func _process(delta:float) -> void:
 	replay.text="NEXT SHIFT" if game.recovery_mode else "DRIVE AGAIN" if compact else "ONE MORE DELIVERY"
 	garage.position=Vector2(188,426) if compact else Vector2(398,368)
 	garage.size=Vector2(152,54) if compact else Vector2(186,62)
-	# The completion button is live from the first frame. Results never impose
-	# an extra confirmation, wait or reward gate on a finished delivery.
 	var button_px:=21 if compact else 28
 	if replay.get_theme_font_size("font_size")!=button_px:replay.add_theme_font_size_override("font_size",button_px)
 	update_displayed_stats()

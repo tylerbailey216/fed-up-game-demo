@@ -1,5 +1,7 @@
 # FedUp Driver — Cleveland browser demo
 
+December 18 update. Lost Package Recovery is the default Delivery Mayhem game. Search for eight cartons in any order, then enter the gold FedUp bay for automatic docking. The van locks on entry and remains secured during the report. Use **Delivery career / Seasonal jobs** for the original dispatch story, orb inventory and farm contracts. Zen remains separate. See [recovery notes](docs/LOST_PACKAGE_RECOVERY.md). This supersedes earlier release and preview defaults. The portable mirror on this PC is now F:, handled through the local release wrapper.
+
 Delivery Mayhem begins with your assigned FedUp van. The unauthorized parcel incident reveals an intact black, glowing power source; it does not hatch. Discover, equip, store or return orbs as the story continues. [Power orb implementation](docs/POWER_ORB_UPDATE.md).
 
 Work vehicles come from jobs. After the independent Market Shop assignment, discover **Turkey Trail Farm**, borrow Gobble Express, hand over one harvest parcel at market and earn one uniquely receipted power orb. Return the turkey to the farm; the reward stays with you. This first demo contract is open year-round. [Play flow and limits](docs/SEASONAL_JOBS.md).

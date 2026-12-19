@@ -13,6 +13,7 @@ var camera: Camera3D
 var body: Node3D
 var reverse_delay := 0.0
 var delivery_complete:=false
+var dock_locked:=false
 var reset_count := 0
 var fuel_gallons := 18.0
 const TANK_GALLONS := 24.0
@@ -229,6 +230,7 @@ func outside_driveable_world() -> bool:
 	return not position.is_finite() or not rotation.is_finite() or not velocity.is_finite() or not is_finite(speed) or position.y< -3 or position.y>35 or Vector2(position.x,position.z).length()>DEMO_RADIUS
 
 func register_collision(impact_speed: float, closing_speed: float) -> void:
+	if dock_locked:return
 	if closing_speed < 0.8:return
 	# Audio may repeat during scraping. Mission damage counts one contact episode.
 	if not crash_contact_active:
@@ -295,6 +297,7 @@ func create_motion_body(physical_impact:bool,stunt:=false) -> void:
 	set_drive_collision(false)
 
 func begin_rollover(impact_speed: float, closing_speed: float, side: float,physical_impact := false) -> bool:
+	if dock_locked:return false
 	# Heavy impacts can pitch and settle upright; an oblique wheel-trip is what
 	# supplies roll torque. Speed alone no longer guarantees a counted flip.
 	if overturned or wrecked:
@@ -379,6 +382,7 @@ func mapped_recovery_position(at: Vector3) -> Vector3:
 	return location_world.spawn_position
 
 func new_truck() -> void:
+	dock_locked=false
 	delivery_complete=false
 	crash_contact_active=false;crash_clear_time=0
 	dispose_roll_body()
@@ -509,6 +513,7 @@ func recenter_camera() -> void:
 	notify_driver("CAMERA CENTERED / DRAG TO LOOK AROUND")
 
 func reset_vehicle() -> void:
+	if dock_locked:return
 	if fleet_flight:fleet_flight.cancel()
 	floor_snap_length=.24
 	if stunts.active:dispose_roll_body()
@@ -642,7 +647,7 @@ func fixed_arcade_view() -> bool:
 	return is_instance_valid(location_world) and location_world.get("is_arcade")==true
 
 func _physics_process(delta: float) -> void:
-	if not active:
+	if dock_locked or not active:
 		return
 	if fleet_flight and (wrecked or overturned or driver_on_foot):fleet_flight.cancel()
 	notice_time=maxf(0,notice_time-delta)

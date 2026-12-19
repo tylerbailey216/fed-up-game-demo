@@ -102,6 +102,7 @@ func arcade_driving() -> bool:
 	return game.arcade and vehicle_driving()
 
 func vehicle_driving() -> bool:
+	if game.get("van") and game.van.get("dock_locked"):return false
 	if game.seasonal and game.seasonal.panel.visible:return false
 	if game.career and game.career.panel.visible:return false
 	return game.driving and not game.paused and not (game.cargo and game.cargo.on_foot) and not (game.options and game.options.visible) and not (game.garage and game.garage.visible)
@@ -183,6 +184,7 @@ func _input(event:InputEvent) -> void:
 	if event.button_index==JOY_BUTTON_START:key=KEY_ESCAPE
 	elif event.button_index==JOY_BUTTON_BACK:key=KEY_I if game.arcade and game.driving else KEY_TAB
 	elif game.driving and not game.paused and not game.options.visible and not game.garage.visible:
+		if game.get("van") and game.van.get("dock_locked"):return
 		if (game.seasonal and game.seasonal.panel.is_visible_in_tree()) or (game.career and game.career.panel.is_visible_in_tree()) or (game.incident and game.incident.panel.is_visible_in_tree()) or (game.alien_encounter and game.alien_encounter.active):return
 		match event.button_index:
 			JOY_BUTTON_X:key=KEY_X

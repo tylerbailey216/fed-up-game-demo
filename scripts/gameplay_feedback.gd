@@ -99,7 +99,7 @@ func reset() -> void:
 		seen_collision=game.van.collision_serial;seen_reset=game.van.reset_count
 
 func enabled() -> bool:
-	return is_instance_valid(game) and not game.zen and game.driving and is_instance_valid(game.van) and game.van.active and not get_tree().paused
+	return is_instance_valid(game) and not game.zen and game.driving and is_instance_valid(game.van) and (game.van.active or game.van.get("dock_locked")) and not get_tree().paused
 
 func master_volume() -> float:
 	return clampf(float(game.master_volume),0,1) if is_instance_valid(game) else 0.0
