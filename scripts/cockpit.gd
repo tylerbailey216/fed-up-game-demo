@@ -73,7 +73,7 @@ func _process(delta:float) -> void:
 		pickup_pulse=maxf(0,pickup_pulse-delta);queue_redraw()
 
 func package_counter_text() -> String:
-	if cargo.hunt and cargo.hunt.visible:return "%d / %d RECOVERED" % [cargo.recovered,cargo.quota]
+	if cargo.hunt and cargo.hunt.visible:return "%d / %d FOUND" % [cargo.recovered,cargo.quota]
 	if not cargo.spilled and cargo.game.package_launch:
 		var delivered:=0
 		for target in cargo.game.package_launch.targets:
@@ -206,7 +206,7 @@ func _draw() -> void:
 	draw_package_guide()
 	if cargo and cargo.game.incident and cargo.game.incident.state=="assignment":
 		var rules:RefCounted=cargo.game.incident.dispatch
-		caption(Vector2(278,680),"PLAN %d / ENERGY %d%% MIN / PEOPLE %d/5 / CARS %d/5" % [rules.ignores,rules.minimum_energy(),rules.pedestrians,rules.vehicles],14,GOLD)
+		caption(Vector2(278,680),"RECOVER ALL EIGHT / DAMAGE AFFECTS YOUR MEDAL" if cargo.hunt else "PLAN %d / ENERGY %d%% MIN / PEOPLE %d/5 / CARS %d/5" % [rules.ignores,rules.minimum_energy(),rules.pedestrians,rules.vehicles],14,GOLD)
 
 	draw_feedback()
 
@@ -354,9 +354,8 @@ func objective_presentation() -> Dictionary:
 	if not cargo:return info
 	if cargo.hunt and cargo.hunt.visible:
 		var job:Dictionary=cargo.hunt.guidance()
-		info.title="MISPLACED MANIFEST" if job.text.contains("/ 8") else "MISPLACED MANIFEST    %d / 8" % cargo.recovered
-		if cargo.hunt.harvest:info.title="TURKEY TRAIL / HARVEST"
-		elif cargo.game.incident and cargo.game.incident.state=="assignment":info.title=cargo.game.incident.dispatch.summary()
+		info.title=cargo.hunt.title()
+		if cargo.ledger.unsecured_count()>0:info.title="%d / %d FOUND" % [cargo.recovered,cargo.quota]
 		info.text=job.text;info.detail=job.label
 		if job.navigate:info.detail+=" / %d m" % roundi(cargo.player_position().distance_to(job.target))
 		return info

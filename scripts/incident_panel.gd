@@ -22,7 +22,7 @@ func _ready() -> void:
 	message=Label.new();message.add_theme_font_override("font",FACE);message.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;message.modulate=Color("f3ebd8");column.add_child(message)
 	var row:BoxContainer=VBoxContainer.new() if story.game.dispatch_prototype else HBoxContainer.new();row.add_theme_constant_override("separation",6);column.add_child(row)
 	next=Button.new();next.size_flags_horizontal=Control.SIZE_EXPAND_FILL;next.text="NEXT";next.pressed.connect(story.advance);row.add_child(next)
-	ignore_button=Button.new();ignore_button.text="IGNORE CALL / CONTINUE DELIVERING";ignore_button.pressed.connect(story.ignore_call);row.add_child(ignore_button)
+	ignore_button=Button.new();ignore_button.text="IGNORE / NEXT SEARCH";ignore_button.pressed.connect(story.ignore_call);row.add_child(ignore_button)
 	skip_button=Button.new();skip_button.text="FAST-FORWARD / ACCEPT RECALL";skip_button.size_flags_horizontal=Control.SIZE_EXPAND_FILL;skip_button.pressed.connect(story.skip);row.add_child(skip_button)
 	for button in [next,skip_button,ignore_button]:button.theme=story.game.menu.theme;button.add_theme_font_override("font",LOGO);button.focus_mode=Control.FOCUS_NONE
 	growth_button=Button.new();growth_button.text="INVESTIGATE GROWTH / GEM ENCOUNTER";growth_button.theme=story.game.menu.theme;growth_button.add_theme_font_override("font",LOGO);growth_button.focus_mode=Control.FOCUS_NONE;row.add_child(growth_button)
@@ -44,8 +44,9 @@ func _process(_delta:float) -> void:
 	for button in [next,skip_button,ignore_button,growth_button]:button.custom_minimum_size.y=maxf(44,44*ratio);button.add_theme_font_size_override("font_size",roundi(18*ratio))
 	growth_button.visible=false # Legacy boss fixture is not part of the orb story.
 	if story.state=="call":
-		heading.text="URGENT CALL / "+story.LINES[story.line][0]+" / %d OF %d" % [story.line+1,story.LINES.size()]
-		message.text=story.LINES[story.line][1];next.text="ACCEPT RECALL" if story.line==story.LINES.size()-1 else "NEXT"
+		var lines:Array=story.conversation()
+		heading.text="H-17 / "+lines[story.line][0]+" / %d OF %d" % [story.line+1,lines.size()]
+		message.text=lines[story.line][1];next.text="ACCEPT RECALL" if story.line==lines.size()-1 else "NEXT"
 		if story.dispatch and not story.answered:
 			heading.text="INCOMING CALL / FEDUP DISPATCH";next.text="ANSWER DISPATCH"
 			message.text=story.dispatch.call_message()
@@ -53,13 +54,13 @@ func _process(_delta:float) -> void:
 		heading.text="MANDATORY DISPATCH / FINAL EMPLOYMENT REVIEW"
 		message.text=story.DISCIPLINARY_LINES[story.line];next.text="NEXT" if story.line<story.DISCIPLINARY_LINES.size()-1 else "FINISH REVIEW PREVIEW"
 		if story.game.career and story.line==story.DISCIPLINARY_LINES.size()-1:
-			message.text="Your FedUp employment is terminated. The company vehicle has been reclaimed. Return your uniform at the marked dumpster. Your story continues on foot.";next.text="CONTINUE ON FOOT"
+			message.text="We need the van back. Take the uniform to the marked dumpster. If the bin starts humming, that is officially outside your job description.";next.text="CONTINUE ON FOOT"
 	elif story.state=="assignment_failed":
 		heading.text="PERFORMANCE REVIEW / RETRY ASSIGNMENT";message.text=story.dispatch.summary()+"\nNo delivery credit awarded. Retry keeps the same ignored call.";next.text="RETRY THIS ASSIGNMENT"
 	else:
-		heading.text="SPECIAL DELIVERY / TOO LATE!" if story.state=="hatching" else "UNREGISTERED POWER ORB / REVEAL COMPLETE"
-		message.text=story.reveal_caption() if story.state=="hatching" else "An unknown power source was inside the parcel. Someone is searching for it. Your vehicle is parked beside you. Report the signal to Dispatch."
-		next.text="BACK TO DISPATCH"
+		heading.text="H-17 / ORB ACTIVATION" if story.state=="hatching" else "THE SIGNAL ANSWERS"
+		message.text=story.reveal_caption() if story.state=="hatching" else story.activation_message()
+		next.text="LOG SIGNAL" if story.tracking_signal() else "STORE ORB / LOG SIGNAL"
 	next.visible=story.state!="hatching";skip_button.visible=story.state=="call" or (story.state=="disciplinary" and story.line<story.DISCIPLINARY_LINES.size()-1)
 	skip_button.text="FAST-FORWARD / FINAL REVIEW" if story.state=="disciplinary" else "FAST-FORWARD / ACCEPT RECALL"
 	ignore_button.visible=story.state=="call" and story.dispatch!=null and not story.answered and story.dispatch.ignores<3 and not story.dispatch.review_pending

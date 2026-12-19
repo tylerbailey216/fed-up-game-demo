@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
 <meta name="theme-color" content="#20132e">
-<meta name="description" content="FedUp Driver. Your truck. Your city. A Cleveland delivery adventure.">
+<meta name="description" content="FedUp Driver. Your truck. Your city. A Misplaced Manifest.">
 <title>FedUp Driver · Cleveland</title>
 <link rel="preload" href="presentation/cleveland-key-art.png" as="image" fetchpriority="high">
 <link rel="preload" href="presentation/Bangers-Regular.ttf" as="font" type="font/ttf" crossorigin>
@@ -31,10 +31,10 @@ $GODOT_HEAD_INCLUDE
 <canvas id="canvas" tabindex="0">This game needs a browser with WebGL 2 and WebAssembly.</canvas>
 <main id="loading" aria-label="FedUp Driver is loading">
  <div class="layout">
-  <header class="identity"><p class="eyebrow">Cleveland delivery adventure</p><h1 aria-label="FedUp Driver"><span class="fedup">Fed<span class="up">Up</span></span><span class="driver">DRIVER</span></h1><div class="route"><svg viewBox="0 0 24 32" aria-hidden="true"><path d="M12 0C5 0 1 5 1 11c0 8 11 21 11 21s11-13 11-21C23 5 19 0 12 0Zm0 6a5 5 0 1 1 0 10 5 5 0 0 1 0-10Z"/></svg><span>Delivery Mayhem / Cleveland</span></div><p class="tagline">Eight lost packages.<br>One city to search.</p></header>
+  <header class="identity"><p class="eyebrow">Misplaced Manifest</p><h1 aria-label="FedUp Driver"><span class="fedup">Fed<span class="up">Up</span></span><span class="driver">DRIVER</span></h1><div class="route"><svg viewBox="0 0 24 32" aria-hidden="true"><path d="M12 0C5 0 1 5 1 11c0 8 11 21 11 21s11-13 11-21C23 5 19 0 12 0Zm0 6a5 5 0 1 1 0 10 5 5 0 0 1 0-10Z"/></svg><span>Delivery Mayhem / Cleveland</span></div><p class="tagline">Eight lost packages.<br>One city to search.</p></header>
   <figure class="illustration"><img src="presentation/cleveland-key-art.png" width="1536" height="1024" alt="The FedUp delivery worker holding a package beside the FedUp truck in Cleveland Public Square" fetchpriority="high"><figcaption class="stamp">FIND IT. LOAD IT. DOCK IT.</figcaption></figure>
  </div>
- <section class="loading-area" aria-label="Download progress"><p class="status" id="status" aria-live="polite">Preparing your shift…</p><span class="percent" id="percent" aria-hidden="true">—</span><div class="track indeterminate" id="track" role="progressbar" aria-label="Loading game" aria-valuemin="0" aria-valuemax="100"><div class="fill" id="fill"></div></div><p class="footnote" id="footnote">First delivery? The city downloads once. Keep this tab open while we get your truck ready.</p><span class="edition">BROWSER DEMO / CLEVELAND, OH</span><p id="error" role="alert"></p><button id="retry" type="button">TRY AGAIN</button><noscript>Please enable JavaScript to play.</noscript></section>
+ <section class="loading-area" aria-label="Download progress"><p class="status" id="status" aria-live="polite">Preparing your shift…</p><span class="percent" id="percent" aria-hidden="true">—</span><div class="track indeterminate" id="track" role="progressbar" aria-label="Loading game" aria-valuemin="0" aria-valuemax="100"><div class="fill" id="fill"></div></div><p class="footnote" id="footnote">First shift? The city downloads once. Keep this tab open while we get your truck ready.</p><span class="edition">BROWSER DEMO / CLEVELAND, OH</span><p id="error" role="alert"></p><button id="retry" type="button">TRY AGAIN</button><noscript>Please enable JavaScript to play.</noscript></section>
 </main>
 <script src="$GODOT_URL"></script>
 <script>
@@ -60,7 +60,7 @@ if(new URLSearchParams(location.search).get('qa')==='incident')config.args=['--'
 const engine=new Engine(config);
 const missing=Engine.getMissingFeatures({threads:$GODOT_THREADS_ENABLED});
 const status=document.querySelector('#status'),track=document.querySelector('#track'),fill=document.querySelector('#fill'),percent=document.querySelector('#percent'),error=document.querySelector('#error');
-function fail(message){status.textContent='Your route couldn’t open';track.classList.remove('indeterminate');error.style.display='block';error.textContent=message;document.querySelector('#retry').style.display='block';document.querySelector('#footnote').textContent='Check your connection and try again.';}
+function fail(message){status.textContent='Your shift couldn’t open';track.classList.remove('indeterminate');error.style.display='block';error.textContent=message;document.querySelector('#retry').style.display='block';document.querySelector('#footnote').textContent='Check your connection and try again.';}
 document.querySelector('#retry').addEventListener('click',()=>location.reload());
 if(missing.length){fail('This browser is missing: '+missing.join(', '));}
 else{

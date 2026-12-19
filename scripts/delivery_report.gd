@@ -123,6 +123,14 @@ func completion_seal(at:Vector2) -> void:
 	words(at+Vector2(26,22),"NEW RIDE UNLOCKED!" if unlocked else "MANIFEST COMPLETE",20,tone,LOGO)
 	if not compact:words(at+Vector2(237,22),str(game.cargo.unlocked_names[0]) if unlocked else "DISPATCH CAN EXHALE.",17,Color("b9a8c6"))
 
+func recovery_verdict() -> String:
+	var hunt:Node=game.cargo.hunt
+	var medal:String=hunt.receipt.get("medal","")
+	if hunt.harvest:return medal+" / ONE ORB STORED" if game.seasonal.completed() else "RETRY TO SAVE YOUR ORB"
+	if game.incident and game.incident.state=="report":return medal+" / SIGNAL LOGGED"
+	if game.incident and game.incident.dispatch.review_pending:return medal+" / REVIEW PENDING"
+	return medal+" / ALL EIGHT BACK"
+
 func _draw() -> void:
 	if not game.cargo or not game.cargo.arcade_run:return
 	var run:Node=game.cargo.arcade_run
@@ -131,12 +139,18 @@ func _draw() -> void:
 	draw_rect(Rect2(14,14,design.x-28,83),Color("48265f"))
 	Ink.hatch(self,Rect2(14,14,design.x-28,9))
 	words(Vector2(left,57),"FedUp / DISPATCH REPORT",28 if compact else 38,Color("ffd044"),LOGO)
-	words(Vector2(left,83),"FEDUP / DOCKED" if game.recovery_mode else "DELIVERY MAYHEM / ROUND COMPLETE",15 if compact else 18,Color("d9c0e4"))
-	wrapped(Vector2(left,129 if compact else 137),"HARVEST / ONE ORB STORED" if game.cargo.hunt and game.cargo.hunt.harvest and game.seasonal.completed() else run.verdict(),22 if compact else 26,design.x-left*2,Color("ffd044"),LOGO)
+	words(Vector2(left,83),game.cargo.hunt.title()+" / DOCKED" if game.recovery_mode else "DELIVERY MAYHEM / ROUND COMPLETE",15 if compact else 18,Color("d9c0e4"))
+	wrapped(Vector2(left,129 if compact else 137),recovery_verdict() if game.recovery_mode else run.verdict(),22 if compact else 26,design.x-left*2,Color("ffd044"),LOGO)
 	var time_value:="%d:%02d" % [displayed_seconds/60,displayed_seconds%60]
 	var rows:Array=[["MANIFEST","%02d / %02d DELIVERED" % [displayed_manifest,game.cargo.quota]],["ROUND TIME",time_value+" / NO DEADLINE"],["TRUCK ENERGY USED","%d%%" % displayed_energy],["PACKAGE SCRAMBLE","%02d AUTO-COLLECTED" % displayed_recovered if game.cargo.spilled else "LOAD STAYED SECURED"]]
 	if game.recovery_mode:
 		rows[0][1]="%d / %d RECOVERED" % [displayed_manifest,game.cargo.quota]
+		rows[1][0]="SEARCH TIME"
+		var record:Dictionary=game.fleet.recovery_records.get(game.cargo.hunt.title(),{})
+		if not record.is_empty():
+			var best:=floori(record.fastest)
+			rows[1][1]=time_value+" / BEST %d:%02d" % [best/60,best%60]
+		rows[2]=["DAMAGE TAKEN","%d ENERGY" % displayed_energy]
 		rows[3]=["COLLISIONS","%d   /   %d SPILLED" % [game.cargo.collision_count,game.cargo.packages.size()]]
 	for i in rows.size():
 		var y:float=(179+i*54) if compact else (180+i*40)

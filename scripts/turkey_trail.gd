@@ -112,10 +112,10 @@ func interact() -> void:
 		"info":copy.text="Turkey Trail hires independent couriers. Complete the Market Shop's on-foot parcel assignment first, then return here for harvest work. The farm supplies the delivery turkey.";primary.text="BACK TO CURRENT ASSIGNMENT"
 		"offer":copy.text="Part-time harvest work! Borrow our Gobble Express turkey and take one produce parcel to the Market Harvest Desk. Park, dismount and hand it over. Your bonus: one collectible power orb from our promotional shipment. Paperwork stamp: H-17. DEMO CONTRACT: open year-round.";primary.text="ACCEPT JOB / BORROW TURKEY"
 		"delivery":copy.text="Market Harvest Desk / correct produce parcel. Hand it over to complete this unique assignment and receive one promotional orb. Bring the borrowed turkey within 10 m.";primary.text="HAND OVER HARVEST PARCEL"
-		"return":copy.text="Thanks for bringing our turkey back! Your orb stays in your inventory. The turkey belongs to the farm; this does not grant permanent vehicle ownership.";primary.text="RETURN BORROWED TURKEY"
-		"done":copy.text="Turkey returned. Your harvest bonus was issued once. That was the last available job. Explore town or open Inventory to review your orbs.";primary.text="CONTINUE EXPLORING"
+		"return":copy.text="Gobble Express is home! Keep the orb. When the H-17 crate arrived, the barn radio played three notes. Now your bonus is doing it too.";primary.text="RETURN BORROWED TURKEY"
+		"done":copy.text="The turkey is off duty. The H-17 stamp on the bonus crate matches the one on that FedUp paperwork. Whoever packed it left the supplier line blank.";primary.text="CONTINUE EXPLORING"
 	if game.recovery_mode and prompt=="offer":
-		copy.text="Borrow the turkey and recover one missing harvest parcel in the gold search area. Dock at FedUp for one power orb, then return the turkey here. Supplier unknown. Paperwork stamped H-17."
+		copy.text="Borrow Gobble Express. Find our missing harvest box in the gold area and dock at FedUp. You get one power orb. We get the turkey back. The bonus crate says H-17. No supplier listed."
 	cancel.text="NOT NOW";panel.show()
 
 func confirm() -> void:

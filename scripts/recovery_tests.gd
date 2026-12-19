@@ -9,10 +9,26 @@ func frames(n:int) -> void:
 func run(game:Node) -> void:
 	game.start_drive()
 	await frames(16)
+	var records:=preload("res://scripts/fleet_progress.gd").new()
+	records.path="user://v3_record_test.cfg"
+	var ticket:={"job_id":"slow","packages":8,"medal":"GOLD","mission":"test","seconds":50.0}
+	check(records.award(ticket) and not records.award(ticket),"record only once")
+	ticket.job_id="fast";ticket.medal="BRONZE";ticket.seconds=30.0
+	check(records.award(ticket),"second receipt")
+	var restored:=preload("res://scripts/fleet_progress.gd").new()
+	restored.path=records.path;restored.load_progress()
+	check(restored.deliveries==2 and restored.recovery_records.get("test",{})=={"best":"GOLD","fastest":30.0},"independent saved bests")
 	var c:Node=game.cargo
 	var h:Node=c.hunt
 	var v:Node=game.van
 	var cam:Node=game.fixed_camera
+	check(c.impact_damage(.18)==0 and c.impact_damage(.34)<=2,"bump")
+	check(c.impact_damage(.35)>=5 and c.impact_damage(.69)<=12,"bonk")
+	check(c.impact_damage(.7)>=15 and c.impact_damage(1)==30,"crash")
+	check(h.medal()=="GOLD","clean rating")
+	c.collision_count=3
+	check(h.medal()=="SILVER","three contacts cap gold")
+	c.collision_count=0
 	check(not c.arcade_run.marker.visible and game.package_launch==null,"route suppressed")
 	check(h.sites.size()==8 and h.sites==h.selection(712),"deterministic manifest")
 	for tier in h.POOLS:
@@ -66,8 +82,9 @@ func run(game:Node) -> void:
 		check(c.recovered==i+1 and not h.collect(i),"only once "+str(i))
 	v.position=Vector3(-26,.1,51.5)
 	await frames(4)
-	c.damage_hit(1);c.damage_hit(1);c.damage_hit(1)
+	for hit in 4:c.damage_hit(1)
 	await frames(12)
+	check(c.recovered==5 and c.ledger.aboard()==0 and h.medal()=="BRONZE","five found survive wreck")
 	check(c.packages.size()==5 and c.on_foot and c.ledger.unsecured_count()==5,"spill collected IDs only")
 	for item in c.packages:
 		if item.state=="loose":
@@ -101,7 +118,12 @@ func run(game:Node) -> void:
 	v.position.z+=1;v.velocity=Vector3(8,0,0);v.yaw_rate=2
 	await frames(12)
 	check(v.global_transform.is_equal_approx(entry) and not c.on_foot and v.velocity==Vector3.ZERO and not c.complete,"secure through hold")
-	await frames(70)
+	block.size=Vector3(.7,2,12)
+	await frames(65)
+	check(v.dock_locked and not c.complete and game.fleet.deliveries==before,"all lanes blocked")
+	block.size=Vector3(.7,2,.7)
+	await frames(12)
+	check(c.ledger.aboard()==8 and h.receipt.get("medal")=="BRONZE","repair preserves rating and IDs")
 	check(c.complete and game.fleet.deliveries==before+1 and c.ledger.receipt(true,true).is_empty(),"single receipt")
 	var pose:Transform3D=v.global_transform
 	check(absf(c.checkpoint.to_local(v.position).x)>2,"occupied center avoided")
@@ -115,7 +137,7 @@ func run(game:Node) -> void:
 	c.next_stage();await frames(5)
 	check(h.sites!=old_sites and c.ledger.job_id!=old and h.parcels.size()==8 and c.recovered==0 and v.active and not v.dock_locked,"new shift")
 	# An empty wreck and a later disable must both allow roadside repair.
-	c.damage_hit(1);c.damage_hit(1);c.damage_hit(1)
+	for hit in 4:c.damage_hit(1)
 	await frames(6)
 	check(c.on_foot and c.packages.is_empty() and c.can_repair_truck(),"empty wreck can repair")
 	c.interact();c.interact();await frames(4)

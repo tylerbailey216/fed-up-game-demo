@@ -36,14 +36,16 @@ func run(scene:Node) -> void:
 	check(game.van.dock_locked and story.state=="delivery","report holds dock")
 	await proceed()
 	check(story.state=="call","dispatch")
-	story.advance();story.skip()
+	story.advance()
+	for line in story.conversation().size():story.advance()
 	check(story.recalling() and not game.van.dock_locked and not game.cargo.hunt.visible,"recall")
 	game.van.position=story.target+Vector3(0,.1,5)
 	await frames(460)
 	check(story.state=="revealed","reveal")
 	story.advance()
 	await frames(110)
-	check(ledger.egg=="inventory","intact original orb")
+	check(ledger.egg=="inventory" and ledger.orb_count()==1 and story.tracking_signal(),"intact original orb")
+	check(story.conversation()==story.FOLLOW_UP,"follow-up acknowledges stored orb")
 	await proceed()
 	await recover()
 	await proceed()
@@ -51,14 +53,17 @@ func run(scene:Node) -> void:
 		story.ignore_call()
 		await frames(6)
 		check(story.state=="assignment" and game.cargo.hunt.visible,"assignment")
+		var hunt:Node=game.cargo.hunt
+		check(hunt.mission==i+1 and hunt.sites.size()==8,"job selection")
+		check(not story.dispatch.can_complete(),"no credit with missing cargo")
+		var before:int=game.fleet.deliveries
 		if i==0:
-			game.cargo.peak_damage=99
-			var before:int=game.fleet.deliveries
-			await recover()
-			check(story.state=="assignment_failed" and game.fleet.deliveries==before,"reject failed shift")
-			story.advance()
-			await frames(6)
+			game.cargo.damage_hit(1);game.cargo.damage_hit(1)
+			story.dispatch.vehicles=7
+		elif i==1:game.cargo.damage_hit(1)
 		await recover()
+		check(game.fleet.recovery_records.get(hunt.title(),{}).get("best")==hunt.receipt.get("medal"),"record by assignment")
+		check(game.fleet.deliveries==before+1 and story.dispatch.history.back().get("medal")==["BRONZE","SILVER","GOLD"][i],"dock credit and medal %d" % i)
 		await proceed()
 	check(story.state=="disciplinary","review")
 	story.skip();story.advance()

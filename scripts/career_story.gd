@@ -193,7 +193,7 @@ func refresh_panel() -> void:
 	next_orb.visible=prompt=="orb_inventory" and ledger.orb_count()>1
 	if prompt=="source":
 		heading.text="A SIGNAL ANSWERS"
-		message.text="The orb pulls toward a concealed transmitter. A voice replies: 'Our missing power source! Please return it.' Returning it removes its effects."
+		message.text="The transmitter plays three notes. A voice answers. 'Courier, that orb powers our beacon. Please send it home.' A second H-17 signal flickers near Turkey Trail. Returning this orb ends its effects."
 		primary.disabled=false;primary.text="RETURN POWER ORB";secondary.text="KEEP IT FOR NOW";secondary.visible=true;return
 	if prompt=="orb_inventory":
 		inventory_ui.refresh();return
@@ -201,18 +201,18 @@ func refresh_panel() -> void:
 	if prompt=="civilian_job":
 		var state:String=ledger.contracts.get("market_recovery","")
 		heading.text="MARKET SHOP / INDEPENDENT WORK"
-		message.text="Our parcel was left down the street. Bring it back on foot and earn $25. No company vehicle needed." if state.is_empty() else ("Walk over the marked parcel, then return here. The shop parcel is separate from FedUp cargo." if state=="accepted" else ("That's our parcel! Hand it over to receive your $25 payment." if state=="carrying" else "Thanks for the help! Payment received once. You're free to explore. Balance: $%d." % ledger.money))
+		message.text="FedUp lost our parcel down the street. Find the gold box on foot and bring it back for $25. You can keep the stories about your last boss." if state.is_empty() else ("Walk over the marked parcel, then return here. The shop parcel is separate from FedUp cargo." if state=="accepted" else ("That's our parcel! Hand it over to receive your $25 payment." if state=="carrying" else "Thanks! Turkey Trail needs a finder too. Their bonus crates keep humming. Balance $%d." % ledger.money))
 		primary.text="ACCEPT JOB / $25" if state.is_empty() else ("HAND OVER PARCEL / COLLECT $25" if state=="carrying" else "CONTINUE EXPLORING")
 		secondary.text="NOT NOW";secondary.visible=state.is_empty();return
 	heading.text="OUT OF UNIFORM / ANOTHER BEGINNING"
-	message.text="Employment terminated. Leave your company uniform here. Something is glowing beneath the cardboard..." if prompt=="uniform" else ("A black, hex-patterned power orb. Take it with you, or leave it here and keep exploring. Your uniform will remain in this dumpster." if prompt=="egg" else "Your uniform is still stored here. The orb is in your inventory. Neither object has been consumed.")
+	message.text=("Return your uniform here. Your orb is humming in time with the scanner under the cardboard." if ledger.egg=="inventory" else "Leave your uniform here. Under the cardboard, something stamped H-17 is glowing through two layers of company policy.") if prompt=="uniform" else ("A black orb floats out of an H-17 carton. Violet hexagons pulse across it. The label says POWER SOURCE. The disposal slip says PAPER ONLY." if prompt=="egg" else "Your uniform is here. The H-17 paperwork gives a weight, a tracking number and absolutely no supplier.")
 	primary.text="RETURN UNIFORM" if prompt=="uniform" else ("TAKE THE ORB" if prompt=="egg" else ("OPEN ORB INVENTORY" if ledger.egg=="inventory" else "CONTINUE ON FOOT"))
 	secondary.text="NOT YET" if prompt=="uniform" else "LEAVE ORB / KEEP EXPLORING";secondary.visible=prompt!="stored"
 
 func choose_primary() -> void:
 	if prompt=="stored" and ledger.egg=="inventory":open_inventory();return
 	if prompt=="source":
-		ledger.return_orb();game.cargo.actor.mark_checkpoint();game.van.notify_driver("POWER SOURCE RETURNED / THANK YOU, COURIER / DEMO STORY COMPLETE");close_panel();return
+		ledger.return_orb();game.cargo.actor.mark_checkpoint();game.van.notify_driver("POWER RESTORED / FOLLOW THE NEXT SIGNAL");close_panel();return
 	if prompt=="orb_inventory":
 		inventory_ui.primary_action();return
 	if prompt=="civilian_job":

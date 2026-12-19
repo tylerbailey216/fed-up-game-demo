@@ -72,6 +72,11 @@ func minimum_energy() -> int:
 	return int(definition().minimum_energy)
 
 func call_message() -> String:
+	if story.game.cargo.hunt:
+		var reply:="Eight boxes back. Nine scans. That extra H-17 signal is still out there. Answer for the recall."
+		if story.game.career.ledger.egg=="inventory":reply="All eight back. Your orb just pinged our scanner again. Answer to trace the signal."
+		var consequences:Array=["Ignore for Construction Cleanup near the ramps.","Ignore again for Rush Hour Recovery in heavier traffic.","Employment at risk! Ignore for a final city sweep and mandatory review."]
+		return reply+" "+consequences[mini(ignores,2)]
 	if ignores==2:return "Two calls ignored. Employment at risk. Ignore again for the FINAL assignment: 80% energy, then a mandatory disciplinary call."
 	return "Suspicious cargo reported. Ignore for assignment %d: %d%% energy, max 5 contacts per category. Answer or fast-forward to accept recall." % [ignores+1,int(definitions[mini(ignores,2)].minimum_energy)]
 
@@ -84,6 +89,9 @@ func start_attempt(resuming:bool) -> void:
 	story.state="assignment";story.report_dismissed=true
 	configure_world();save_progress()
 	story.lock_driver(false)
+	if story.game.cargo.hunt:
+		story.game.van.notify_driver(story.game.cargo.hunt.title()+" / RECOVER EIGHT AND DOCK")
+		return
 	story.game.van.notify_driver("%s / %d%% ENERGY / MAX 5 CONTACTS EACH%s" % [str(definition().title),minimum_energy()," / EMPLOYMENT AT RISK" if ignores==2 else ""] if not resuming else "ASSIGNMENT RESTARTED / SAME IGNORED CALL / NO EXTRA IGNORE")
 
 func configure_world() -> void:
@@ -154,10 +162,14 @@ func requirements_met() -> bool:
 
 func record(result:String) -> void:
 	history.append({"assignment":ignores,"attempt":attempt,"job":story.game.cargo.ledger.job_id,"result":result,"pedestrians":pedestrians,"vehicles":vehicles,"minimum_energy":100-peak_damage,"seconds":elapsed})
+	if story.game.cargo.hunt and result=="passed":
+		history.back()["medal"]=story.game.cargo.hunt.receipt.medal
+		history.back()["mission"]=story.game.cargo.hunt.title()
 	save_progress()
 
 func can_complete() -> bool:
 	if not active:return true
+	if story.game.cargo.hunt:return story.game.cargo.ledger.ready()
 	if failed:return false
 	if requirements_met():return true
 	failed=true;record("failed");story.state="assignment_failed";story.game.cargo.popup_time=0;story.lock_driver(true)

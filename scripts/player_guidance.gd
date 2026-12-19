@@ -33,6 +33,7 @@ static func raw_step(cargo:Node) -> Dictionary:
 	if cargo.spilled and not cargo.load_restored:
 		var item:Dictionary=cargo.safety.nearest()
 		return {"text":"WALK OVER BOXES / %d LEFT" % cargo.remaining_packages(),"target":item.body.global_position if not item.is_empty() else game.van.global_position,"label":"RECOVER BOXES"}
+	if cargo.complete and cargo.get("hunt"):return {"text":"MANIFEST CLOSED / CHECK DISPATCH","target":cargo.checkpoint_position,"label":"DISPATCH"}
 	if cargo.complete:return {"text":"DELIVERY COMPLETE / DISPATCH CALL INCOMING","target":cargo.checkpoint_position,"label":"DELIVERY COMPLETE"}
 	var launch:Node=game.package_launch
 	if launch and launch.guidance_active():

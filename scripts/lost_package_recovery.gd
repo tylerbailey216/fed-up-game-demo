@@ -23,7 +23,6 @@ var flash:=0.0
 var receipt:Dictionary={}
 var pose:Transform3D
 var inside:=false
-var picked:=0
 var capture:=false
 
 func _ready() -> void:
@@ -31,13 +30,31 @@ func _ready() -> void:
 	capture=OS.has_feature("web") and bool(JavaScriptBridge.eval("location.hostname==='127.0.0.1' && new URLSearchParams(location.search).has('capture')"))
 	reset()
 
+# Only mix sites from the approved pools. Each assignment still totals eight.
+const JOBS:=[
+	{"title":"MISPLACED MANIFEST","mix":MIX},
+	{"title":"CONSTRUCTION CLEANUP","mix":[1,4,3]},
+	{"title":"RUSH HOUR RECOVERY","mix":[6,1,1]},
+	{"title":"LAST CALL / CITY SWEEP","mix":[2,3,3]}]
+var mission:=0
+
+func title() -> String:
+	return "TURKEY TRAIL" if harvest else JOBS[mission].title
+
+func medal() -> String:
+	# A roadside repair restores driving energy, never the shift's record.
+	if cargo.spilled or cargo.arcade_run.energy_used>45:return "BRONZE"
+	if cargo.arcade_run.energy_used<=10 and cargo.collision_count<=2:return "GOLD"
+	return "SILVER"
+
 func selection(seed_value:int) -> Array[Vector3]:
 	var rng:=RandomNumberGenerator.new()
 	rng.seed=seed_value
 	var chosen:Array[Vector3]=[]
-	for tier in MIX.size():
+	var mix:Array=JOBS[mission].mix
+	for tier in mix.size():
 		var pool:Array=POOLS[tier].duplicate()
-		for i in MIX[tier]:
+		for i in mix[tier]:
 			var pin:Vector2=pool.pop_at(rng.randi_range(0,pool.size()-1))
 			chosen.append(Vector3(pin.x,.78,pin.y))
 	return chosen
@@ -51,10 +68,12 @@ func suspend() -> void:
 func reset(farm_job:="") -> void:
 	show()
 	harvest=not farm_job.is_empty()
+	var dispatch:RefCounted=game.incident.dispatch if game.incident else null
+	mission=dispatch.ignores if dispatch and dispatch.active and not harvest else 0
 	for node in parcels.values():node.queue_free()
 	parcels.clear()
 	phase=Phase.SEARCH
-	hold=0;idle=0;flash=0;picked=0;inside=false;receipt={}
+	hold=0;idle=0;flash=0;cargo.recovered=0;inside=false;receipt={}
 	var next:=selection(712 if (game.automated_run or capture) and sites.is_empty() else randi())
 	if game.automated_run and not sites.is_empty():next=selection(713)
 	while next==sites:next=selection(randi())
@@ -93,9 +112,9 @@ func collect(id:int) -> bool:
 	if not cargo.ledger.collect(id):return false
 	var box:Node3D=parcels[id]
 	parcels.erase(id)
-	cargo.recovered=cargo.ledger.aboard()
-	picked+=1;flash=1.1;idle=0
-	game.gameplay_feedback.pickup(box.position,picked,cargo.quota)
+	cargo.recovered+=1
+	flash=1.1;idle=0
+	game.gameplay_feedback.pickup(box.position,cargo.ledger.aboard(),cargo.quota)
 	var tween:=box.create_tween().set_parallel()
 	tween.tween_property(box,"position",game.van.position+Vector3.UP*2,.21)
 	tween.tween_property(box,"scale",Vector3.ONE*.03,.21)
@@ -119,7 +138,7 @@ func capture_frame() -> void:
 		elif command=="box" and not parcels.is_empty():van.position=sites[parcels.keys()[0]]-Vector3.UP*.7
 		van.speed=0;van.planar_velocity=Vector3.ZERO;van.velocity=Vector3.ZERO
 		previous=van.position
-	var state:={"count":cargo.recovered,"story":game.incident.state if game.incident else "","done":cargo.complete,"cuts":game.highway.cutaway_count,"bearing":game.fixed_camera.bearing,"hold":hold,"flash":flash,"pos":[game.van.position.x,game.van.position.z]}
+	var state:={"count":cargo.recovered,"secured":cargo.ledger.aboard(),"loose":cargo.ledger.unsecured_count(),"medal":receipt.get("medal",""),"story":game.incident.state if game.incident else "","done":cargo.complete,"cuts":game.highway.cutaway_count,"bearing":game.fixed_camera.bearing,"hold":hold,"flash":flash,"pos":[game.van.position.x,game.van.position.z]}
 	JavaScriptBridge.eval("window.recoveryState="+JSON.stringify(state))
 
 func tick(delta:float) -> void:
@@ -169,6 +188,9 @@ func advance_dock(delta:float) -> void:
 		if dispatch and not harvest and not dispatch.can_complete():return
 		receipt=cargo.ledger.receipt(true,true)
 		if receipt.is_empty():return
+		receipt["medal"]=medal()
+		receipt["mission"]=title()
+		receipt["seconds"]=cargo.arcade_run.elapsed
 		pose=Transform3D(cargo.checkpoint.global_basis,at_bay)
 		phase=Phase.DOCKED
 		cargo.complete=true;van.delivery_complete=true
@@ -202,21 +224,22 @@ func areas() -> Array[Vector3]:
 
 func guidance() -> Dictionary:
 	var at:Vector3=cargo.player_position()
-	var step:={"text":"RECOVER PACKAGES  %d / 8" % cargo.recovered,"label":"SEARCH GOLD AREAS","target":at,"navigate":false}
-	if phase==Phase.DOCKED:step.text="SHIFT COMPLETE";step.label="MISPLACED MANIFEST"
+	var step:={"text":"%d / %d FOUND" % [cargo.recovered,cargo.quota],"label":"SEARCH GOLD AREAS","target":at,"navigate":false}
+	if phase==Phase.DOCKED:step.text="SHIFT COMPLETE";step.label=title()
 	elif cargo.on_foot:
-		step.target=game.van.position;step.navigate=true;step.label="YOUR VAN"
-		step.text="REPAIR YOUR VAN" if cargo.can_repair_truck() else "RETURN TO YOUR VAN"
-		if cargo.can_repair_truck():step.label=preload("res://scripts/vehicle_access.gd").instruction(game,"REPAIR VAN")
-		elif cargo.can_enter_truck():step.label=preload("res://scripts/vehicle_access.gd").instruction(game,"ENTER VAN")
+		var ride:="TURKEY" if harvest else "VAN"
+		step.target=game.van.position;step.navigate=true;step.label="YOUR "+ride
+		step.text=("REPAIR YOUR " if cargo.can_repair_truck() else "RETURN TO YOUR ")+ride
+		if cargo.can_repair_truck():step.label=preload("res://scripts/vehicle_access.gd").instruction(game,"REPAIR "+ride)
+		elif cargo.can_enter_truck():step.label=preload("res://scripts/vehicle_access.gd").instruction(game,"ENTER "+ride)
 		if cargo.ledger.unsecured_count()>0:
-			step.text="RECOVER %d SPILLED" % cargo.ledger.unsecured_count()
+			step.text="%d SECURED / %d LOOSE" % [cargo.ledger.aboard(),cargo.ledger.unsecured_count()]
 			step.label="WALK TO BOX"
 			var best:=INF
 			for item in cargo.packages:
 				if item.state=="loose" and is_instance_valid(item.body) and at.distance_to(item.body.position)<best:
 					step.target=item.body.position;best=at.distance_to(step.target)
-	elif game.van.overturned:step.text="RIGHT YOUR VAN";step.label="WAIT UNTIL SETTLED"
+	elif game.van.overturned:step.text="RIGHT YOUR VEHICLE";step.label="WAIT UNTIL SETTLED"
 	elif phase==Phase.DOCKING:step.text="DOCKING";step.label="WAIT FOR CLEAR BAY" if hold>=.8 else "HOLD POSITION"
 	elif cargo.ledger.ready():
 		step.text="ENTER THE GOLD BAY" if inside else "RETURN TO FEDUP"
@@ -224,12 +247,14 @@ func guidance() -> Dictionary:
 	elif inside:
 		step.text="%d PACKAGES REMAINING" % (cargo.quota-cargo.recovered)
 		step.label="FIND THE HARVEST PARCEL" if harvest else "RETURN WITH ALL EIGHT"
-	elif flash>0:step.text="PACKAGE FOUND  %d / 8" % cargo.recovered
+	elif flash>0:step.text="%d / %d SECURED" % [cargo.ledger.aboard(),cargo.quota]
 	elif stronger() and not parcels.is_empty():
 		var best:=INF
 		for area in areas():
 			if area.distance_to(at)<best:best=area.distance_to(at);step.target=area
 		step.label="SEARCH AREA";step.navigate=true
-	if harvest and not cargo.ledger.ready() and not cargo.on_foot and phase==Phase.SEARCH:
-		step.text="FIND THE HARVEST PARCEL"
+	if phase==Phase.SEARCH and not cargo.on_foot and not cargo.ledger.ready() and not game.van.overturned and not game.van.wrecked:
+		if harvest:step.text="FIND THE HARVEST PARCEL"
+		elif cargo.recovered==0 and not inside:
+			step.text=["EIGHT MISSING / SEARCH DOWNTOWN","SEARCH THE ROADWORKS / 0 OF 8","HEAVY TRAFFIC / FIND EIGHT","FINAL SWEEP / FIND EIGHT"][mission]
 	return step

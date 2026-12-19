@@ -111,7 +111,7 @@ func spill() -> void:
 	spilled=true;game.van.cargo_open=true
 	ledger.lose_load()
 	if hunt:
-		recovered=0
+		# Found IDs survive a spill. Only the secured count starts over.
 		game.gameplay_feedback.last_pickup_count=0
 	if game.package_launch:recovered=quota-ledger.unsecured_count()
 	for i in quota:drop_package()
@@ -143,7 +143,12 @@ func drop_package() -> void:
 
 func impact_damage(level:float) -> float:
 	# Per distinct contact, based on its closing speed (van collision_level).
-	# A glancing bump costs 6; a maximum impact costs 44 energy.
+	if hunt:
+		var severity:=clampf(level,.18,1.0)
+		if severity<.35:return remap(severity,.18,.35,0,2)
+		if severity<.7:return remap(severity,.35,.7,5,12)
+		return remap(severity,.7,1.0,15,30)
+	# Preserve the original curve for other modes and historical fixtures.
 	return lerpf(6.0,44.0,pow(clampf((level-.18)/.82,0,1),1.35))
 
 func damage_hit(level:float) -> void:
@@ -159,6 +164,8 @@ func damage_hit(level:float) -> void:
 		game.van.wrecked=true;game.van.engine_on=false;game.van.cruise=false
 		if not spilled:spill()
 		else:game.van.notify_driver("TRUCK DISABLED / CARGO SECURED / EXIT AND REPAIR BESIDE VEHICLE")
+	elif hunt and level<.35:return
+	elif hunt and level<.7 and ledger.aboard()>0:game.van.notify_driver("BONK! / CARGO RATTLED / LOAD SECURE")
 	else:game.van.notify_driver("LOW TRUCK ENERGY / LOAD SECURED" if damage>=65 else "TRUCK DAMAGED / LOAD SECURED")
 
 func next_stage() -> void:
@@ -280,8 +287,8 @@ func recover_package(item:Dictionary) -> void:
 	item.state="returning"
 	# Credit contact immediately. The star flight is presentation, never a
 	# second pickup or a requirement to approach the rear of the truck.
-	recovered+=1
-	if is_instance_valid(game.get("gameplay_feedback")):game.gameplay_feedback.pickup(item.body.global_position,recovered,quota)
+	if not hunt:recovered+=1
+	if is_instance_valid(game.get("gameplay_feedback")):game.gameplay_feedback.pickup(item.body.global_position,ledger.aboard() if hunt else recovered,quota)
 	item.body.freeze=true;item.body.collision_layer=0;item.body.collision_mask=0;item.body.hide()
 	var effect:=preload("res://scripts/package_return.gd").new();effect.cargo=self;effect.item=item;add_child(effect)
 

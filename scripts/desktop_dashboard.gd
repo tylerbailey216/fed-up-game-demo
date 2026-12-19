@@ -33,7 +33,7 @@ static func draw(c:Control) -> void:
 	controls(c)
 	if c.cargo.game.incident and c.cargo.game.incident.state=="assignment":
 		var rules:RefCounted=c.cargo.game.incident.dispatch
-		c.caption(Vector2(278,529),"PLAN %d / ENERGY %d%% MIN / PEOPLE %d/5 / CARS %d/5" % [rules.ignores,rules.minimum_energy(),rules.pedestrians,rules.vehicles],15,GOLD,true)
+		c.caption(Vector2(278,529),"RECOVER EIGHT AND DOCK / DAMAGE AFFECTS YOUR MEDAL" if c.cargo.hunt else "PLAN %d / ENERGY %d%% MIN / PEOPLE %d/5 / CARS %d/5" % [rules.ignores,rules.minimum_energy(),rules.pedestrians,rules.vehicles],15,GOLD,true)
 
 static func instruments(c:Control) -> void:
 	c.caption(Vector2(850,568),"TRUCK / LIVE INSTRUMENTS",14,GOLD,true)
@@ -58,13 +58,13 @@ static func worker(c:Control) -> void:
 	if c.cargo.game.package_launch and c.cargo.game.package_launch.panel.visible:
 		c.caption(Vector2(850,568),"DELIVERY / AIMING" if c.cargo.game.package_launch.aiming else "DELIVERY / READY TO TOSS",16,GOLD,true)
 		return
-	var career:bool=c.cargo.game.career and c.cargo.game.career.active()
+	var career:bool=c.cargo.game.career and c.cargo.game.career.active() and not (c.cargo.hunt and c.cargo.hunt.visible)
 	var exploring:bool=career and c.cargo.game.seasonal and c.cargo.game.seasonal.exploring()
 	Ink.icon(c,"exit",Vector2(864,581),.65,CYAN)
 	c.caption(Vector2(887,588),"ON FOOT / EXPLORE" if career else "ON FOOT / PACKAGE RECOVERY",19,GOLD,true)
 	if career:
 		c.caption(Vector2(854,618),"TURKEY RETURNED" if exploring else "ORB SECURED" if c.cargo.game.career.ledger.egg=="inventory" else "NEW BEGINNING",24,CREAM,true)
-	else:c.caption(Vector2(854,620),c.package_counter_text() if c.cargo.spilled else "LOAD SECURED",29,c.package_counter_color(),true)
+	else:c.caption(Vector2(854,620),c.package_counter_text() if c.cargo.spilled or c.cargo.hunt else "LOAD SECURED",29,c.package_counter_color(),true)
 	if c.cargo.can_enter_truck():
 		Ink.plate(c,Rect2(850,634,390,35),true,true)
 		c.caption(Vector2(865,659),"X  ENTER TURKEY" if c.cargo.game.seasonal and c.cargo.game.seasonal.borrowed() else "X  ENTER TRUCK",19,GOLD,true)
@@ -90,4 +90,4 @@ static func controls(c:Control) -> void:
 	c.caption(at+Vector2(0,52),hint,17,GOLD,true)
 	c.caption(at+Vector2(0,77),(("A / RT: GAS   B / LT: BRAKE   L1/R1: CAMERA   SELECT: DASHBOARD" if c.cargo.game.zen else "A / RT: GAS   B / LT: BRAKE   L1/R1: CAMERA   SELECT: INVENTORY") if pad else "DRAG: CAMERA   G: RESET   C: VIEW   M: GPS"),15,CYAN,true)
 	if pad:
-		c.caption(at+Vector2(0,103),("STICK: STEER / RIGHT STICK: CAMERA / START: PAUSE" if c.cargo.game.zen else "STICK: DIRECTION / RIGHT STICK: CAMERA / R3: VIEW / START: PAUSE") if not walking else "PAD: STICK WALK / STICK CLICK RUN / WEST INTERACT / NORTH AIM",13,GOLD,true)
+		c.caption(at+Vector2(0,103),("STICK: STEER / RIGHT STICK: CAMERA / START: PAUSE" if c.cargo.game.zen else "STICK: DIRECTION / RIGHT STICK: CAMERA / R3: VIEW / START: PAUSE") if not walking else "PAD: STICK WALK / STICK CLICK RUN / WEST INTERACT",13,GOLD,true)

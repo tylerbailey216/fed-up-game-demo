@@ -23,7 +23,7 @@ func secured() -> bool:
 func aboard() -> int:
 	var count:=0
 	for state in manifest.values():
-		if state in ["aboard","recovered"]:count+=1
+		if state in ["aboard","recovered","submitted"]:count+=1
 	return count
 
 func ready() -> bool:

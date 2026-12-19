@@ -1,5 +1,5 @@
 extends Node3D
-## Delivery Mayhem's post-delivery alien incident. Combat is not enabled.
+## Misplaced Manifest recall and orb activation. Combat is not enabled.
 var game:Node
 var state:="delivery"
 var line:=0
@@ -18,22 +18,36 @@ var parked_position:=Vector3.ZERO
 var parked_vehicle_id:=""
 const REVEAL_SECONDS:=7.2
 const DISCIPLINARY_LINES=[
-	"Three ignored calls. Three assignments. Dispatch has escalated your file to a mandatory employment review.",
-	"Completing the deliveries does not resolve the unauthorized cargo report. Your supervisor will decide what happens next.",
-	"Your employment has ended. Leave the van here and return your uniform. Your story continues on foot."]
+	"Three calls. Three trips to the bay. You found every box and somehow lost our number.",
+	"The recoveries count. But the H-17 inquiry is still open, and you ignored three requests to help trace the signal.",
+	"Your employment ends here. Leave the van at the bay and return your uniform at the marked dumpster."]
 const LINES=[
-	["DISPATCH","Outstanding work! Every package accounted for. Just one minor issue."],
-	["DRIVER","What kind of issue?"],
-	["DISPATCH","One parcel is missing from the paperwork. It contains an unregistered power orb. Its energy signature is very unstable."],
-	["DRIVER","You sent me out with WHAT?!"],
-	["DISPATCH","The carton is stamped H-17, with no supplier name. We're reviewing who authorized it. Go back to Public Lane and bring that parcel in."],
-	["DRIVER","And if someone has already activated it?"],
-	["DISPATCH","Keep your distance. Someone else may be looking for it. RECALL ORDER: Public Lane / Cross Town."]]
+	["DISPATCH","Eight packages checked in. Our scanner insists on nine."],
+	["DRIVER","Did you count me? I was in the van."],
+	["DISPATCH","The extra scan is coming from Public Lane. The carton carries our tape and a stamp that says H-17. No supplier."],
+	["DRIVER","What did we lose this time?"],
+	["DISPATCH","Something that powers itself. Our cargo system just asked me to plug it into the building."],
+	["DRIVER","Please tell me you clicked Cancel."],
+	["DISPATCH","Twice. Stop by the signal at Public Lane and Cross Town. If anything lights up, stand back."]]
+const FOLLOW_UP=[
+	["DISPATCH","All eight accounted for. Your power orb just called the scanner."],
+	["DRIVER","Did it get through faster than I do?"],
+	["DISPATCH","It sent coordinates. Trace the answering signal at Public Lane and Cross Town. Keep the orb with you."]]
+
+func tracking_signal() -> bool:
+	return game.cargo.hunt!=null and game.career!=null and game.career.ledger.egg=="inventory"
+
+func conversation() -> Array:
+	return FOLLOW_UP if tracking_signal() else LINES
+
+func activation_message() -> String:
+	if tracking_signal():return "Your orb answered the signal. Same pulse, same H-17 stamp. Someone is using our cargo network to call it home."
+	return "An extraterrestrial power source. FedUp shipped it as office supplies. Store the intact orb and log the signal with Dispatch."
 
 func _ready() -> void:
 	process_mode=Node.PROCESS_MODE_PAUSABLE
 	parcel=preload("res://scripts/alien_parcel.gd").new();add_child(parcel);parcel.position=target;parcel.rotation.y=PI;parcel.hide()
-	marker=Label3D.new();marker.font=preload("res://assets/fonts/Bangers-Regular.ttf");marker.text="! RECALL / ALIEN PARCEL\nSTOP HERE";marker.position=target+Vector3.UP*4;marker.font_size=56;marker.pixel_size=.022;marker.modulate=Color("ffd044");marker.outline_size=12;marker.billboard=BaseMaterial3D.BILLBOARD_ENABLED;add_child(marker);marker.hide()
+	marker=Label3D.new();marker.font=preload("res://assets/fonts/Bangers-Regular.ttf");marker.text="! RECALL / H-17 SIGNAL\nSTOP HERE";marker.position=target+Vector3.UP*4;marker.font_size=56;marker.pixel_size=.022;marker.modulate=Color("ffd044");marker.outline_size=12;marker.billboard=BaseMaterial3D.BILLBOARD_ENABLED;add_child(marker);marker.hide()
 	panel=preload("res://scripts/incident_panel.gd").new();panel.story=self;game.hud.add_child(panel)
 	build_reveal_driver()
 	if game.dispatch_prototype:
@@ -58,12 +72,11 @@ func _process(delta:float) -> void:
 		if completion_age>=1.4:begin_call()
 	elif state=="recall":
 		if not game.cargo.on_foot and not game.van.wrecked and not game.flight.enabled and not game.flight.landing and game.van.position.distance_to(target)<7 and absf(game.van.speed)<1:
-			begin_hatching()
+			begin_activation()
 	elif state=="hatching":
 		clock+=delta
 		parcel.set_stage(0 if clock<1.3 else (1 if clock<3.0 else (2 if clock<4.8 else 3)))
 		parcel.animate_reveal(clock)
-		parcel.hatchling.look_up=.45
 		if clock>=REVEAL_SECONDS:state="revealed";marker.text="POWER ORB / LOCATION MARKED"
 	panel.visible=state in ["call","hatching","revealed","assignment_failed","disciplinary"]
 	if panel.visible:game.dashboard.queue_redraw()
@@ -88,10 +101,10 @@ func advance() -> void:
 	if state=="call":
 		if dispatch and not answered:answered=true;return
 		line+=1
-		if line>=LINES.size():begin_recall()
+		if line>=conversation().size():begin_recall()
 	elif state=="revealed":
 		if game.career and game.career.ledger.egg=="dumpster":
-			game.career.ledger.egg="inventory";game.career.ledger.save_progress()
+			game.career.ledger.egg="inventory";game.career.ledger.sync_orbs();game.career.ledger.save_progress()
 		state="report";report_dismissed=false;parcel.hide();reveal_driver.hide();marker.hide();game.cargo.checkpoint.show();lock_driver(false);game.van.delivery_complete=true
 
 func skip() -> void:
@@ -126,27 +139,32 @@ func build_reveal_driver() -> void:
 	reveal_driver.pixel_size=2.0/float(clip.height);reveal_driver.offset=Vector2(r[2]/2.0-(p[0]-r[0]),r[3]/2.0+(p[1]-r[1]-r[3]))
 	reveal_driver.shaded=false;reveal_driver.alpha_cut=SpriteBase3D.ALPHA_CUT_DISCARD;add_child(reveal_driver);reveal_driver.hide()
 
+# Retain the historical state token for the camera and regression fixtures.
 func begin_hatching() -> void:
+	begin_activation()
+
+func begin_activation() -> void:
 	state="hatching";clock=0;marker.hide();lock_driver(true)
 	parked_position=game.van.global_position;parked_vehicle_id=game.fleet.selected
 	var side:Vector3=game.van.global_basis.x*(game.van.vehicle_bounds.x*.5+1.0)
 	reveal_driver.global_position=parked_position+side+Vector3.UP*.05;reveal_driver.show()
 
 func reveal_caption() -> String:
-	if clock<1.3:return "You found the missing carton. Your vehicle is parked beside it. A violet glow leaks through the cardboard..."
-	if clock<3.0:return "The carton gives way: a black hexagonal shell, pulsing violet. Step back!"
-	if clock<4.8:return "The glowing hexagons brighten. Energy ripples across the intact shell..."
-	return "The intact orb levitates. A distant extraterrestrial signal answers its pulse."
+	if clock<1.3:return "Your orb hums near the H-17 carton. The scanner lights up in reply." if tracking_signal() else "FedUp tape. No address. A violet glow slips through the seams of the H-17 carton."
+	if clock<3.0:return "A pulse lifts your orb over the carton." if tracking_signal() else "The flaps spring open. A black power orb floats above the packing slips."
+	if clock<4.8:return "Violet hexagons flare across the intact surface. Every radio on the block plays the same three notes."
+	return "The orb rises. Somewhere beyond Earth, a signal answers."
 
 func reset() -> void:
 	if dispatch:dispatch.restore_world()
 	state="delivery";line=0;answered=false;clock=0;completion_age=0;report_dismissed=false;recalled_job=""
 	parcel.hide();parcel.set_stage(0);reveal_driver.hide();marker.hide();panel.hide();lock_driver(false)
 	game.cargo.checkpoint.show()
-	marker.text="! RECALL / ALIEN PARCEL\nSTOP HERE"
+	marker.text="! RECALL / H-17 SIGNAL\nSTOP HERE"
 
 func objective() -> String:
 	if state=="containment":return "CLICK / TAP TOSS GEM / HIT GOLD GEM 3 TIMES"
+	if state=="assignment" and game.cargo.hunt:return game.cargo.hunt.guidance().text
 	if state=="assignment" and dispatch:return "PLAN %d / PEOPLE %d/5 / CARS %d/5 / ENERGY %d%% (%d%% MIN) / " % [dispatch.ignores,dispatch.pedestrians,dispatch.vehicles,roundi(100-maxf(dispatch.peak_damage,game.cargo.peak_damage)),dispatch.minimum_energy()]+game.cargo.arcade_run.guidance()
 	if state=="disciplinary":return "MANDATORY DISPATCH REVIEW / NO FURTHER IGNORES"
 	if state=="assignment_failed":return "PERFORMANCE REVIEW / RETRY THIS ASSIGNMENT"

@@ -725,7 +725,7 @@ func build_ui() -> void:
 	if seasonal_enabled:start_button.text="START ASSIGNED VAN ROUTE"
 	if recovery_mode:
 		start_button.text="CONTINUE STORY" if assignment_active else "START RECOVERY"
-		choices.add_child(text_label("Follow your current story objective.\nMarket Shop and Turkey Trail share this career.\nOpen Inventory to manage power orbs." if assignment_active else "Search gold areas in any order. Drive near boxes.\nEnter the gold bay with all eight to auto-dock.\nDrag to rotate. G / hold VIEW to reset.",24))
+		choices.add_child(text_label("Follow your current story objective.\nMarket Shop and Turkey Trail share this career.\nOpen Inventory to manage power orbs." if assignment_active else "Dispatch lost eight boxes across town.\nSearch gold areas, then dock at the gold bay.\nDrive close to collect. Drag to rotate.",24))
 	elif arcade:choices.add_child(text_label("Stop at addresses. Exit, take & aim, then throw.\nLand both in orange targets. Finish at gold depot."+("\nDrag scene to look around. G / hold VIEW: reset." if highway.get("manual_arcade")==true else ""),24))
 	garage_button=button("Vehicle garage",open_garage,choices)
 	if recovery_mode:garage_button.hide()
@@ -976,7 +976,7 @@ func switch_location(start_on_load := false,destination:="") -> void:
 	if switching_location:
 		return
 	switching_location = true
-	await show_loading("CONFIRMED / LOADING YOUR ROUTE...")
+	await show_loading("CONFIRMED / LOADING DISTRICT...")
 	start_button.disabled = true
 	map_button.disabled = true
 	var selected:String=destination if not destination.is_empty() else (str(get_tree().get_meta("zen_location","city")) if arcade else "arcade")
@@ -986,7 +986,7 @@ func switch_location(start_on_load := false,destination:="") -> void:
 	get_tree().set_meta("game_mode","arcade" if selected=="arcade" else "zen")
 	if selected!="arcade":get_tree().set_meta("zen_location",selected)
 	if selected=="arcade" and get_tree().has_meta("zen_transfer"):get_tree().remove_meta("zen_transfer")
-	menu_title.text = "LOADING YOUR ROUTE..."
+	menu_title.text = "LOADING DISTRICT..."
 	get_tree().paused = false
 	van.active = false
 	van.dispose_roll_body()

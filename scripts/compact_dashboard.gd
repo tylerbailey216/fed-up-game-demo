@@ -61,7 +61,7 @@ func draw(c:Control) -> void:
 		elif career:hint="FOLLOW GOLD MARKER / INSPECT NEARBY"
 		if mayhem and c.cargo.game.incident and c.cargo.game.incident.state=="assignment":
 			var dispatch:RefCounted=c.cargo.game.incident.dispatch
-			hint="PLAN %d / ENERGY %d%% MIN / PEOPLE %d/5 / CARS %d/5" % [dispatch.ignores,dispatch.minimum_energy(),dispatch.pedestrians,dispatch.vehicles]
+			hint="RECOVER ALL EIGHT / DAMAGE AFFECTS YOUR MEDAL" if c.cargo.hunt else "PLAN %d / ENERGY %d%% MIN / PEOPLE %d/5 / CARS %d/5" % [dispatch.ignores,dispatch.minimum_energy(),dispatch.pedestrians,dispatch.vehicles]
 		if not walking and c.cargo and c.cargo.game.highway.get("manual_arcade")==true and (not c.cargo.game.incident or c.cargo.game.incident.state!="assignment"):hint="STICK: DIRECTION / GAS + BRAKE: SPEED"
 		if c.cargo and c.cargo.game.incident and c.cargo.game.incident.state in ["hatching","revealed","containment"]:hint="DISPATCH / INVESTIGATING THE PARCEL"
 		if mayhem and c.cargo.game.incident and c.cargo.game.incident.state=="assignment":text(c,Vector2(24,262),hint,18,GOLD)

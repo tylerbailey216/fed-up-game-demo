@@ -4,6 +4,7 @@ var catalog:Array=JSON.parse_string(FileAccess.get_file_as_string("res://data/pl
 var deliveries:=0
 var selected:="truck"
 var receipts:Array=[]
+var recovery_records:Dictionary={}
 var path:="user://fedup_fleet.cfg"
 var persistent:=true
 var save_error:=OK
@@ -32,6 +33,7 @@ func load_progress() -> void:
 		return
 	deliveries=maxi(0,int(cfg.get_value("progress","deliveries",0)))
 	receipts=cfg.get_value("progress","receipts",[])
+	recovery_records=cfg.get_value("progress","recovery_records",{})
 	selected=str(cfg.get_value("progress","vehicle","truck"))
 	if opportunities_enabled:
 		if int(cfg.get_value("progress","schema",1))<2:
@@ -64,11 +66,18 @@ func choose(id:String) -> bool:
 func award(receipt:Dictionary) -> bool:
 	if receipt.is_empty() or not receipt.has("job_id") or int(receipt.get("packages",0))<=0:return false
 	if receipts.has(str(receipt.job_id)):return false
+	if receipt.has("medal") and receipt.has("mission") and receipt.has("seconds"):
+		var grades:=["BRONZE","SILVER","GOLD"]
+		var record:Dictionary=recovery_records.get(receipt.mission,{})
+		if grades.find(receipt.medal)>grades.find(record.get("best","")):record["best"]=receipt.medal
+		record["fastest"]=minf(record.get("fastest",receipt.seconds),receipt.seconds)
+		recovery_records[receipt.mission]=record
 	receipts.append(str(receipt.job_id));deliveries+=1;refresh_opportunities();save_progress();return true
 
 func save_progress() -> void:
 	if not persistent:return
 	var cfg:=ConfigFile.new()
+	cfg.set_value("progress","recovery_records",recovery_records)
 	cfg.set_value("progress","deliveries",deliveries);cfg.set_value("progress","receipts",receipts)
 	cfg.set_value("progress","vehicle",selected)
 	if opportunities_enabled:
@@ -78,11 +87,11 @@ func save_progress() -> void:
 	if save_error==OK:save_error=DirAccess.rename_absolute(ProjectSettings.globalize_path(path+".tmp"),ProjectSettings.globalize_path(path))
 
 func snapshot() -> Dictionary:
-	return {"deliveries":deliveries,"selected":selected,"receipts":receipts.duplicate(),"owned":owned.duplicate(),"discovered":discovered.duplicate(),"facts":facts.duplicate(),"completed_contracts":completed_contracts.duplicate(),"contract_jobs":contract_jobs.duplicate(),"active_contract":active_contract}
+	return {"deliveries":deliveries,"selected":selected,"receipts":receipts.duplicate(),"recovery_records":recovery_records.duplicate(true),"owned":owned.duplicate(),"discovered":discovered.duplicate(),"facts":facts.duplicate(),"completed_contracts":completed_contracts.duplicate(),"contract_jobs":contract_jobs.duplicate(),"active_contract":active_contract}
 
 func restore_snapshot(value:Dictionary) -> void:
 	for key in value:
-		if key in ["deliveries","selected","receipts","owned","discovered","facts","completed_contracts","contract_jobs","active_contract"]:set(key,value[key])
+		if key in ["deliveries","selected","receipts","recovery_records","owned","discovered","facts","completed_contracts","contract_jobs","active_contract"]:set(key,value[key])
 
 func has_opportunity(id:String) -> bool:
 	for definition in opportunities.values():
