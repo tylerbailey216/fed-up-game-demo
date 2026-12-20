@@ -662,6 +662,9 @@ func fixed_arcade_view() -> bool:
 	return is_instance_valid(location_world) and location_world.get("is_arcade")==true
 
 func _physics_process(delta: float) -> void:
+	# These states skip the driving update that normally fades a skid.
+	if dock_locked or not active or driver_on_foot or delivery_complete or wrecked or overturned:
+		tire_squeal = 0.0
 	if dock_locked or not active:
 		return
 	if fleet_flight and (wrecked or overturned or driver_on_foot):fleet_flight.cancel()

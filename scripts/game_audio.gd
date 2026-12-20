@@ -87,7 +87,7 @@ func _process(delta: float) -> void:
 	level("engine_load",motor*engine*van.throttle_load*0.30,clampf(van.rpm/1100,0.65,3))
 	var rough:bool=van.ground_kind=="grass"
 	level("road",motor*float(not van.stunts.active or (is_instance_valid(van.roll_body) and van.roll_body.supported))*clampf(speed/35,0,1)*(.56 if rough else .42),(.68 if rough else .8)+speed/65)
-	level("tire_squeal",motor*van.tire_squeal*0.52,0.9+speed/120)
+	level("tire_squeal",motor*van.tire_squeal*0.52 if speed > 0.1 and not van.driver_on_foot else 0.0,0.9+speed/120)
 	level("city_ambience",.55*nature_volume)
 	level("sleigh_bells",(.26 if van.get_parent().get("winter") else .55) if van.fleet_flight and van.fleet_flight.effects_active() else 0.0)
 	level("horn",0.55 if Input.is_physical_key_pressed(KEY_B) or horn_time > 0 else 0.0)

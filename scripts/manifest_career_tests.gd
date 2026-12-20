@@ -106,10 +106,14 @@ func run(scene:Node) -> void:
 			check(game.fleet.deliveries==before+1 and story.dispatch.history.back().get("medal")==["BRONZE","SILVER","GOLD"][i],"dock credit and medal %d" % i)
 			await proceed()
 		check(story.state=="disciplinary","review")
+		# Reproduce a looping skid carried into the company van handoff.
+		game.van.tire_squeal=1.0
+		game.audio_manager.players["tire_squeal"].play()
 		story.skip();story.advance()
 	check(ledger.dismissal==("h17_audit" if cooperative else "ignored_calls"),"dismissal reason")
 	await frames(10)
 	check(game.cargo.on_foot and game.career.active() and not game.van.dock_locked,"on foot")
+	check(game.van.tire_squeal==0 and not game.audio_manager.players["tire_squeal"].playing,"van skid stops before uniform return")
 	check(ledger.deposit_uniform(),"return uniform")
 	if defiant:
 		check(ledger.h17_logs==0 and ledger.egg=="dumpster" and ledger.take_egg(),"find the original at the dumpster")
