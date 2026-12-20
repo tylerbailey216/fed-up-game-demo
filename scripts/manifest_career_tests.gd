@@ -119,6 +119,8 @@ func run(scene:Node) -> void:
 	await frames(120)
 	game=get_tree().current_scene
 	check(game.vehicle_id=="turkey" and game.cargo.quota==1 and game.cargo.hunt.visible,"resume harvest")
+	var music:AudioStreamPlayer=game.audio_manager.mount_theme
+	check(music.playing and music.stream.loop and music.stream.resource_path.ends_with("chicken_run.mp3"),"Gobble Express theme")
 	if cooperative:
 		var start:Vector3=game.van.position
 		var peak:=0.0
@@ -150,6 +152,8 @@ func run(scene:Node) -> void:
 	game.van.position=game.seasonal.PARK
 	game.van.speed=0
 	game.cargo.toggle_foot()
+	await frames(3)
+	check(not music.playing,"dismount stops Chicken Run")
 	game.cargo.actor.position=game.seasonal.FARM+Vector3.UP*.2
 	game.cargo.interact()
 	check(game.seasonal.prompt=="return","inspect farm desk")
@@ -158,6 +162,9 @@ func run(scene:Node) -> void:
 	game=get_tree().current_scene
 	check(game.cargo.on_foot and not game.seasonal.borrowed() and game.seasonal.completed() and not game.cargo.hunt.visible,"back on foot")
 	check(game.career.ledger.orb_count()==2 and game.career.ledger.money==25,"original and seasonal orbs after return")
+	game.cargo.actor.position=game.seasonal.WINTER_GATE+Vector3(0,.2,-3)
+	await frames(4)
+	check(game.gate_available() and game.flight_button.is_visible_in_tree() and game.flight_button.text=="START WINTER JOB","winter gate after turkey return")
 	var town:Node=game.career
 	game.cargo.actor.position=town.source_target+Vector3(0,.25,-1.5)
 	check(town.nearby_interaction()=="source" and town.guidance_target()==town.source_target,"stored original after farm")
@@ -246,7 +253,13 @@ func archive_test() -> void:
 		if id.is_valid_int():check(game.cargo.hunt.mission==int(id) and game.driving,"replay "+id)
 		if id=="farm":check(game.vehicle_id=="turkey" and game.cargo.hunt.harvest,"turkey replay")
 		if id=="ending":check(game.career.final_lead() and game.cargo.on_foot,"ending replay")
-		if id.begins_with("free_"):check(not game.cargo.hunt.visible and game.driving and game.vehicle_id==("truck" if id=="free_van" else "turkey"),"free play")
+		if id.begins_with("free_"):
+			check(not game.cargo.hunt.visible and game.driving and game.vehicle_id==("truck" if id=="free_van" else "turkey"),"free play")
+			var original:Vector3=game.van.position
+			game.van.position=game.seasonal.WINTER_GATE+Vector3(0,.15,-4)
+			check(game.gate_available(),"winter gate from "+id)
+			game.van.position=original
+			check((game.audio_manager.mount_theme!=null)==(id=="free_turkey"),"only themed mounts load music")
 	game.cargo.toggle_foot()
 	await frames(12)
 	var worker:Node=game.cargo.actor

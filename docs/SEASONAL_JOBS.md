@@ -49,10 +49,16 @@ The browser test equips the original orb before the handoff back to the farm and
 
 ## Winter Wonderland
 
-Enter from Mission Archive or stop by the snow gate near Turkey Trail. Starting another job replaces an unfinished run. The winter loan and mission use an isolated snapshot. The player can return to their saved story through Exit Replay. The six reindeer and Santa's sleigh stay with this job.
+Choose Winter Wonderland in Mission Archive, or stop within 10 m of the snow gate near Turkey Trail and select Start Winter Job. The gate works during ordinary recovery, while exploring on foot after returning the turkey, and in Free Play. Finish an active Turkey Trail loan before switching at the gate. Starting another job replaces an unfinished run. The winter loan and mission use an isolated snapshot. The player can return to their saved story through Exit Replay. The six reindeer and Santa's sleigh stay with this job.
 
 Drive near five street packages and fly over three roof packages, including the house above Market Row. Standard recovery shifts use eight roadside packages. Climbing remains optional.
 
 Line up with a street ramp and hold Gas. Skewed launches use stunt physics. Straight launches cruise at 16 m. Land with V or Land over an open street. The harness keeps moving in flight. The white flakes, blue light and supplied bells follow the occupied sleigh. The gate has its own year-round snowfall.
 
-At zero energy, follow the named markers to all six deer, walk over loose boxes and repair beside the stopped sleigh. Only cargo already secured spills. Return to the depot with the full manifest. The winter regression covers both ramp angles, roof passes, landing, breakdown, recovery, climbing and the final receipt.
+At zero energy, follow the named markers to all six deer, walk over loose boxes and repair beside the stopped sleigh. Only cargo already secured spills. Return to the depot with the full manifest. The winter regression covers both ramp angles, roof passes, landing, breakdown, recovery and the final receipt.
+
+## Mount themes
+
+Gobble Express plays Chicken Run and Santa's sleigh plays Holiday Sprinkle. Both MP3s were provided by the project owner. The music follows the master volume and loops while mounted, including at a stop or in flight. Dismounting, a breakdown or leaving the job stops the theme. Remounting starts the song from the beginning.
+
+For another ride, import its track under assets/audio and map the vehicle ID to its resource path in MOUNT_THEMES in scripts/game_audio.gd. Vehicles without an entry keep their existing sounds.

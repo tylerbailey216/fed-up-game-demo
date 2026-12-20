@@ -10,6 +10,14 @@ func run(game:Node) -> void:
 	var hunt:Node=cargo.hunt
 	var van:Node=game.van
 	var team:Node=hunt.winter_job
+	var music:AudioStreamPlayer=game.audio_manager.mount_theme
+	assert(music.playing and music.stream.loop and music.stream.resource_path.ends_with("holiday_sprinkle.mp3"))
+	cargo.toggle_foot()
+	await frames(4)
+	assert(cargo.on_foot and not music.playing)
+	cargo.toggle_foot()
+	await frames(4)
+	assert(not cargo.on_foot and music.playing)
 	assert(game.vehicle_id=="sleigh" and hunt.sites.size()==8 and game.sleigh_snow.visible)
 	game.flight.toggle()
 	assert(not game.flight.enabled)
@@ -33,7 +41,7 @@ func run(game:Node) -> void:
 	print("RAMP ",van.position," ",game.flight.enabled," ",van.rotation)
 	assert(game.flight.enabled)
 	await frames(150)
-	assert(van.position.y>13)
+	assert(van.position.y>13 and music.playing)
 	for i in 3:
 		van.position=hunt.sites[i];van.position.y=16
 		await frames(3)
@@ -51,6 +59,7 @@ func run(game:Node) -> void:
 		print("SPILL ",attempt," bodies ",cargo.packages.size()," restored ",cargo.load_restored," safety ",cargo.safety.ready)
 		assert(cargo.packages.size()==3 and not cargo.load_restored and cargo.safety.ready)
 		assert(cargo.ledger.job_id==job and cargo.recovered==3 and cargo.ledger.aboard()==0)
+		assert(not music.playing)
 		assert(team.loose.size()==6 and cargo.on_foot and not cargo.can_repair_truck())
 		for deer in team.loose.duplicate():
 			cargo.actor.position=deer.position

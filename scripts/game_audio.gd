@@ -1,5 +1,11 @@
 extends Node
 ## User-supplied city ambience plus vehicle effects driven by live vehicle state.
+# Vehicles are selected before this scene starts. Only load the assigned track.
+const MOUNT_THEMES:={
+	"turkey":"res://assets/audio/chicken_run.mp3",
+	"sleigh":"res://assets/audio/holiday_sprinkle.mp3",
+}
+var mount_theme:AudioStreamPlayer
 var van: Node
 var master_volume := 0.7
 var nature_volume := 0.5
@@ -17,12 +23,22 @@ func _exit_tree() -> void:
 
 func shutdown() -> void:
 	set_process(false)
+	if mount_theme:
+		mount_theme.stop()
+		mount_theme.stream=null
 	for player in players.values():
 		player.stop()
 		player.stream = null
 	players.clear()
 
 func _ready() -> void:
+	var vehicle:String=van.get_parent().vehicle_id
+	if MOUNT_THEMES.has(vehicle):
+		var song:AudioStreamMP3=load(MOUNT_THEMES[vehicle])
+		song.loop=true
+		mount_theme=AudioStreamPlayer.new()
+		mount_theme.stream=song
+		add_child(mount_theme)
 	for sound in ["engine_idle","engine_load","road","city_ambience","horn","indicator","impact","brake_air","starter","tire_squeal","bump","scrape","crash","sleigh_bells"]:
 		var player := AudioStreamPlayer.new()
 		var path: String = "res://assets/audio/"+sound+".wav"
@@ -54,6 +70,12 @@ func effect(sound: String, amount := 0.5) -> void:
 		player.play()
 
 func _process(delta: float) -> void:
+	# Inventory and docking can disable movement without dismounting.
+	if mount_theme:
+		var mounted:bool=van.get_parent().driving and not van.driver_on_foot and not van.wrecked
+		mount_theme.volume_db=linear_to_db(maxf(.0001,master_volume*.36))
+		if mounted and not mount_theme.playing:mount_theme.play()
+		elif not mounted and mount_theme.playing:mount_theme.stop()
 	if not van.active:
 		for player in players.values():
 			player.stop()

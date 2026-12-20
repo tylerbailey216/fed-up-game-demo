@@ -3,6 +3,7 @@ extends Node3D
 const JOB="turkey-trail-harvest-001"
 const ADDRESS="market-harvest-desk"
 const FARM=Vector3(-102,0,92)
+const WINTER_GATE=Vector3(-113,0,96.45)
 const STALL=Vector3(-12,0,61)
 const PARK=Vector3(-104,.15,85)
 var game:Node
@@ -179,7 +180,7 @@ func label(at:Vector3,text:String,root:Node3D) -> Label3D:
 
 func build_winter_gate(m:RefCounted) -> void:
 	# Snow falls year-round at the winter paddock.
-	var base:=Vector3(-113,0,96.45)
+	var base:=WINTER_GATE
 	var ink:=Color("221b39")
 	var ice:=Color("bbf5fc")
 	for side in [-1,1]:
@@ -200,7 +201,7 @@ func build_winter_gate(m:RefCounted) -> void:
 	m.batch()
 	var banner:=label(base+Vector3(0,6.55,0),"WINTER WONDERLAND",self)
 	banner.modulate=ice;banner.pixel_size=.026;banner.no_depth_test=true
-	var soon:=label(base+Vector3(0,4.88,0),"OPEN / MISSION ARCHIVE",self)
+	var soon:=label(base+Vector3(0,4.88,0),"STOP HERE / OR USE MISSION ARCHIVE",self)
 	soon.pixel_size=.019;soon.no_depth_test=true
 	var snow:=CPUParticles3D.new()
 	snow.position=base+Vector3.UP*6

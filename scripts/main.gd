@@ -1274,12 +1274,22 @@ func _process(_delta:float) -> void:
 		flight_button.position=Vector2(hud.size.x-flight_button.size.x-16,hud.size.y*.42)
 
 		if gate_available():
-			flight_button.text="SWITCH TO WINTER / END SHIFT" if cargo.recovered>0 else "START WINTER JOB"
+			flight_button.text="SWITCH TO WINTER / END SHIFT" if incident.state=="delivery" and cargo.recovered>0 else "START WINTER JOB"
 			flight_button.visible=true
 			flight_button.position=Vector2((hud.size.x-flight_button.size.x)*.5,hud.size.y*.58)
 
 func gate_available() -> bool:
-	return recovery_mode and career!=null and seasonal!=null and incident!=null and archive!=null and practice.is_empty() and driving and not paused and not options.visible and not van.dock_locked and not van.wrecked and not cargo.complete and not career.panel.visible and not seasonal.panel.visible and incident.state=="delivery" and (cargo.on_foot or absf(van.speed)<1) and cargo.player_position().distance_to(Vector3(-113,0,96.45))<10
+	if not recovery_mode or winter or not career or not seasonal or not incident or not archive:return false
+	if not driving or paused or options.visible or van.dock_locked or van.wrecked:return false
+	if career.panel.visible or seasonal.panel.visible or incident.panel.visible or seasonal.borrowed():return false
+	# Career exploration marks the previous delivery complete, even after the
+	# turkey has been returned. Free Play also runs without an active manifest.
+	var free_play:bool=incident.state=="free_play"
+	var exploring:bool=incident.state=="career_walk" and cargo.on_foot
+	var shift:bool=incident.state=="delivery" and not cargo.complete
+	if not practice.is_empty() and not free_play:return false
+	if not (shift or exploring or free_play):return false
+	return (cargo.on_foot or absf(van.speed)<1) and cargo.player_position().distance_to(seasonal.WINTER_GATE)<10
 
 func update_case_briefing() -> void:
 	if not case_briefing:return
