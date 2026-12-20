@@ -1411,6 +1411,8 @@ func _input(event: InputEvent) -> void:
 		camera_drag_button=0
 		if event is InputEventKey and event.pressed and not event.echo and event.keycode in [KEY_ESCAPE,KEY_TAB,KEY_I]:
 			career.inventory_ui.back();get_viewport().set_input_as_handled()
+		elif career.inventory_ui.handle_input(event):
+			get_viewport().set_input_as_handled()
 		return
 	if package_launch and package_launch.handle_key(event):
 		get_viewport().set_input_as_handled();return

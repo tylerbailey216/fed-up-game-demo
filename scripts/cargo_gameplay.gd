@@ -105,9 +105,20 @@ func remaining_packages() -> int:
 func player_position() -> Vector3:
 	return actor.global_position if on_foot else game.van.global_position
 
+func clear_spill() -> void:
+	for item in packages:
+		if is_instance_valid(item.body):item.body.queue_free()
+	packages.clear()
+	safety.ready=false;safety.clock=0;safety.rescued=0;safety.audit_clock=0;safety.index=0
+
 func spill() -> void:
 	if zen_drive:return
 	if spilled or damage<100:return
+	# A repaired sleigh can spill again in the same job. Retire its prior
+	# visuals and re-establish safe ground at this wreck, not the first one.
+	if game.winter and load_restored:
+		clear_spill()
+		load_restored=false
 	spilled=true;game.van.cargo_open=true
 	ledger.lose_load()
 	if hunt:
@@ -183,9 +194,8 @@ func next_stage() -> void:
 	if zen_drive:return
 	if not complete:return
 	if game.incident:game.incident.reset()
-	for item in packages:
-		if is_instance_valid(item.body):item.body.queue_free()
-	packages.clear();carrying={};actor.held.hide();actor.set_enabled(false)
+	clear_spill()
+	carrying={};actor.held.hide();actor.set_enabled(false)
 	on_foot=false;game.van.driver_on_foot=false
 	stage_index=0 # This demo ends at the first collection point; replay starts fresh.
 	quota=int(stages[stage_index].packages)
@@ -196,7 +206,6 @@ func next_stage() -> void:
 	unlocked_names.clear()
 	checkpoint_hold=0;checkpoint_inside=false;popup_time=0
 	checkpoint_trigger.reset()
-	safety.ready=false;safety.clock=0;safety.rescued=0;safety.audit_clock=0;safety.index=0
 	game.van.cargo_open=false;game.van.new_truck();seen_collision=game.van.crash_serial
 	game.van.active=true
 	if is_instance_valid(game.get("gameplay_feedback")):game.gameplay_feedback.reset()

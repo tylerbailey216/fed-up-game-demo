@@ -27,4 +27,5 @@ func _ready() -> void:
 func _process(_delta:float) -> void:
 	if is_visible_in_tree():queue_redraw()
 func _draw() -> void:
+	if get_parent().get_meta("inventory_action",false) and not get_parent().has_focus():return
 	if get_parent() is Button and not get_parent().disabled:paint(self,Rect2(Vector2.ZERO,size),Time.get_ticks_msec()/1000.0)

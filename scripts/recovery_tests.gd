@@ -6,7 +6,32 @@ func check(ok:bool,message:String) -> void:
 func frames(n:int) -> void:
 	for i in n:await get_tree().physics_frame
 
+func check_loads() -> void:
+	var ledger:=preload("res://scripts/recovery_manifest.gd").new()
+	var order:=[7,2,5,1,6,3,0,4]
+	for count in range(9):
+		ledger.assign(8)
+		var job:=ledger.job_id
+		for id in order.slice(0,count):
+			ledger.discover(id)
+			check(ledger.collect(id) and not ledger.collect(id),"one pickup per ID")
+		ledger.lose_load()
+		ledger.lose_load()
+		check(ledger.aboard()==0 and ledger.unsecured_count()==count,"only secured boxes spill")
+		check(ledger.receipt(true,true).is_empty(),"no credit for incomplete load")
+		for id in order.slice(0,count):
+			check(ledger.recover(id) and not ledger.recover(id),"one recovery per lost ID")
+		check(ledger.aboard()==count and ledger.unsecured_count()==0,"recovery preserves found count")
+		for id in order.slice(count):
+			check(not ledger.recover(id),"hidden boxes cannot be recovered")
+			ledger.discover(id)
+			check(ledger.collect(id),"remaining pickup")
+		check(ledger.ready() and ledger.receipt(true,false).is_empty(),"full load waits for stop")
+		var receipt:=ledger.receipt(true,true)
+		check(receipt.get("packages")==8 and receipt.get("job_id")==job and ledger.receipt(true,true).is_empty(),"one full receipt for original job")
+
 func run(game:Node) -> void:
+	check_loads()
 	game.start_drive()
 	await frames(16)
 	var records:=preload("res://scripts/fleet_progress.gd").new()

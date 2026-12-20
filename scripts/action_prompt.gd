@@ -30,7 +30,7 @@ func _draw() -> void:
 	var touch:bool=game.touch_controls.enabled
 	var line:String=preload("res://scripts/guidance_copy.gd").action(str(action.text),str(action.key),touch)
 	if action.get("button","")=="upright":line="TAP OR CLICK TO RIGHT TRUCK"
-	elif not touch and not Input.get_connected_joypads().is_empty():line=preload("res://scripts/vehicle_access.gd").instruction(game,str(action.text),str(action.key))
+	elif touch or action.text=="ASK FOR WORK" or not Input.get_connected_joypads().is_empty():line="CLICK OR TAP TO "+str(action.text)
 	var font:Font=preload("res://assets/fonts/Bangers-Regular.ttf")
 	var px:=roundi(16*scale_factor);var width:=minf(size.x-24*scale_factor,font.get_string_size(line,HORIZONTAL_ALIGNMENT_LEFT,-1,px).x+26*scale_factor)
 	var camera:Camera3D=game.cargo.actor.camera if game.cargo and game.cargo.on_foot else game.van.camera

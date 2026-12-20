@@ -333,7 +333,7 @@ func objective() -> String:
 	if ledger.egg=="source":return "POWER SOURCE RETURNED / DEMO STORY COMPLETE / EXPLORE OR START OVER"
 	if state=="completed" and ledger.original_equipped():return "ORB REACTING / FOLLOW VIOLET SIGNAL / "+inspect
 	if state=="completed":return "PAID $%d / INVESTIGATE THE GLOW AT THE DUMPSTER" % ledger.money if ledger.egg=="dumpster" else "ORB SECURED / "+game.inventory_hint()+" / EQUIP TO TEST ITS EFFECT"
-	return "MARKET DESK / "+inspect+" TO ASK FOR WORK"
+	return "MARKET DESK / CLICK OR TAP TO ASK FOR WORK"
 
 func nearby_interaction() -> String:
 	if not active() or not game.cargo.on_foot:return ""

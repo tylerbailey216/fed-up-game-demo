@@ -42,27 +42,32 @@ func run(game:Node) -> void:
 	game.flight.toggle()
 	await frames(270)
 	assert(not game.flight.landing)
-	cargo.damage=99
-	cargo.damage_hit(1.0)
-	await frames(175)
-	print("TEAM ",team.loose.size()," ",cargo.on_foot," ",cargo.ledger.unsecured_count())
-	assert(team.loose.size()==6 and cargo.on_foot and not cargo.can_repair_truck())
-	for deer in team.loose.duplicate():
-		cargo.actor.position=deer.position
-		await frames(3)
-	assert(team.loose.is_empty() and van.wrecked)
-	for item in cargo.packages:
-		if item.state=="loose":
-			cargo.actor.position=item.body.position
+	var job:String=cargo.ledger.job_id
+	for attempt in 2:
+		cargo.damage=99
+		cargo.damage_hit(1.0)
+		await frames(175)
+		print("TEAM ",team.loose.size()," ",cargo.on_foot," ",cargo.ledger.unsecured_count())
+		print("SPILL ",attempt," bodies ",cargo.packages.size()," restored ",cargo.load_restored," safety ",cargo.safety.ready)
+		assert(cargo.packages.size()==3 and not cargo.load_restored and cargo.safety.ready)
+		assert(cargo.ledger.job_id==job and cargo.recovered==3 and cargo.ledger.aboard()==0)
+		assert(team.loose.size()==6 and cargo.on_foot and not cargo.can_repair_truck())
+		for deer in team.loose.duplicate():
+			cargo.actor.position=deer.position
 			await frames(3)
-	await frames(90)
-	cargo.actor.position=van.position+Vector3.RIGHT*3
-	await frames(3)
-	assert(cargo.can_repair_truck())
-	cargo.interact()
-	assert(not van.wrecked and cargo.ledger.aboard()==3)
-	cargo.toggle_foot()
-	assert(not cargo.on_foot)
+		assert(team.loose.is_empty() and van.wrecked)
+		for item in cargo.packages:
+			if item.state=="loose":
+				cargo.actor.position=item.body.position
+				await frames(3)
+		await frames(90)
+		cargo.actor.position=van.position+Vector3.RIGHT*3
+		await frames(3)
+		assert(cargo.can_repair_truck())
+		cargo.interact()
+		assert(not van.wrecked and cargo.ledger.aboard()==3)
+		cargo.toggle_foot()
+		assert(not cargo.on_foot)
 	for i in range(3,8):
 		assert(is_equal_approx(hunt.sites[i].y,.78))
 		van.position=hunt.sites[i]-Vector3.UP*.7

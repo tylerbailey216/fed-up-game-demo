@@ -12,6 +12,5 @@ static func can_exit(game:Node) -> bool:
 
 static func instruction(game:Node,verb:String,key:String="X") -> String:
 	if key=="U":return "TAP OR CLICK TO RIGHT TRUCK"
-	if game.touch_controls.enabled:return "TAP "+verb+(" AT TOP" if key=="X" else " BELOW")
-	if not Input.get_connected_joypads().is_empty():return ("LEFT FACE BUTTON" if key=="X" else "TOP FACE BUTTON" if key=="F" else "BOTTOM FACE BUTTON")+": "+verb
+	if game.touch_controls.enabled or not Input.get_connected_joypads().is_empty():return "CLICK OR TAP TO "+verb
 	return "PRESS "+key+" TO "+verb

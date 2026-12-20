@@ -115,8 +115,8 @@ func _process(_dt:float) -> void:
 	aim_button.visible=not aiming
 	var touch:bool=game.touch_controls.enabled
 	var pad:bool=not Input.get_connected_joypads().is_empty()
-	aim_button.text=("" if touch else "TOP FACE: " if pad else "[F] ")+"TAKE PARCEL & AIM"
-	launch_button.text=("" if touch else "BOTTOM FACE: " if pad else "[ENTER] ")+"THROW PARCEL"
+	aim_button.text=("" if touch or pad else "[F] ")+"TAKE PARCEL & AIM"
+	launch_button.text=("" if touch or pad else "[ENTER] ")+"THROW PARCEL"
 	yaw_slider.get_parent().get_parent().visible=aiming
 	launch_button.get_parent().visible=aiming
 	panel.reset_size()

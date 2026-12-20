@@ -8,6 +8,7 @@ var active_effect:Label
 var warning:Label
 var card_buttons:Array[Button]=[]
 var confirming:=false
+var stick_held:=false
 var icon:SubViewport
 var built_ids:Array=[]
 var actions:HBoxContainer
@@ -100,7 +101,9 @@ func refresh() -> void:
 	story.secondary.text="CONFIRM FORFEIT" if confirming else "FORFEIT ORB..."
 	story.dismiss.text="BACK TO INVENTORY" if confirming else "CLOSE / BACK TO PLAY"
 	story.dismiss.show();story.next_orb.hide()
-	for button in [story.primary,story.secondary,story.dismiss]:button.focus_mode=Control.FOCUS_ALL
+	for button in [story.primary,story.secondary,story.dismiss]:
+		button.focus_mode=Control.FOCUS_ALL
+		button.set_meta("inventory_action",true)
 
 func primary_action() -> void:
 	if confirming:confirming=false;refresh();return
@@ -118,13 +121,62 @@ func back() -> void:
 	if confirming:confirming=false;refresh()
 	else:story.close_panel()
 
+func choices() -> Array[Button]:
+	var items:Array[Button]=[]
+	for button in [story.primary,story.secondary,story.dismiss]:
+		if button.is_visible_in_tree() and not button.disabled:items.append(button)
+	return items
+
+func handle_input(event:InputEvent) -> bool:
+	var direction:=Vector2i.ZERO
+	if event is InputEventJoypadMotion:
+		if event.axis not in [JOY_AXIS_LEFT_X,JOY_AXIS_LEFT_Y]:return false
+		var pad:=Vector2(Input.get_joy_axis(event.device,JOY_AXIS_LEFT_X),Input.get_joy_axis(event.device,JOY_AXIS_LEFT_Y))
+		if pad.length()<.35:stick_held=false
+		if stick_held or absf(event.axis_value)<.6:return true
+		stick_held=true
+		direction=(Vector2i.RIGHT if event.axis==JOY_AXIS_LEFT_X else Vector2i.DOWN)*signi(roundi(event.axis_value))
+	elif event is InputEventKey or event is InputEventJoypadButton:
+		if not event.is_pressed() or event.is_echo():return false
+		if event.is_action_pressed("ui_left"):direction=Vector2i.LEFT
+		elif event.is_action_pressed("ui_right"):direction=Vector2i.RIGHT
+		elif event.is_action_pressed("ui_up"):direction=Vector2i.UP
+		elif event.is_action_pressed("ui_down"):direction=Vector2i.DOWN
+		elif not event.is_action_pressed("ui_accept"):return false
+	else:return false
+	var row:=choices()
+	if row.is_empty():return true
+	var focus:Control=story.get_viewport().gui_get_focus_owner()
+	var index:=row.find(focus)
+	var card:=card_buttons.find(focus)
+	if index<0 and card<0:
+		row[0].grab_focus()
+		return true
+	if direction==Vector2i.ZERO:
+		# Consume the press before native GUI handling can activate a second time.
+		focus.pressed.emit()
+	elif card>=0:
+		if direction.y!=0:row[0].grab_focus()
+		else:card_buttons[posmod(card+direction.x,card_buttons.size())].grab_focus()
+	elif direction.y!=0 and not card_buttons.is_empty() and (actions.visible or index+direction.y<0 or index+direction.y>=row.size()):
+		card_buttons[maxi(0,built_ids.find(story.ledger.available_orb_id()))].grab_focus()
+	else:
+		row[posmod(index+direction.x+direction.y,row.size())].grab_focus()
+	return true
+
 func layout(ratio:float) -> void:
+	var focused:Control=story.get_viewport().gui_get_focus_owner()
 	var wide:bool=story.game.hud.size.x>story.game.hud.size.y*1.4
 	actions.visible=wide
 	for button in [story.primary,story.secondary,story.dismiss]:
 		var parent:Node=actions if wide else column
 		if button.get_parent()!=parent:button.reparent(parent)
 		button.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	# Reparenting between the phone column and desktop row drops GUI focus.
+	var row:=choices()
+	if not row.is_empty() and not card_buttons.has(focused):
+		var target:Button=focused if row.has(focused) else row[0]
+		if not target.has_focus():target.grab_focus()
 	column.add_theme_constant_override("separation",4 if wide else 8)
 	for button in card_buttons:
 		button.custom_minimum_size.y=(104 if wide else 116)*ratio
@@ -137,6 +189,8 @@ func layout(ratio:float) -> void:
 	root.get_child(0).add_theme_font_size_override("font_size",roundi(15*ratio))
 
 func restore_actions() -> void:
+	stick_held=false
+	for button in [story.primary,story.secondary,story.dismiss]:button.remove_meta("inventory_action")
 	trim.hide();story.panel.add_theme_stylebox_override("panel",original_style)
 	story.primary.show()
 	for button in [story.primary,story.secondary,story.dismiss]:
