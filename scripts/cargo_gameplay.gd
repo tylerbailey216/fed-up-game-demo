@@ -142,7 +142,7 @@ func drop_package() -> void:
 	packages.append({"body":body,"state":"loose","id":package_id})
 
 func impact_damage(level:float) -> float:
-	# Per distinct contact, based on its closing speed (van collision_level).
+	# Per distinct contact, based on its closing speed.
 	if hunt:
 		var severity:=clampf(level,.18,1.0)
 		if severity<.35:return remap(severity,.18,.35,0,2)
@@ -155,9 +155,12 @@ func damage_hit(level:float) -> void:
 	if hunt and game.van.dock_locked:return
 	if zen_drive:zen_drive.collision(level);return
 	if (spilled and not load_restored) or complete or damage>=100:return
-	collision_count+=1 # Diagnostic only; never gates disable or package release.
+	var loss:=impact_damage(level)
+	# Harmless touches still produce feedback but cannot cost a recovery medal.
+	if hunt and loss<=0:return
+	collision_count+=1
 	var before:=damage
-	damage=minf(100,damage+impact_damage(level))
+	damage=minf(100,damage+loss)
 	peak_damage=maxf(peak_damage,damage)
 	if arcade_run:arcade_run.energy_used+=damage-before
 	if damage>=100:
@@ -387,7 +390,7 @@ func _physics_process(delta:float) -> void:
 	armed=game.outerbelt or game.highway.entered
 	if seen_collision!=game.van.crash_serial:
 		seen_collision=game.van.crash_serial
-		if armed:damage_hit(game.van.collision_level)
+		if armed:damage_hit(game.van.crash_level if hunt else game.van.collision_level)
 	if game.van.wrecked and not on_foot and (not game.van.overturned or game.van.roll_settled):toggle_foot()
 	var at:=player_position()
 	if on_foot:

@@ -61,6 +61,8 @@ var wall_ride_normal := Vector3.ZERO
 var collision_cooldown := 0.0
 var collision_serial := 0
 var crash_serial := 0
+var crash_frame := -1
+var crash_level := 0.0
 var crash_contact_active := false
 var crash_clear_time := 0.0
 var crash_origin := Vector3.ZERO
@@ -238,13 +240,20 @@ func outside_driveable_world() -> bool:
 func register_collision(impact_speed: float, closing_speed: float) -> void:
 	if dock_locked:return
 	if closing_speed < 0.8:return
-	# Audio may repeat during scraping. Mission damage counts one contact episode.
+	# A corner may yield several normals in one step. Recovery uses the
+	# strongest opening impact once, independent of the feedback cooldown.
+	var level:=clampf(closing_speed/20.0,0.18,1)
+	var frame:=Engine.get_physics_frames()
 	if not crash_contact_active:
 		crash_serial+=1;crash_contact_active=true;crash_clear_time=0;crash_origin=global_position
+		crash_frame=frame
+		crash_level=level
+	elif frame==crash_frame:
+		crash_level=maxf(crash_level,level)
 	if collision_cooldown > 0:return
 	collision_serial += 1
 	collision_cooldown = 0.4
-	collision_level = clampf(closing_speed/20.0,0.18,1)
+	collision_level = level
 	collision_kind = "crash" if impact_speed>=ROLLOVER_SPEED and closing_speed>=12 else ("scrape" if impact_speed>=ROLLOVER_SPEED and closing_speed>=4 else "bump")
 
 func update_crash_contact(delta:float) -> void:

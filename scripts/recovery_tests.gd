@@ -26,6 +26,26 @@ func run(game:Node) -> void:
 	check(c.impact_damage(.35)>=5 and c.impact_damage(.69)<=12,"bonk")
 	check(c.impact_damage(.7)>=15 and c.impact_damage(1)==30,"crash")
 	check(h.medal()=="GOLD","clean rating")
+	var signals:int=v.collision_serial
+	for i in 3:
+		v.crash_contact_active=false;v.collision_cooldown=0
+		v.register_collision(2,2)
+		await frames(2)
+	check(v.collision_serial==signals+3 and c.collision_count==0 and h.medal()=="GOLD","harmless taps retain feedback and rating")
+	for pair in [[2,20],[20,2]]:
+		v.crash_contact_active=false;v.collision_cooldown=0
+		v.register_collision(20,pair[0])
+		v.register_collision(20,pair[1])
+		await frames(2)
+		check(c.damage==30 and c.collision_count==1,"strongest simultaneous impact")
+		c.damage=0;c.collision_count=0
+	v.crash_contact_active=false;v.collision_cooldown=0
+	for i in 60:
+		v.register_collision(12,5)
+		await frames(1)
+	check(c.collision_count==1 and is_equal_approx(c.damage,c.impact_damage(.25)),"sustained scrape charged once")
+	v.crash_contact_active=false;v.collision_cooldown=0
+	c.damage=0;c.peak_damage=0;c.collision_count=0;c.arcade_run.energy_used=0
 	c.collision_count=3
 	check(h.medal()=="SILVER","three contacts cap gold")
 	c.collision_count=0
@@ -104,6 +124,7 @@ func run(game:Node) -> void:
 		c.recover_package(item)
 	check(c.ledger.manifest.values().count("recovered")==5,"recovered IDs retained")
 	check(c.ledger.aboard()==5 and c.recovered==5 and not v.wrecked,"recovery and repair")
+	check(c.damage==0 and c.arcade_run.energy_used==100,"repair keeps actual pre-repair energy in performance")
 	c.actor.position=v.position+Vector3(3,0,0);c.interact()
 	await frames(4)
 	check(not c.on_foot,"reentry")
