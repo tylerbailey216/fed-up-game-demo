@@ -92,9 +92,6 @@ func reset(farm_job:="") -> void:
 			winter_job.game=game;add_child(winter_job)
 		winter_job.clear_team()
 		winter_job.plan(sites)
-	if not harvest and (winter_job or mission>0):
-		var awnings:=get_tree().get_nodes_in_group("street_grip").filter(func(node):return node.get_meta("kind")=="awning" and node.global_position.x>145)
-		if not awnings.is_empty():sites[-1]=awnings.pick_random().global_position+Vector3.UP*.78
 	cargo.quota=sites.size()
 	cargo.ledger.assign(cargo.quota)
 	if harvest:cargo.ledger.job_id=farm_job
@@ -110,7 +107,7 @@ func reset(farm_job:="") -> void:
 		box.add_child(beam)
 		beam.position.y=1.95
 		var tag:=Label3D.new()
-		tag.text=("ROOFTOP" if sites[id].y>5 else "CLIMB AWNING" if sites[id].y>2 else "PICKUP");tag.font=preload("res://assets/fonts/Bangers-Regular.ttf")
+		tag.text="FLY OVER" if winter_job and sites[id].y>5 else "PICKUP";tag.font=preload("res://assets/fonts/Bangers-Regular.ttf")
 		tag.font_size=46;tag.outline_size=10;tag.pixel_size=.018
 		tag.position.y=3.1;tag.modulate=Color("ffd044")
 		tag.billboard=BaseMaterial3D.BILLBOARD_ENABLED
@@ -176,12 +173,7 @@ func capture_frame() -> void:
 		elif command=="ramp" and game.winter:
 			van.position=Vector3(61,.12,77)
 			van.rotation.y=-PI/2
-		elif command=="box" and not parcels.is_empty():
-			var site:=sites[parcels.keys()[0]]
-			if site.y>2 and site.y<5:
-				if not cargo.on_foot:cargo.toggle_foot()
-				cargo.actor.position=site
-			else:van.position=site-Vector3.UP*.7
+		elif command=="box" and not parcels.is_empty():van.position=sites[parcels.keys()[0]]-Vector3.UP*.7
 		van.speed=0;van.planar_velocity=Vector3.ZERO;van.velocity=Vector3.ZERO
 		previous=van.position
 	var state:={"winter":game.winter,"flying":game.flight.enabled,"locked":game.van.dock_locked,"count":cargo.recovered,"secured":cargo.ledger.aboard(),"loose":cargo.ledger.unsecured_count(),"medal":receipt.get("medal",""),"story":game.incident.state if game.incident else "","done":cargo.complete,"cuts":game.highway.cutaway_count,"bearing":game.fixed_camera.bearing,"hold":hold,"flash":flash,"pos":[game.van.position.x,game.van.position.z]}
@@ -219,10 +211,8 @@ func tick(delta:float) -> void:
 		tag.no_depth_test=distance<18
 		if tag.visible:preload("res://scripts/light_beacon.gd").fit_label(tag,21)
 		if distance<24:cargo.ledger.discover(id)
-		if point.y>5:
+		if winter_job and point.y>5:
 			if usable and game.flight.enabled and at.y>=point.y and Vector2(at.x-point.x,at.z-point.z).length()<4.6:collect(id)
-		elif point.y>2:
-			if cargo.on_foot and distance<2.0 and at.y>2.45:collect(id)
 		elif usable and distance<14:
 			var near:=Geometry3D.get_closest_point_to_segment(point,start,at)
 			if near.distance_to(point)<4.6:collect(id)
@@ -329,13 +319,7 @@ func guidance() -> Dictionary:
 		if harvest:step.text="FIND THE HARVEST PARCEL"
 		elif cargo.recovered==0 and not inside:
 			step.text=["EIGHT MISSING / SEARCH DOWNTOWN","SEARCH THE ROADWORKS / 0 OF 8","HEAVY TRAFFIC / FIND EIGHT","FINAL SWEEP / FIND EIGHT","CHECK EIGHT LABELS / FIND BOXES","TRACE EIGHT H-17 BOXES"][mission]
-	if phase==Phase.SEARCH:
-		if winter_job:winter_job.guide(step,at)
-		if not harvest and not game.van.wrecked and not game.flight.enabled and not game.flight.landing and not cargo.ledger.unsecured_count():
-			for id in parcels:
-				if sites[id].y>2 and sites[id].y<5 and (at.distance_to(sites[id])<24 or parcels.size()==1):
-					step.text="CLIMB THE AWNING" if cargo.on_foot else "PARK BY THE AWNING"
-					step.target=sites[id];step.label="HIGH PACKAGE";step.navigate=true
+	if phase==Phase.SEARCH and winter_job:winter_job.guide(step,at)
 	return step
 
 func golden_light() -> CylinderMesh:

@@ -118,7 +118,7 @@ func guide(step:Dictionary,at:Vector3) -> void:
 		if site.distance_to(at)<best:
 			best=site.distance_to(at);step.target=site
 	if best<INF:
-		step.label="FLY OVER ROOF" if air else ("AWNING / CLIMB ON FOOT" if step.target.y>2 else "STREET PACKAGE")
+		step.label="FLY OVER ROOF" if air else "STREET PACKAGE"
 	elif air:
 		step.label="LAND ON A CLEAR STREET"
 	else:

@@ -48,9 +48,20 @@ func run(game:Node) -> void:
 			for hit in game.get_world_3d().direct_space_state.intersect_shape(query):
 				if hit.collider is StaticBody3D:check(false,"blocked approach "+str(point))
 			check(approach.distance_to(point)<4.6,"pickup radius "+str(point))
-	for n in 64:
-		var sample:Array=h.selection(n)
-		for pin in sample:check(sample.count(pin)==1,"unique assignments")
+	var original:int=h.mission
+	for job in h.JOBS.size():
+		h.mission=job
+		var layouts:Dictionary={}
+		for n in 64:
+			var sample:Array=h.selection(n)
+			layouts[str(sample)]=true
+			check(sample.size()==8,"eight packages for "+h.title())
+			for pin in sample:
+				check(sample.count(pin)==1 and is_equal_approx(pin.y,.78),"unique ground assignments")
+				var xy:=Vector2(pin.x,pin.z)
+				check(h.POOLS.any(func(pool):return pool.has(xy)),"approved roadside pin")
+		check(layouts.size()>1,"varied layouts for "+h.title())
+	h.mission=original
 	cam.orbit(1.8)
 	check(cam.bearing==0,"no instant drag")
 	var start:Vector3=v.camera.global_position

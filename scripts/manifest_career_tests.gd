@@ -13,24 +13,20 @@ func frames(n:int) -> void:
 
 func recover() -> void:
 	var c:Node=game.cargo
+	var before:int=game.fleet.deliveries
+	check(c.quota==(1 if c.hunt.harvest else 8),"assignment quota")
 	for at in c.hunt.sites:
-		if at.y>2:
-			game.van.position=at*Vector3(1,0,1)+Vector3(0,.1,5)
-			game.van.speed=0;game.van.planar_velocity=Vector3.ZERO
-			c.toggle_foot()
-			check(c.on_foot,"leave van for elevated pickup")
-			c.actor.position=at
-			await frames(4)
-			c.actor.position=game.van.position+Vector3.RIGHT*3
-			c.toggle_foot()
-		else:
-			game.van.position=at-Vector3.UP*.7
-			await frames(4)
-	check(c.recovered==c.quota,"pickup quota")
+		check(is_equal_approx(at.y,.78),"ground-level manifest")
+		game.van.position=at-Vector3.UP*.7
+		await frames(4)
+		check(not c.on_foot,"vehicle pickup")
+	check(c.recovered==c.quota and c.ledger.aboard()==c.quota,"pickup quota")
 	game.van.position=c.checkpoint_position+Vector3.UP*.1
 	for tick in 420:
 		await frames(1)
 		if c.complete:break
+	check(c.hunt.receipt.get("packages")==c.quota and not c.on_foot,"vehicle-only dock receipt")
+	if not c.hunt.harvest:check(game.fleet.deliveries==before+1,"one recovery credit")
 	check(c.complete,"dock "+str(c.hunt.mission)+" / "+str(c.hunt.hold)+" / "+str(game.van.position))
 	await frames(75)
 

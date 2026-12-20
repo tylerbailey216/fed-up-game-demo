@@ -63,25 +63,12 @@ func run(game:Node) -> void:
 	assert(not van.wrecked and cargo.ledger.aboard()==3)
 	cargo.toggle_foot()
 	assert(not cargo.on_foot)
-	for i in range(3,7):
+	for i in range(3,8):
+		assert(is_equal_approx(hunt.sites[i].y,.78))
 		van.position=hunt.sites[i]-Vector3.UP*.7
 		await frames(4)
-	var high:Vector3=hunt.sites[-1]
-	assert(high.y>3 and high.y<5)
-	van.position=Vector3(high.x,.1,high.z+7)
-	van.speed=0;van.planar_velocity=Vector3.ZERO
-	cargo.toggle_foot()
-	cargo.actor.position=Vector3(high.x,.6,high.z+1.1)
-	cargo.actor.velocity=Vector3.ZERO
-	await frames(20)
-	Input.action_press("arcade_gas")
-	await frames(6)
-	Input.action_release("arcade_gas")
-	await frames(45)
-	print("AWNING ",high," ",cargo.actor.position," ",cargo.recovered)
+		assert(not cargo.on_foot and cargo.recovered==i+1)
 	assert(cargo.ledger.ready())
-	cargo.actor.position=van.position+Vector3.RIGHT*3
-	cargo.toggle_foot()
 	van.position=cargo.checkpoint_position+Vector3.UP*.1
 	for n in 420:
 		await frames(1)
