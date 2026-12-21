@@ -372,12 +372,11 @@ func objective_presentation() -> Dictionary:
 			var energy:float=cargo.actor.energy if cargo.on_foot else 100-cargo.damage
 			result.title="SHADOWS / %s" % time
 			result.urgent=true
-			result.text="SHAKE OR RUN / %d%%" % ceili(energy) if cycle.crowd else "SHADOWS / KEEP MOVING"
-			result.detail=("SHAKE %d/4 OR FIND A STEADY STREETLIGHT" if cargo.on_foot else "CHANGE DIRECTION FAST / %d OF 4") % cycle.shakes
-			if cargo.game.career.night_lead() and cargo.game.career.scan_count()==4:
-				result.detail="STAY WITH THE CYAN ECHO / 5 OF 6"
+			result.text="RUN OR TURN FAST / %d%%" % ceili(energy) if cycle.crowd else "SHADOWS / KEEP MOVING"
+			result.detail=("TURN %d/4 OR USE A STEADY STREETLIGHT" if cargo.on_foot else "TURN QUICKLY / %d OF 4") % cycle.shakes
 		elif cycle.grace>3 and not cycle.notice.is_empty():
 			result.text=cycle.notice
+			result.erase("detail")
 		else:
 			result.title=time+" / "+str(result.title)
 	return result
@@ -405,7 +404,7 @@ func base_objective() -> Dictionary:
 			else:
 				info.title="TURKEY TRAIL COMPLETE"
 				info.detail=cargo.game.inventory_hint()
-		if info.text=="TRY YOUR POWER ORB":info.detail=cargo.game.inventory_hint()+" > EQUIP"
+		if info.text=="EQUIP THE ORIGINAL ORB":info.detail=cargo.game.inventory_hint()+" > EQUIP"
 		if info.text=="RETURN TO FARM TO RETRY":info.detail="PAUSE > RETURN TO FARM"
 		if vehicle.wrecked and not cargo.on_foot and not vehicle.stunts.active and (not vehicle.overturned or vehicle.roll_settled) and not (farm and farm.borrowed()):info.text="EXIT & REPAIR VEHICLE" if cargo.load_restored else "EXIT & COLLECT BOXES"
 		var arrival:Dictionary=preload("res://scripts/delivery_instructions.gd").arrival(cargo)
@@ -549,7 +548,7 @@ func draw_route() -> void:
 		vehicle.location_world.draw_map(self,rect,cargo.player_position() if cargo else vehicle.position)
 		draw_packages(rect)
 		caption(rect.position+Vector2(12,20),"GPS / NEXT ACTION" if desktop_arcade() else location_name(),14 if desktop_arcade() else 11,GOLD,true)
-		caption(rect.position+Vector2(12,rect.size.y-10),"GOLD AREAS / WHITE BAY" if cargo and cargo.hunt and cargo.hunt.visible else "FREE ROAM" if cargo and cargo.game.seasonal and cargo.game.seasonal.exploring() else "FOLLOW HIGHLIGHTED DOT" if desktop_arcade() else ("PURPLE: ROUTE / BLUE: STOP" if cargo and cargo.arcade_run else "© OpenStreetMap contributors"),12 if desktop_arcade() else 10,CREAM)
+		caption(rect.position+Vector2(12,rect.size.y-10),"GOLD SEARCH / GOLD BAY" if cargo and cargo.hunt and cargo.hunt.visible else "FOLLOW THE CYAN BEAM" if cargo and cargo.game.seasonal and cargo.game.seasonal.exploring() else "FOLLOW HIGHLIGHTED DOT" if desktop_arcade() else ("PURPLE: ROUTE / BLUE: STOP" if cargo and cargo.arcade_run else "© OpenStreetMap contributors"),12 if desktop_arcade() else 10,CREAM)
 		return
 	if traffic and traffic.in_city(vehicle.position):
 		caption(rect.position+Vector2(12,22),"LIVE CITY / FREE ROAM",12,GOLD,true)

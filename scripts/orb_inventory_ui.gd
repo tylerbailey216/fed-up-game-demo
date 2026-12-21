@@ -101,7 +101,7 @@ func refresh() -> void:
 	if selected.is_empty():detail.text="NO POWER ORBS STORED\nDiscover unusual objects and earn qualifying job rewards."
 	else:detail.text=title(selected)+" / "+("Dumpster discovery" if selected==ledger.EGG_ID else "Turkey Trail delivery bonus / Supplier H-17")+"\n+20% walking speed. Cools warm engines while equipped."
 	warning.visible=confirming
-	warning.text="FORFEIT "+title(selected)+"?\n"+("It returns to the dumpster. Active effects stop if equipped." if selected==ledger.EGG_ID else "This unique bonus is lost. Replaying its job will not replace it.")
+	warning.text="FORFEIT "+title(selected)+"?\n"+("It goes back to the dumpster. Pick it up there to use the transmitter again." if selected==ledger.EGG_ID else "This unique bonus is lost. Replaying its job will not replace it.")
 	story.primary.text="KEEP ORB / CANCEL" if confirming else ("STORE ORB" if selected==equipped and not selected.is_empty() else "EQUIP ORB")
 	story.primary.visible=not selected.is_empty();story.primary.disabled=selected.is_empty();story.secondary.visible=not selected.is_empty()
 	story.secondary.text="CONFIRM FORFEIT" if confirming else "FORFEIT ORB..."

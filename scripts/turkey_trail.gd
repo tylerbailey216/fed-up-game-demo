@@ -118,14 +118,16 @@ func interact() -> void:
 		"info":copy.text="Looking for work? Help Corner Market find their missing box first. Then come back here. We'll lend you a turkey. Yes, you ride it.";primary.text="BACK TO CURRENT ASSIGNMENT"
 		"offer":copy.text="Part-time harvest work! Borrow our Gobble Express turkey and take one produce parcel to the Market Harvest Desk. Park, dismount and hand it over. Your bonus: one collectible power orb from our promotional shipment. Paperwork stamp: H-17. DEMO CONTRACT: open year-round.";primary.text="ACCEPT JOB / BORROW TURKEY"
 		"delivery":copy.text="Market Harvest Desk / correct produce parcel. Hand it over to complete this unique assignment and receive one promotional orb. Bring the borrowed turkey within 10 m.";primary.text="HAND OVER HARVEST PARCEL"
-		"return":copy.text="Gobble Express is home! Keep the orb. When the H-17 crate arrived, the barn radio played three notes. Visit the violet transmitter. Corner Market has paid work. Come back here for a $40 signal scanner.";primary.text="RETURN BORROWED TURKEY"
+		"return":copy.text="Gobble Express is home! Keep the orb. When the H-17 crate arrived, the barn radio played three notes. Visit the H-17 transmitter. Corner Market has paid work. Come back here for a $40 signal scanner.";primary.text="RETURN BORROWED TURKEY"
 		"done":copy.text="The turkey is off duty. The H-17 stamp on the bonus crate matches the one on that FedUp paperwork. Whoever packed it left the supplier line blank.";primary.text="CONTINUE EXPLORING"
+	if game.recovery_mode and prompt=="return" and ledger.egg=="dumpster":
+		copy.text="Gobble Express is home! Keep the farm orb. The transmitter needs the original H-17 orb. Check the dumpster where you left your uniform, then take it to the transmitter."
 	if game.recovery_mode and prompt=="done":
 		heading.text="FARM SUPPLY / BALANCE $%d" % ledger.money
 		copy.text="Corner Market has paid work. Our scanner widens the beam and reads it faster. Even picks up the barn radio."
 		primary.text="BUY SCANNER / $40" if ledger.money>=ledger.SCANNER_PRICE else "NEED $40 / CLOSE"
 		if ledger.has_scanner():
-			copy.text="Your scanner is tuned. Step into a cyan beam for half a second. Looking for more work? Try Corner Market."
+			copy.text="Your scanner is tuned. Stay inside each cyan beam until the reading finishes. Looking for more work? Try Corner Market."
 			primary.text="BACK TO TOWN"
 	if game.recovery_mode and prompt=="offer":
 		copy.text="Our harvest box fell off a truck. Ride Gobble Express to the gold area and bring the box to the FedUp bay. Hold GAS or Space to hop. Bring the bird back and keep the orb."

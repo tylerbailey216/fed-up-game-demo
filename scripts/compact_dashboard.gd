@@ -71,7 +71,7 @@ func draw(c:Control) -> void:
 		c.vehicle.location_world.draw_map(c,r.grow(-8),c.cargo.player_position() if c.cargo else c.vehicle.position)
 		c.draw_packages(r.grow(-8))
 		text(c,r.position+Vector2(10,17),"GPS / NEXT ACTION" if mayhem and c.cargo.game.highway.get("manual_arcade")==true else "GPS / PURPLE: ROUTE" if c.cargo and c.cargo.arcade_run and not c.cargo.spilled else ("GPS / CYAN: NEXT AREA" if zen else "GPS / GOLD: BOXES"),11,GOLD)
-		text(c,r.end-Vector2(r.size.x-8,7),("GOLD BAY" if c.cargo.ledger.ready() else "GOLD = SEARCH") if c.cargo and c.cargo.hunt and c.cargo.hunt.visible else "FREE ROAM" if exploring else "FOLLOW HIGHLIGHTED DOT" if mayhem and c.cargo.game.highway.get("manual_arcade")==true else "PURPLE: ROUTE / BLUE: STOP" if c.cargo and c.cargo.arcade_run else "© OpenStreetMap",9,CREAM)
+		text(c,r.end-Vector2(r.size.x-8,7),("GOLD BAY" if c.cargo.ledger.ready() else "GOLD = SEARCH") if c.cargo and c.cargo.hunt and c.cargo.hunt.visible else "FOLLOW THE CYAN BEAM" if exploring else "FOLLOW HIGHLIGHTED DOT" if mayhem and c.cargo.game.highway.get("manual_arcade")==true else "PURPLE: ROUTE / BLUE: STOP" if c.cargo and c.cargo.arcade_run else "© OpenStreetMap",9,CREAM)
 	var deck:float=Layout.deck_height(h);var y:=h-deck
 	# Reuse the actual cab's authored hatching, seams and vent trim at native aspect.
 	c.shape([Vector2(0,y+20),Vector2(190,y),Vector2(530,y),Vector2(720,y+20),Vector2(720,h),Vector2(0,h)],Color("3a2c45"),4)
@@ -89,7 +89,7 @@ func draw(c:Control) -> void:
 	if mayhem and wide:
 		var pedals:bool=not walking and c.cargo and c.cargo.game.highway.get("manual_arcade")==true
 		text(c,Vector2(438,h-92),"POINT TO WALK" if walking else ("STICK: DIRECTION" if pedals else "POINT TO DRIVE"),17,GOLD)
-		text(c,Vector2(438,h-72),"EXPLORE" if exploring else "INSPECT NEARBY" if career else ("WALK OVER BOXES" if walking else ("GAS / BRAKE: SPEED" if pedals else "RELEASE TO STOP")),12,CREAM)
+		text(c,Vector2(438,h-72),"STAY IN BEAM" if exploring else "INSPECT NEARBY" if career and walking else ("WALK OVER BOXES" if walking else ("GAS / BRAKE: SPEED" if pedals else "RELEASE TO STOP")),12,CREAM)
 	if walking:
 		Ink.icon(c,"exit",housing.position+Vector2(36,45),1.3,CYAN)
 		text(c,housing.position+Vector2(65,37),"VEHICLE READY" if c.cargo.can_enter_truck() else "ON FOOT",24,GOLD)

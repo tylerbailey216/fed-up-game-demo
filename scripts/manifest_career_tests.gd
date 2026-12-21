@@ -346,7 +346,16 @@ func archive_test() -> void:
 	game=get_tree().current_scene
 	check(game.menu.visible and game.practice.is_empty(),"police exit replay")
 
+func check_ribbon() -> void:
+	const Ribbon=preload("res://scripts/objective_ribbon.gd")
+	# Desktop and both compact orientations, minus ribbon margins.
+	for size in [Vector2i(546,24),Vector2i(330,18),Vector2i(612,28)]:
+		for message in ["RECOVER THE ORIGINAL ORB","OPEN THE FINAL MANIFEST","STAY IN THE MOVING BEAM","STAND IN THE LAST BEAM","EQUIP THE ORIGINAL ORB","WAIT AT THE TRANSMITTER","FIND THE HARVEST PARCEL","RETURN THE TURKEY","ENTER THE GOLD BAY","7/8 / LAND ON A CLEAR STREET","7/8 / LINE UP WITH THE RAMP","FIND REINDEER / 5 OF 6 SAFE","RUN OR TURN FAST / 100%"]:
+			var layout:=Ribbon.text_layout(message,size.x,size.y)
+			check(layout.lines.size()==1 and layout.lines[0]==message,"retain HUD detail for "+message)
+
 func night_case(town:Node) -> void:
+	check_ribbon()
 	var cycle:Node=game.town_clock
 	var actor:Node=game.cargo.actor
 	cycle.set_hour(14)
@@ -397,6 +406,18 @@ func night_case(town:Node) -> void:
 	for direction in [Vector2.LEFT,Vector2.DOWN,Vector2.RIGHT,Vector2.UP,Vector2.LEFT]:cycle.shake(direction,.12)
 	await frames(105)
 	check(town.scan_count()==6 and not town.relay_unlocked(),"finite survey")
+	if town.ledger.egg=="inventory":
+		town.ledger.select_orb(town.ledger.EGG_ID)
+		check(town.ledger.forfeit_orb(),"forfeit original after six")
+		town.refresh_props()
+		var hud:Dictionary=game.dashboard.base_objective()
+		check(town.guidance_target()==town.target and hud.text=="RECOVER THE ORIGINAL ORB" and hud.detail.contains("DUMPSTER"),"recover original HUD")
+		actor.position=town.target+Vector3.UP*.25
+		game.cargo.interact()
+		check(town.prompt=="egg","recover at dumpster")
+		town.choose_primary()
+		check(town.scan_count()==6 and town.ledger.egg=="inventory","readings retained")
+	check(town.guidance_target()==town.source_target and game.dashboard.base_objective().text=="OPEN THE FINAL MANIFEST","final transmitter HUD")
 	actor.position=town.source_target+Vector3(0,.25,-1.5)
 	game.cargo.interact()
 	check(town.primary.text.contains("FINISH DEMO"),"final choice")

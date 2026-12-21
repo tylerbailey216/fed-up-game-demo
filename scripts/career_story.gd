@@ -48,10 +48,17 @@ func wait_for_dark() -> bool:
 func final_lead() -> bool:
 	return after_farm() and scan_count()==6 and not finished()
 
+func needs_original() -> bool:
+	return after_farm() and not finished() and ledger.egg=="dumpster"
+
 func journal() -> String:
 	if run_active():return "CORNER MARKET / $%d\n%s\nH-17 / %d OF 6 READINGS" % [ledger.money,objective(),scan_count()]
 	if finished():return "DEMO COMPLETE / MISPLACED MANIFEST\nCorner Market is still hiring.\nYour evidence is saved for the next expansion."
-	var lead:String=["Walk into three cyan beams.","Two more recordings to triangulate.","One more recording to triangulate.","Decode the tape, then find the carrier.","Follow the moving signal after dark.","Lose the shadows and enter the beam.","Bring the recording to the beacon."][scan_count()]
+	var lead:=objective().capitalize()
+	if needs_original():lead="Take the original orb from the dumpster."
+	elif final_lead():lead="Inspect the transmitter to open the manifest."
+	elif wait_for_dark():lead="Wait at the transmitter until 8:00 PM."
+	elif survey() and not night_lead():lead="Stand inside the cyan beam to record it."
 	return "H-17 / %d OF 6 READINGS\n%s\nBalance $%d / %s" % [scan_count(),lead,ledger.money,"Scanner fitted" if ledger.has_scanner() else "Standard receiver"]
 
 func scan_count() -> int:
@@ -181,7 +188,7 @@ func build_props() -> void:
 	dumpster.hide();marker.hide()
 
 func build_civilian_job() -> void:
-	source_marker=Label3D.new();source_marker.font=preload("res://assets/fonts/Bangers-Regular.ttf");source_marker.text="UNKNOWN SIGNAL / INSPECT";source_marker.font_size=40;source_marker.pixel_size=.014;source_marker.billboard=BaseMaterial3D.BILLBOARD_ENABLED;source_marker.modulate=Color("cf65fa");source_marker.position=source_target+Vector3.UP*2.5;add_child(source_marker);source_marker.hide()
+	source_marker=Label3D.new();source_marker.font=preload("res://assets/fonts/Bangers-Regular.ttf");source_marker.text="H-17 TRANSMITTER / INSPECT";source_marker.font_size=40;source_marker.pixel_size=.014;source_marker.billboard=BaseMaterial3D.BILLBOARD_ENABLED;source_marker.modulate=Color("cf65fa");source_marker.position=source_target+Vector3.UP*2.5;add_child(source_marker);source_marker.hide()
 	var transmitter:=Node3D.new();add_child(transmitter);transmitter.position=source_target
 	var tech:=preload("res://scripts/fleet_models.gd").new();tech.art=preload("res://scripts/fleet_art_style.gd").new();tech.root=transmitter
 	tech.box(Vector3(0,.12,0),Vector3(1.6,.24,1.6),Color("201b30"))
@@ -221,7 +228,8 @@ func market_offer() -> void:
 			primary.text="KEEP SEARCHING"
 			secondary.visible=false
 		"carrying":
-			message.text="You found %s! Here's your pay. If you want a faster scanner, the folks at Turkey Trail sell one." % job.item
+			message.text="You found %s! Here's your pay." % job.item
+			if not ledger.has_scanner():message.text+=" Turkey Trail sells a faster scanner."
 			primary.text="HAND OVER / COLLECT $%d" % job.pay
 		_:
 			message.text="I'm missing %s. Bring the marked box back here on foot for $%d. No uniform required." % [job.item,job.pay]
@@ -291,6 +299,7 @@ func near_target() -> bool:
 func guidance_target() -> Vector3:
 	if run_active():return ledger.market_run().point if ledger.run_state()=="pickup" else shop_target
 	if finished():return shop_target
+	if needs_original():return target
 	if wait_for_dark() or final_lead() or beacon_pending() or decode_pending():return source_target
 	if survey():return relay_target()
 	if game.seasonal and ledger.egg=="source":return game.seasonal.target()
@@ -303,26 +312,28 @@ func guidance_target() -> Vector3:
 
 func guidance_label() -> String:
 	if run_active():return "MARKET BOX" if ledger.run_state()=="pickup" else "CORNER MARKET"
-	if finished():return "MARKET / PAID WORK"
+	if finished():return "CORNER MARKET"
+	if needs_original():return "DUMPSTER"
 	if wait_for_dark() or final_lead() or beacon_pending() or decode_pending():return "TRANSMITTER / INSPECT"
-	if night_lead():return "STAY CLOSE" if scan_count()==4 else "LOSE THEM / ENTER LIGHT"
+	if night_lead():return "CYAN BEAM 5/6" if scan_count()==4 else "CYAN BEAM 6/6"
 	if survey():return "WALK INTO THE LIGHT"
 	if game.seasonal and ledger.egg=="source":return "TURKEY TRAIL FARM / HARVEST WORK"
 	if ledger.uniform=="worn":return "DUMPSTER / RETURN UNIFORM"
 	if ledger.egg=="source":return "POWER RETURNED / DEMO COMPLETE"
-	if ledger.original_equipped():return "UNKNOWN SIGNAL / INSPECT"
+	if ledger.original_equipped():return "TRANSMITTER / INSPECT"
 	if ledger.contracts.get("market_recovery","")=="completed":return "DUMPSTER / INVESTIGATE GLOW" if ledger.egg=="dumpster" else game.inventory_hint()
 	return "MARKET PARCEL / WALK OVER" if ledger.contracts.get("market_recovery","")=="accepted" else "MARKET / INSPECT DESK"
 
 func objective() -> String:
 	if run_active():return "PICK UP THE MARKET BOX" if ledger.run_state()=="pickup" else "RETURN FOR $%d" % ledger.market_run().pay
 	if finished():return "DEMO COMPLETE"
-	if final_lead():return "6/6 / OPEN THE MANIFEST"
-	if wait_for_dark():return "WAIT FOR NIGHT AT BEACON"
-	if night_lead():return "5/6 / FOLLOW THE ECHO" if scan_count()==4 else "6/6 / RECORD IN SILENCE"
+	if needs_original():return "RECOVER THE ORIGINAL ORB"
+	if final_lead():return "OPEN THE FINAL MANIFEST"
+	if wait_for_dark():return "WAIT AT THE TRANSMITTER"
 	if decode_pending():return "DECODE THE SIGNAL"
 	if beacon_pending():return "VISIT THE TRANSMITTER"
-	if survey():return "SCAN H-17 RELAY %d/6" % (scan_count()+1)
+	if night_lead():return "STAY IN THE MOVING BEAM" if scan_count()==4 else "STAND IN THE LAST BEAM"
+	if survey():return "ENTER CYAN BEAM %d/6" % (scan_count()+1)
 	if game.seasonal and (ledger.egg=="source" or game.seasonal.exploring()):return game.seasonal.objective()
 	if not active():return ""
 	var inspect:String="TAP INSPECT" if game.touch_controls.enabled else "PRESS X"
@@ -373,7 +384,7 @@ func refresh_panel() -> void:
 		primary.disabled=false;primary.text="FILE MANIFEST / FINISH DEMO";secondary.text="NOT YET";secondary.visible=true;return
 	if prompt=="source" and wait_for_dark():
 		heading.text="H-17 / NIGHT SHIFT"
-		message.text="See that light moving down the sidewalk? Stay inside it after dark. If a shadow spots you, it calls the others. Run or turn four times fast. Lose them before stepping into the last beam."
+		message.text="See that light moving down the sidewalk? Stay inside it after dark. If a shadow spots you, it calls the others. Run, change direction four times or step under a steady streetlight. Lose them before stepping into the last beam."
 		primary.disabled=false;primary.text="WAIT UNTIL "+preload("res://scripts/display_format.gd").clock(20);secondary.text="STAY IN TOWN";secondary.visible=true;return
 	if prompt=="ending":
 		heading.text="MISPLACED MANIFEST / DEMO COMPLETE"
@@ -390,6 +401,7 @@ func refresh_panel() -> void:
 			if ledger.egg=="source":
 				heading.text="BEACON ONLINE"
 				message.text="The voice returns. 'We have power. Your farm shipment carried a copy of our call.' Step inside the cyan beams. Bring the first three recordings here. After dark, follow the moving light and lose the shadows before the last reading."
+				if ledger.contracts.has("relay_decoded"):message.text="The recording is safe. Follow the cyan beam. After dark, stay inside the moving light, then lose the shadows before the last reading."
 				primary.disabled=false;primary.text="TRACE SIGNALS";secondary.visible=false;return
 			if finished():
 				message.text="The manifest is safe. You can still return the original orb or keep it. Your farm bonus stays with you."
@@ -411,6 +423,8 @@ func refresh_panel() -> void:
 	message.text=("They really want my uniform in the dumpster? Hang on. Something under that cardboard is humming along with my orb." if ledger.egg=="inventory" else "I'll leave the uniform here. Wait. There's a box under the cardboard. It says H-17, and it's glowing.") if prompt=="uniform" else ("A black orb rises out of the H-17 box. Its violet markings pulse as it hovers above the cardboard. The label reads POWER SOURCE." if prompt=="egg" else "Your uniform is here. The H-17 paperwork gives a weight, a tracking number and absolutely no supplier.")
 	if prompt=="uniform" and ledger.dismissal=="h17_audit":
 		message.text="My employee number is right there on the carbon copy. I'll keep it, drop off this uniform and see if Corner Market is hiring."
+	if prompt=="egg" and needs_original():
+		message.text="There it is. The original H-17 orb is still in the dumpster. My readings are safe. I need this orb to use the transmitter."
 	primary.text="RETURN UNIFORM" if prompt=="uniform" else ("TAKE THE ORB" if prompt=="egg" else ("OPEN ORB INVENTORY" if ledger.egg=="inventory" else "CONTINUE ON FOOT"))
 	secondary.text="NOT YET" if prompt=="uniform" else "LEAVE ORB / KEEP EXPLORING";secondary.visible=prompt!="stored"
 
@@ -445,7 +459,7 @@ func choose_primary() -> void:
 			return
 		if ledger.egg=="source":close_panel();return
 		if not ledger.return_orb():save_warning();return
-		game.cargo.actor.mark_checkpoint();game.van.notify_driver("POWER RESTORED / FOLLOW THE NEXT SIGNAL");close_panel();return
+		game.cargo.actor.mark_checkpoint();game.van.notify_driver("POWER RESTORED / "+objective());close_panel();return
 	if prompt=="orb_inventory":
 		inventory_ui.primary_action();return
 	if prompt=="civilian_job":
@@ -471,7 +485,7 @@ func choose_primary() -> void:
 		game.cargo.actor.set_outfit("civilian");refresh_props();prompt="egg" if ledger.egg=="dumpster" else "stored";refresh_panel();return
 	if prompt=="egg":
 		if not ledger.take_egg():save_warning();return
-		refresh_props();game.van.notify_driver("ORB STORED / "+game.inventory_hint()+" / EQUIP TO DISCOVER ITS EFFECT")
+		refresh_props();game.van.notify_driver("ORIGINAL ORB RECOVERED" if after_farm() else "ORB STORED / "+game.inventory_hint()+" / EQUIP TO DISCOVER ITS EFFECT")
 	close_panel()
 
 func choose_secondary() -> void:
@@ -515,7 +529,7 @@ func _process(_delta:float) -> void:
 			else:
 				pickup_retry=3
 				game.van.notify_driver("MARKET PICKUP / SAVE FAILED")
-	marker.visible=active() and not near_target() and not ledger.orb_equipped and ledger.egg=="dumpster"
+	marker.visible=active() and not near_target() and (needs_original() or not ledger.orb_equipped) and ledger.egg=="dumpster"
 	if pickup_retry==0 and game.driving and not game.paused and not game.options.visible and not panel.visible and ledger.contracts.get("market_recovery","")=="accepted" and game.cargo.player_position().distance_to(parcel_target+Vector3.UP*.3)<1.4:
 		if ledger.collect_civilian_parcel():
 			game.gameplay_feedback.cue("package_pickup",.55)

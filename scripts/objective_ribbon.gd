@@ -26,7 +26,8 @@ static func paint(c:Control,rect:Rect2,body_px:int,label_px:int) -> void:
 	c.draw_string(LOGO,center+Vector2(-4,7),"!" if info.urgent else ">",HORIZONTAL_ALIGNMENT_LEFT,-1,21,tone)
 	var at:=rect.position+Vector2(48,7+label_px if label_px>0 else -1)
 	if label_px>0:c.draw_string(LOGO,at,str(info.title),HORIZONTAL_ALIGNMENT_LEFT,-1,label_px,tone)
-	var layout:=text_layout(str(info.text),rect.size.x-64,body_px)
+	var width:=rect.size.x-64
+	var layout:=text_layout(str(info.text),width,body_px)
 	var px:int=layout.px
 	var wrapped:Array[String]=layout.lines
 	# Existing objective copy is short enough for two readable lines. Never
@@ -36,17 +37,17 @@ static func paint(c:Control,rect:Rect2,body_px:int,label_px:int) -> void:
 	if info.has("detail") and wrapped.size()==1:
 		var detail_px:=maxi(13,roundi(body_px*.8))
 		var detail:=str(info.detail)
-		while detail_px>maxi(13,roundi(body_px*.75)) and FACE.get_string_size(detail,HORIZONTAL_ALIGNMENT_LEFT,-1,detail_px).x>rect.size.x-64:detail_px-=1
+		while detail_px>13 and FACE.get_string_size(detail,HORIZONTAL_ALIGNMENT_LEFT,-1,detail_px).x>width:detail_px-=1
 		c.draw_string(FACE,Vector2(at.x,rect.end.y-6),detail,HORIZONTAL_ALIGNMENT_LEFT,-1,detail_px,Color("8de0e9"))
 	if c.objective_attention>0:
 		var alpha:float=clampf(c.objective_attention/3.0,0,1)*(.45+.15*sin(Time.get_ticks_msec()*.005))
 		c.draw_rect(rect.grow(1),Color(tone,alpha),false,2,true)
 
 static func text_layout(message:String,width:float,body_px:int) -> Dictionary:
-	# Wrap before shrinking. Keep at least 90% of the designed type size.
+	# Keep the destination line visible when a small size adjustment is enough.
 	var px:=body_px
 	var minimum:=maxi(16,ceili(body_px*.9))
 	var wrapped:=lines(message,width,px)
-	while wrapped.size()>2 and px>minimum:
+	while wrapped.size()>1 and px>minimum:
 		px-=1;wrapped=lines(message,width,px)
 	return {"px":px,"lines":wrapped}

@@ -102,12 +102,15 @@ func guide(step:Dictionary,at:Vector3) -> void:
 			var stop:Vector3=deer.get_meta("stop")
 			if at.distance_to(stop)<best:
 				best=at.distance_to(stop);step.target=stop;step.label=deer.get_child(-1).text
-		step.text="%d / 6 REINDEER SAFE / %d LOOSE BOXES" % [6-loose.size(),game.cargo.ledger.unsecured_count()]
+		step.text="FIND REINDEER / %d OF 6 SAFE" % (6-loose.size())
 		step.navigate=true
 		return
 	if game.cargo.on_foot:return
 	if game.cargo.ledger.ready():
-		if game.flight.enabled:step.text="LAND ON A CLEAR STREET"
+		if game.flight.enabled:
+			step.text="LAND ON A CLEAR STREET"
+			step.label="THEN RETURN TO THE BAY"
+			step.navigate=false
 		return
 	var hunt:Node=game.cargo.hunt
 	var best:=INF
@@ -118,13 +121,16 @@ func guide(step:Dictionary,at:Vector3) -> void:
 		if site.distance_to(at)<best:
 			best=site.distance_to(at);step.target=site
 	if best<INF:
-		step.label="FLY OVER ROOF" if air else "STREET PACKAGE"
+		step.text="FLY OVER THE ROOF" if air else "DRIVE TO THE PACKAGE"
+		step.label="ROOF PACKAGE" if air else "STREET PACKAGE"
 	elif air:
-		step.label="LAND ON A CLEAR STREET"
+		step.text="LAND ON A CLEAR STREET"
+		step.label="STREET PACKAGES REMAIN"
 	else:
 		for ramp in game.highway.ramps:
 			var start:Vector3=ramp.to_global(Vector3(0,0,-12))
 			if at.distance_to(start)<best:best=at.distance_to(start);step.target=start
-		step.label="LINE UP WITH ARROWS / HOLD GAS"
+		step.text="LINE UP WITH THE RAMP"
+		step.label="FOLLOW ARROWS / HOLD GAS"
 	step.navigate=best<INF
-	step.text=("%d / 8 FOUND / FLY OVER ROOFS" if air else "%d / 8 FOUND / USE RAMPS TO FLY") % game.cargo.recovered
+	step.text="%d/8 / " % game.cargo.recovered + step.text

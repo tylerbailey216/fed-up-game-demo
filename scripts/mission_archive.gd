@@ -27,7 +27,7 @@ func open() -> void:
 	game.menu_choices.hide()
 	show()
 	add_child(game.text_label("MISSION ARCHIVE",34))
-	add_child(game.text_label("Try a different choice. Only best times and\nmedals carry back to your story.",21))
+	add_child(game.text_label("Your story and cash stay unchanged.\nReplays can improve times and medals.",21))
 	var close:=option("BACK TO MAIN MENU",back)
 	var winter_best:Dictionary=game.fleet.recovery_records.get("WINTER WONDERLAND",{})
 	var winter_text:="WINTER WONDERLAND / SLEIGH"
