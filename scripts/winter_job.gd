@@ -56,7 +56,8 @@ func scatter() -> void:
 		var kit:=model(deer)
 		kit.build_deer(Vector3.ZERO,i)
 		kit.batch()
-		var origin:Vector3=game.van.to_global(Vector3(-.62 if i%2==0 else .62,0,-1.8-floori(i/2.0)*1.3))
+		var pair:Node3D=harness.get_node("Pair%d" % floori(i/2.0))
+		var origin:=pair.to_global(Vector3(-.62 if i%2==0 else .62,0,0))
 		deer.global_position=origin
 		deer.set_meta("origin",origin)
 		deer.set_meta("stop",destinations[i])

@@ -99,7 +99,7 @@ func batch() -> void:
 	parts.clear()
 
 func semi() -> void:
-	box(Vector3(0,.63,.25),Vector3(2.3,.35,6.1),INK)
+	box(Vector3(0,.63,-1.15),Vector3(2.3,.35,3.3),INK)
 	box(Vector3(0,1.35,-1.95),Vector3(2.3,1.4,1.7),PURPLE)
 	box(Vector3(0,2.25,-1.4),Vector3(2.15,1.3,1.5),PURPLE)
 	box(Vector3(0,2.1,-2.165),Vector3(1.95,.85,.045),Color("477caa"))
@@ -109,16 +109,8 @@ func semi() -> void:
 	box(Vector3(0,2.77,-1.94),Vector3(2.26,.2,.48),PURPLE)
 	box(Vector3(0,1.14,-2.74),Vector3(1.48,.94,.12),INK)
 	for side in [-1,1]:ribbon(side,1.16,-2.75,1.45,1.04,.28,.2,ORANGE)
-	livery(1.19,-.12,3.35,1.23,.65)
-	# Open cargo shell behind the live rear doors, rather than a solid back face.
-	box(Vector3(0,.76,1.55),Vector3(2.35,.12,3.5),INK)
-	box(Vector3(0,3.30,1.55),Vector3(2.35,.12,3.5),CREAM)
-	box(Vector3(0,2.03,-.16),Vector3(2.35,2.65,.08),CREAM)
-	for side in [-1,1]:box(Vector3(side*1.135,2.03,1.55),Vector3(.08,2.65,3.5),CREAM)
-	box(Vector3(0,.95,1.55),Vector3(2.4,.35,3.52),PURPLE)
-	box(Vector3(0,1.18,1.55),Vector3(2.4,.13,3.52),ORANGE)
 	for side in [-1,1]:
-		rod(Vector3(side*1.08,1.0,-.5),Vector3(side*1.08,3.15,-.5),.09,CREAM)
+		rod(Vector3(side*1.08,1.0,-.72),Vector3(side*1.08,3.15,-.72),.09,CREAM)
 		# Glazed cab doors, handles, steps, chrome heat shields and fuel tanks.
 		box(Vector3(side*1.085,2.26,-1.42),Vector3(.035,.68,.92),Color("477caa"))
 		var glint:=box(Vector3(side*1.11,2.30,-1.58),Vector3(.025,.53,.12),Color("cceaf2"));glint.rotation.x=.35
@@ -131,21 +123,38 @@ func semi() -> void:
 		for y in [1.5,1.65,1.8,1.95]:box(Vector3(side*1.08,y,-.6),Vector3(.12,.04,.06),INK)
 		rod(Vector3(side*1.0,.62,-.1),Vector3(side*1.0,.62,.65),.22,CREAM)
 		box(Vector3(side*.89,1.15,-2.86),Vector3(.3,.26,.06),GOLD)
+		wheel(side*1.17,-1.95,0)
+		wheel(side*1.17,0,1,false)
+	for x in [-.8,-.4,0,.4,.8]:ball(Vector3(x,2.96,-1.6),Vector3(.16,.11,.18),ORANGE)
+	for x in [-.55,.55]:
+		var glint:=box(Vector3(x,2.15,-2.194),Vector3(.12,.59,.018),Color("cceaf2"));glint.rotation.z=-.3
+	batch()
+	var cab:=root
+	root=Node3D.new()
+	root.name="Trailer"
+	cab.add_child(root)
+	box(Vector3(0,.63,1.85),Vector3(2.3,.35,2.9),INK)
+	livery(1.19,-.12,3.35,1.23,.65)
+	# Open cargo shell behind the live rear doors, rather than a solid back face.
+	box(Vector3(0,.76,1.55),Vector3(2.35,.12,3.5),INK)
+	box(Vector3(0,3.30,1.55),Vector3(2.35,.12,3.5),CREAM)
+	box(Vector3(0,2.03,-.16),Vector3(2.35,2.65,.08),CREAM)
+	for side in [-1,1]:box(Vector3(side*1.135,2.03,1.55),Vector3(.08,2.65,3.5),CREAM)
+	box(Vector3(0,.95,1.55),Vector3(2.4,.35,3.52),PURPLE)
+	box(Vector3(0,1.18,1.55),Vector3(2.4,.13,3.52),ORANGE)
+	for side in [-1,1]:
 		box(Vector3(side*1.19,2.03,3.22),Vector3(.045,2.6,.08),Color("a9a5a8"))
 		box(Vector3(side*1.19,3.34,1.55),Vector3(.05,.07,3.48),PURPLE)
 		brand(Vector3(side*1.19,2.5,1.4),side*PI/2)
-		for axle in 3:
-			var z:float=[-1.95,.0,2.4][axle]
-			wheel(side*1.17,z,axle,z< -1)
+		wheel(side*1.17,2.4,2,false)
 	# Real door pivots are used by the existing cargo-door animation.
 	for side in [-1,1]:
 		var door:=Node3D.new();door.name="RearDoorPivot_"+("L" if side<0 else "R");door.position=Vector3(side*1.15,0,3.32);root.add_child(door)
 		var panel:=MeshInstance3D.new();var mesh:=BoxMesh.new();mesh.size=Vector3(1.12,2.45,.06);panel.mesh=mesh;panel.position=Vector3(-side*.56,2.03,0);panel.material_override=art.material(CREAM,true);door.add_child(panel)
 		box(Vector3(side*.92,.83,3.35),Vector3(.17,.3,.06),Color("d74343"))
-	for x in [-.8,-.4,0,.4,.8]:ball(Vector3(x,2.96,-1.6),Vector3(.16,.11,.18),ORANGE)
-	for x in [-.55,.55]:
-		var glint:=box(Vector3(x,2.15,-2.194),Vector3(.12,.59,.018),Color("cceaf2"));glint.rotation.z=-.3
 	for z in [.2,.8,1.4,2,2.6]:box(Vector3(0,3.362,z),Vector3(2.27,.025,.04),Color("d0c8b8"))
+	batch()
+	root=cab
 
 func tank() -> void:
 	for side in [-1,1]:
@@ -175,6 +184,10 @@ func tank() -> void:
 		box(Vector3(x,2,1.35),Vector3(.7,.65,.7),Color("bd9362"));box(Vector3(x,2.33,1.35),Vector3(.12,.02,.71),GOLD)
 
 func sleigh() -> void:
+	var fleet:=root
+	root=Node3D.new()
+	root.name="Sled"
+	fleet.add_child(root)
 	box(Vector3(0,.9,1.05),Vector3(2.2,.4,2.8),PURPLE)
 	for side in [-1,1]:
 		box(Vector3(side*1.03,1.35,1.05),Vector3(.16,.9,2.9),PURPLE)
@@ -203,21 +216,26 @@ func sleigh() -> void:
 	var hat:=CylinderMesh.new();hat.top_radius=.05;hat.bottom_radius=.46;hat.height=.6;hat.radial_segments=12
 	shape(hat,Vector3(0,2.93,.23),PURPLE);ball(Vector3(0,3.25,.23),Vector3(.2,.2,.2),CREAM)
 	batch()
-	var form:=root
 	var team:=Node3D.new()
 	team.name="Harness"
-	form.add_child(team)
-	root=team
-	for animal in 6:
-		var side:float=-1 if animal%2==0 else 1
-		var row:int=animal/2
-		var at:=Vector3(side*.62,0,-1.8-row*1.3)
-		build_deer(at,row)
-		var tether:=Vector3(side*.48,1.6,-.18) if row==0 else Vector3(side*.62,1,-1.8-(row-1)*1.3-.4)
-		rod(tether,at+Vector3(0,1.0,.1),.018,GOLD)
-
-	batch()
-	root=form
+	fleet.add_child(team)
+	for row in 3:
+		root=Node3D.new()
+		root.name="Pair%d" % row
+		root.position.z=-1.8-row*1.3
+		team.add_child(root)
+		for side in [-1,1]:build_deer(Vector3(side*.62,0,0),row)
+		batch()
+	# Six live traces connect the moving pairs to Santa's hands.
+	var cord:=CylinderMesh.new()
+	cord.top_radius=.018;cord.bottom_radius=.018;cord.height=1;cord.radial_segments=6
+	var gold:ShaderMaterial=art.material(GOLD)
+	for i in 6:
+		var trace:=MeshInstance3D.new()
+		trace.name="Trace%d" % i
+		trace.mesh=cord;trace.material_override=gold
+		team.add_child(trace)
+	root=fleet
 
 func build_deer(at:Vector3,row:int) -> void:
 	ball(at+Vector3(0,.91,0),Vector3(.55,.65,1.0),Color("9b6b42"))

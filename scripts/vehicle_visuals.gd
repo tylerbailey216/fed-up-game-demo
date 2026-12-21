@@ -21,6 +21,13 @@ var curb_heave:=0.0
 var curb_velocity:=0.0
 var reindeer_legs:Array[Node]=[]
 var air_stride:=0.0
+var trailer:Node3D
+var sled:Node3D
+var pairs:Array[Node3D]=[]
+var traces:Array[Node3D]=[]
+var last_heading:=0.0
+var last_position:=Vector3.ZERO
+var aligned:=false
 var turkey_legs:Array[Node]=[]
 var organic_mount:=false
 var turkey_rider:Node3D
@@ -29,6 +36,13 @@ var flutter:=0.0
 
 func _ready() -> void:
 	find_wheels(van.body)
+	trailer=van.body.get_node_or_null("FleetForm/Trailer")
+	sled=van.body.get_node_or_null("FleetForm/Sled")
+	if sled:
+		var harness:Node=van.body.get_node("FleetForm/Harness")
+		for row in 3:pairs.append(harness.get_node("Pair%d" % row))
+		for i in 6:traces.append(harness.get_node("Trace%d" % i))
+		pose_team()
 	reindeer_legs=van.body.find_children("ReindeerLeg_*","Node3D",true,false)
 	turkey_legs=van.body.find_children("TurkeyLeg_*","Node3D",true,false)
 	organic_mount=not turkey_legs.is_empty()
@@ -93,7 +107,7 @@ func _ready() -> void:
 	var metal := StandardMaterial3D.new()
 	metal.albedo_color = Color("333b42")
 	pipe.material_override = metal
-	van.body.add_child(pipe)
+	rear_mount().add_child(pipe)
 	pipe.visible=not organic_mount
 	var id:String=str(van.get_parent().get("vehicle_id"))
 	var front_z:float=-2.9 if id=="semi" else (-2.07 if id=="tank" else (-.43 if id=="sleigh" else -2.475))
@@ -122,10 +136,58 @@ func make_lamp(id: String, pos: Vector3, size: Vector3) -> void:
 	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	node.material_override = material
 	node.visible=not organic_mount
-	van.body.add_child(node)
+	var mount:Node3D=rear_mount() if sled or id.begins_with("rear") or id.begins_with("signal") else van.body
+	mount.add_child(node)
 	lamps[id] = material
 
+func rear_mount() -> Node3D:
+	if trailer:return trailer
+	if sled:return sled
+	return van.body
+
+func pose_team() -> void:
+	# Pairs are indexed from Santa outward. Place each link along the
+	# bisector of its two headings, with extra inside clearance in bends.
+	var previous:=sled
+	for row in 3:
+		var pair:=pairs[row]
+		var bend:=pair.rotation.y-previous.rotation.y
+		var spacing:float=(1.8 if row==0 else 1.3)+absf(bend)*.62
+		pair.position=previous.position+Vector3.FORWARD.rotated(Vector3.UP,previous.rotation.y+bend*.5)*spacing
+		for i in 2:
+			var side:float=-1 if i==0 else 1
+			var a:=previous.transform*(Vector3(side*.48,1.6,-.18) if row==0 else Vector3(side*.90,1,-.1))
+			var b:=pair.transform*Vector3(side*.90,1,-.1)
+			var cord:=traces[row*2+i]
+			cord.transform=Transform3D(Basis(Quaternion(Vector3.UP,(b-a).normalized())).scaled_local(Vector3(1,a.distance_to(b),1)),(a+b)*.5)
+		previous=pair
+
+func articulate(heading:float,at:Vector3,delta:float,reset:bool) -> void:
+	var turn:=angle_difference(last_heading,heading)
+	var distance:=Vector2(at.x-last_position.x,at.z-last_position.z).length()
+	var snap:=reset or not aligned or distance>4 or absf(turn)>1.0
+	last_heading=heading
+	last_position=at
+	aligned=true
+	if trailer:
+		# Hitch at the tractor's rear axle. The trailer axle trails by 2.4 m.
+		var angle:=trailer.rotation.y-turn
+		trailer.rotation.y=0.0 if snap else clampf(angle*exp(-distance/2.4),-.30,.30)
+		return
+	# The leading pair steers. Preserve each follower's world heading
+	# across this tick's yaw, then draw it toward the pair ahead.
+	pairs[2].rotation.y=0
+	var ahead:=0.0
+	for link in [pairs[1],pairs[0],sled]:
+		var length:float=1.8 if link==sled else 1.3
+		var lag:float=(link.rotation.y-turn-ahead)*exp(-distance/length-delta*2)
+		ahead=0.0 if snap else ahead+clampf(lag,-.17,.17)
+		link.rotation.y=ahead
+	pose_team()
+
 func _physics_process(delta: float) -> void:
+	if trailer or sled:
+		articulate(van.rotation.y,van.global_position,delta,seen_reset!=van.reset_count or van.overturned or van.stunts.active)
 	if turkey_rider:turkey_rider.visible=not van.driver_on_foot
 	var tucked:bool=van.arcade_drive.floating and not van.is_on_floor()
 	if fan:
@@ -205,7 +267,7 @@ func _physics_process(delta: float) -> void:
 		exhaust_cooldown = 0.9
 		exhaust_bursts += 1
 	previous_throttle = van.throttle_load
-	exhaust.global_position = van.body.to_global(Vector3(-0.92,0.38,2.73))
+	exhaust.global_position = rear_mount().to_global(Vector3(-0.92,0.38,2.73))
 	exhaust.emitting = accelerating and exhaust_puff_time>0 and not organic_mount
 	for wheel in wheels:
 		wheel.rotation.x = -van.wheel_distance/float(wheel.get_meta("fleet_radius",.46))

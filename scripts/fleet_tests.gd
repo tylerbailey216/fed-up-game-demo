@@ -5,6 +5,32 @@ func check(value:bool,message:String) -> void:
 	if not value:failures.append(message);push_error("FLEET TEST FAIL: "+message)
 func frames(count:int) -> void:
 	for i in count:await get_tree().physics_frame
+func check_hitch(rig:Node) -> void:
+	# Drive the visual joints through both directions across the yaw wrap.
+	for direction in [-1,1]:
+		var heading:float=direction*3.1
+		var at:=Vector3.ZERO
+		rig.articulate(heading,at,1.0/60,true)
+		for i in 60:
+			heading=wrapf(heading+direction*PI/60,-PI,PI)
+			at+=Vector3.FORWARD.rotated(Vector3.UP,heading)*.18
+			rig.articulate(heading,at,1.0/60,false)
+		if rig.trailer:
+			check(rig.trailer.rotation.y*direction<-.1 and absf(rig.trailer.rotation.y)<=.301,"semi pivots behind cab")
+			check(rig.trailer.find_children("WheelPivot_*","Node3D",true,false).size()==2 and rig.trailer.is_ancestor_of(rig.doors[0]),"trailer wheels and doors")
+		else:
+			var prev:=0.0
+			for link in [rig.pairs[1],rig.pairs[0],rig.sled]:
+				var bend:float=-direction*link.rotation.y
+				check(bend>prev and bend-prev<=.171,"lead, middle, rear, sled turn in order")
+				prev=bend
+			for cord in rig.traces:check(cord.transform.is_finite() and cord.scale.y>.6,"connected trace")
+		for i in 100:
+			at+=Vector3.FORWARD.rotated(Vector3.UP,heading)*.18
+			rig.articulate(heading,at,1.0/60,false)
+		check(absf(rig.rear_mount().rotation.y)<.002,"rig straightens after bend")
+	rig.aligned=false
+
 func run(game:Node) -> void:
 	var step:=int(get_tree().get_meta("fleet_step",0))
 	if step==0:
@@ -33,6 +59,7 @@ func run(game:Node) -> void:
 	else:
 		var expected_wheels:int={"truck":4,"semi":6,"tank":12,"sleigh":4}[game.vehicle_id]
 		check(game.vehicle_visuals.wheels.size()==expected_wheels,"Every visible wheel is registered for live rolling animation")
+	if game.vehicle_id in ["semi","sleigh"]:check_hitch(game.vehicle_visuals)
 	if game.vehicle_id=="tank":check(game.van.vehicle_bounds.x>=4 and game.van.vehicle_bounds.z>=7 and game.van.vehicle_bounds.y>4,"Tank has a larger solid footprint than the semi, truck and sleigh")
 	var driving:=preload("res://scripts/arcade_driving_tests.gd").new();add_child(driving)
 	var before:int=game.fleet.deliveries
