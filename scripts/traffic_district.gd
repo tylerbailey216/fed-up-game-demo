@@ -10,7 +10,9 @@ var entered := false
 var phase_time := 0.0
 var ns_light := "GREEN"
 var ew_light := "RED"
+const SIGNAL_COLORS:={"RED":Color("ff4e42"),"AMBER":Color("ffc844"),"GREEN":Color("68e48b")}
 var lamps: Array[Dictionary] = []
+var night_signals:=false
 var red_light_runs := 0
 var truck_in_crossing := false
 var running := true
@@ -158,7 +160,6 @@ func make_signal(at: Vector3, axis: String, heading: float) -> void:
 	add_child(pole)
 	pole.position = at
 	pole.rotation.y = heading
-	pole.add_to_group("junction_lantern")
 	if game.get("recovery_mode"):preload("res://scripts/street_moves.gd").register(pole,Vector3.UP*5.4,"signal")
 	var solid:=StaticBody3D.new();var shape:=CollisionShape3D.new();var cylinder:=CylinderShape3D.new()
 	cylinder.radius=.13;cylinder.height=5.2;shape.shape=cylinder;shape.position.y=2.6;solid.add_child(shape);pole.add_child(solid)
@@ -175,7 +176,7 @@ func make_signal(at: Vector3, axis: String, heading: float) -> void:
 		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		lens.material_override = mat
 		pole.add_child(lens)
-		lamps.append({"material":mat,"axis":axis,"state":["RED","AMBER","GREEN"][i]})
+		lamps.append({"lens":lens,"material":mat,"axis":axis,"state":["RED","AMBER","GREEN"][i]})
 
 func spawn_traffic() -> void:
 	var ns: Array[Vector3] = [Vector3(333,0,-142),Vector3(427,0,-142),Vector3(427,0,42),Vector3(333,0,42)]
@@ -294,10 +295,14 @@ func update_signals() -> void:
 	elif phase_time<3:
 		ew_light = "RED"
 		ns_light = "AMBER" if phase_time<2 else "RED"
+	refresh_signal_lenses()
+
+func refresh_signal_lenses() -> void:
 	for lamp in lamps:
-		var state: String = ns_light if lamp.axis=="NS" else ew_light
-		var color: Color = {"RED":Color("ff4e42"),"AMBER":Color("ffc844"),"GREEN":Color("68e48b")}[lamp.state]
-		lamp.material.albedo_color = color if state==lamp.state else color.darkened(0.86)
+		var active:bool=lamp.state==(ns_light if lamp.axis=="NS" else ew_light)
+		var color:Color=SIGNAL_COLORS[lamp.state]
+		lamp.material.albedo_color=color if active else color.darkened(.86)
+		if lamp.has("glow"):lamp.glow.visible=active and night_signals
 
 func signal_speed_limit(car: RigidBody3D) -> float:
 	var forward := -car.global_basis.z

@@ -16,6 +16,8 @@ class Lantern extends Node3D:
 
 var lamps:Array[Lantern]=[]
 var lit:=false
+var headlight_sets:Array[Node3D]=[]
+var traffic:Node
 func in_light(at:Vector3) -> bool:
 	if lit:
 		for lamp in lamps:
@@ -38,7 +40,7 @@ func texture(cone:bool) -> ImageTexture:
 			image.set_pixel(x,y,Color(1,1,1,strength))
 	return ImageTexture.create_from_image(image)
 
-func patch(parent:Node3D,at:Vector3,size:Vector2,material:StandardMaterial3D) -> void:
+func patch(parent:Node3D,at:Vector3,size:Vector2,material:StandardMaterial3D) -> MeshInstance3D:
 	var light:=MeshInstance3D.new()
 	var face:=QuadMesh.new()
 	face.size=size
@@ -46,10 +48,11 @@ func patch(parent:Node3D,at:Vector3,size:Vector2,material:StandardMaterial3D) ->
 	light.material_override=material
 	light.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	light.position=at
-	if material!=halo:light.rotation.x=-PI/2
+	if material.billboard_mode==BaseMaterial3D.BILLBOARD_DISABLED:light.rotation.x=-PI/2
 	light.visibility_range_end=95
 	light.visibility_range_end_margin=10
 	parent.add_child(light)
+	return light
 
 func lantern(parent:Node3D,at:Vector3,radius:float) -> void:
 	var lamp:=Lantern.new()
@@ -61,10 +64,14 @@ func lantern(parent:Node3D,at:Vector3,radius:float) -> void:
 	patch(lamp,Vector3.ZERO,Vector2.ONE*radius,pool)
 
 func headlights(parent:Node3D,front:float,spread:float,height:float,length:float) -> void:
+	var pair:=Node3D.new()
+	pair.visible=false
+	parent.add_child(pair)
+	headlight_sets.append(pair)
 	for side in [-1,1]:
 		var lens:=Vector3(side*spread,height,front-.08)
-		patch(parent,lens,Vector2.ONE*2.1,halo)
-		patch(parent,Vector3(lens.x,.23,lens.z-length*.5),Vector2(5.0,length),beam)
+		patch(pair,lens,Vector2.ONE*2.1,halo)
+		patch(pair,Vector3(lens.x,.23,lens.z-length*.5),Vector2(5.0,length),beam)
 
 func setup(game:Node) -> void:
 	# Preserve warm highlights in the dark without changing HUD colours.
@@ -92,8 +99,16 @@ func setup(game:Node) -> void:
 	halo.billboard_mode=BaseMaterial3D.BILLBOARD_ENABLED
 	for post in game.get_tree().get_nodes_in_group("road_lantern"):
 		if game.is_ancestor_of(post):lantern(post,Vector3(6.25,9.4,0),15)
-	for pole in game.get_tree().get_nodes_in_group("junction_lantern"):
-		if game.is_ancestor_of(pole):lantern(pole,Vector3(0,5.43,0),13)
+	# Signal lenses glow locally. They never cast a streetlight pool or shelter walkers.
+	traffic=game.traffic
+	var colors:={}
+	for lamp in traffic.lamps:
+		if not colors.has(lamp.state):
+			var glow:StandardMaterial3D=halo.duplicate()
+			glow.albedo_color=Color(traffic.SIGNAL_COLORS[lamp.state],.78)
+			colors[lamp.state]=glow
+		lamp.glow=patch(lamp.lens,Vector3(0,0,-.15),Vector2.ONE*1.45,colors[lamp.state])
+		lamp.glow.hide()
 	for shop in game.get_tree().get_nodes_in_group("shop_lantern"):
 		if game.is_ancestor_of(shop):
 			for point in shop.get_meta("lanterns"):lantern(shop,point-Vector3.UP*.5,9)
@@ -104,7 +119,12 @@ func setup(game:Node) -> void:
 		headlights(game.van.body,front,.87,1.19,11)
 
 func update(darkness:float,night:bool) -> void:
-	lit=night
+	if night!=lit:
+		lit=night
+		for pair in headlight_sets:
+			if is_instance_valid(pair):pair.visible=night
+		traffic.night_signals=night
+		traffic.refresh_signal_lenses()
 	for lamp in lamps:
 		if is_instance_valid(lamp):lamp.refresh(night)
 	if absf(previous-darkness)<.004:return

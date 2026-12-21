@@ -44,9 +44,15 @@ func run(game:Node,captures:=false) -> Array[String]:
 	cycle.set_hour(23.999)
 	await frames(6)
 	check(cycle.hour<1 and cycle.night,"Zen midnight")
+	check(not cycle.lighting.headlight_sets.is_empty(),"Zen headlights registered")
+	for pair in cycle.lighting.headlight_sets:check(pair.visible,"Zen night headlights")
+	for lamp in game.traffic.lamps:
+		if lamp.glow.visible:check(lamp.glow.material_override.albedo_color.is_equal_approx(Color(lamp.material.albedo_color,.78)),"Zen signal hue")
 	cycle.set_hour(5.499)
 	await frames(6)
 	check(not cycle.night,"Zen sunrise")
+	for pair in cycle.lighting.headlight_sets:check(not pair.visible,"Zen sunrise hides beams and halos")
+	for lamp in game.traffic.lamps:check(not lamp.glow.visible,"Zen sunrise hides signal glow")
 	cycle.set_hour(8)
 	await frames(3)
 	start_transform=game.van.transform

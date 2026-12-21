@@ -31,10 +31,7 @@ func _physics_process(delta:float) -> void:
 	entered=highway.entered
 	phase_time+=delta
 	ns_light="GREEN" if fmod(phase_time,24)<12 else "RED";ew_light="RED" if ns_light=="GREEN" else "GREEN"
-	for lamp in lamps:
-		var state:String=ns_light if lamp.axis=="NS" else ew_light
-		var color:Color={"RED":Color("ff4e42"),"AMBER":Color("ffc844"),"GREEN":Color("68e48b")}[lamp.state]
-		lamp.material.albedo_color=color if state==lamp.state else color.darkened(.86)
+	refresh_signal_lenses()
 
 func signal_speed_limit(car:RigidBody3D) -> float:
 	if game.get("city_life") and is_instance_valid(game.city_life):

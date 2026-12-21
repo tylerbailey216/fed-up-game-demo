@@ -361,6 +361,8 @@ func night_case(town:Node) -> void:
 	cycle.set_hour(14)
 	actor.position=town.source_target+Vector3(0,.25,-1.5)
 	game.cargo.interact()
+	for pair in cycle.lighting.headlight_sets:check(not pair.visible,"daytime headlights off")
+	for signal_lens in game.traffic.lamps:check(not signal_lens.glow.visible,"daytime signals have no halo")
 	var lamp=cycle.lighting.lamps[0]
 	check(not lamp.visible and not cycle.lighting.in_light(lamp.global_position),"daytime streetlights off")
 	check(town.wait_for_dark() and town.primary.text.contains("8:00 PM"),"night option")
@@ -368,6 +370,19 @@ func night_case(town:Node) -> void:
 	await frames(25)
 	var alien:Node=game.city_life.citizens[4]
 	var friend:Node=game.city_life.citizens[5]
+	for pair in cycle.lighting.headlight_sets:check(pair.visible,"nighttime headlights on")
+	var traffic:Node=game.traffic
+	var original:String=traffic.ns_light
+	for color in ["RED","AMBER","GREEN"]:
+		traffic.ns_light=color
+		traffic.refresh_signal_lenses()
+		for lens in traffic.lamps:
+			if lens.axis!="NS":continue
+			check(lens.glow.visible==(lens.state==color),"only active lens glows")
+			check(lens.glow.material_override.albedo_color.is_equal_approx(Color(traffic.SIGNAL_COLORS[lens.state],.78)),"signal halo hue")
+			for street in cycle.lighting.lamps:check(street.get_parent()!=lens.lens.get_parent(),"signal is not a shelter")
+	traffic.ns_light=original
+	traffic.refresh_signal_lenses()
 	for condition in [lamp.Condition.OFF,lamp.Condition.DAMAGED,lamp.Condition.BROKEN,lamp.Condition.FLICKERING]:
 		lamp.condition=condition
 		lamp.refresh(true)
