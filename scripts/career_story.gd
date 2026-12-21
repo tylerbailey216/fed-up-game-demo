@@ -496,13 +496,16 @@ func _process(_delta:float) -> void:
 		if game.cargo.player_position().distance_to(civilian_parcel.position+Vector3.UP*.3)<1.6:
 			if ledger.advance_run("pickup"):
 				update_civilian_job()
+				game.gameplay_feedback.cue("package_pickup",.55)
 				game.van.notify_driver("MARKET PARCEL COLLECTED")
 			else:
 				pickup_retry=3
 				game.van.notify_driver("MARKET PICKUP / SAVE FAILED")
 	marker.visible=active() and not near_target() and not ledger.orb_equipped and ledger.egg=="dumpster"
 	if game.driving and not game.paused and not game.options.visible and not panel.visible and ledger.contracts.get("market_recovery","")=="accepted" and game.cargo.player_position().distance_to(parcel_target+Vector3.UP*.3)<1.4:
-		if ledger.collect_civilian_parcel():game.van.notify_driver("MARKET PARCEL COLLECTED / RETURN TO MARKET SHOP / GOLD MARKER")
+		if ledger.collect_civilian_parcel():
+			game.gameplay_feedback.cue("package_pickup",.55)
+			game.van.notify_driver("MARKET PARCEL COLLECTED / RETURN TO MARKET SHOP / GOLD MARKER")
 	if not game.driving:game.start_button.text="CONTINUE ON FOOT"
 	if active() and not activated and game.driving:begin_on_foot()
 	if not game.driving or game.paused or game.options.visible:panel.hide();return

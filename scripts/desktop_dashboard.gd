@@ -21,7 +21,7 @@ static func draw(c:Control) -> void:
 	c.draw_set_transform((c.size-Vector2(1280,720)*factor)/2,0,Vector2.ONE*factor)
 	c.draw_brand()
 	Ink.plate(c,Rect2(1012,78,242,48),false,true)
-	c.caption(Vector2(1025,95),"TRUCK ENERGY",12,GOLD,true)
+	c.caption(Vector2(1025,95),"DRIVER ENERGY" if c.cargo.on_foot else "TRUCK ENERGY",12,GOLD,true)
 	c.draw_energy(Rect2(1025,102,216,14))
 	preload("res://scripts/objective_ribbon.gd").paint(c,Rect2(365,64,610,86),24,13)
 	if c.show_gps:c.draw_route()

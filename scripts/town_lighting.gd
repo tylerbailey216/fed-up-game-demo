@@ -3,6 +3,25 @@ extends RefCounted
 var halo:=StandardMaterial3D.new()
 var pool:=StandardMaterial3D.new()
 var beam:=StandardMaterial3D.new()
+class Lantern extends Node3D:
+	enum Condition { STEADY, OFF, DAMAGED, BROKEN, FLICKERING }
+	var condition:=Condition.STEADY
+	var radius:float
+	func refresh(night:bool) -> void:
+		visible=night and (condition==Condition.STEADY or (condition==Condition.FLICKERING and Time.get_ticks_msec()%700<390))
+	func shelters(at:Vector3) -> bool:
+		if condition!=Condition.STEADY or not is_visible_in_tree():return false
+		var gap:=at-global_position
+		return absf(gap.y)<1.6 and Vector2(gap.x,gap.z).length_squared()<=radius*radius
+
+var lamps:Array[Lantern]=[]
+var lit:=false
+func in_light(at:Vector3) -> bool:
+	if lit:
+		for lamp in lamps:
+			if is_instance_valid(lamp) and lamp.shelters(at):return true
+	return false
+
 var previous:=-1.0
 var grade:=ShaderMaterial.new()
 
@@ -33,8 +52,13 @@ func patch(parent:Node3D,at:Vector3,size:Vector2,material:StandardMaterial3D) ->
 	parent.add_child(light)
 
 func lantern(parent:Node3D,at:Vector3,radius:float) -> void:
-	patch(parent,at,Vector2.ONE*4.0,halo)
-	patch(parent,Vector3(at.x,.21,at.z),Vector2.ONE*radius,pool)
+	var lamp:=Lantern.new()
+	lamp.position=Vector3(at.x,.21,at.z)
+	lamp.radius=radius*.29 # Diameter of the glow includes the faint outer feather.
+	parent.add_child(lamp)
+	lamps.append(lamp)
+	patch(lamp,at-lamp.position,Vector2.ONE*4.0,halo)
+	patch(lamp,Vector3.ZERO,Vector2.ONE*radius,pool)
 
 func headlights(parent:Node3D,front:float,spread:float,height:float,length:float) -> void:
 	for side in [-1,1]:
@@ -79,7 +103,10 @@ func setup(game:Node) -> void:
 		var front:float={"semi":-2.9,"tank":-2.07}.get(game.vehicle_id,-2.475)
 		headlights(game.van.body,front,.87,1.19,11)
 
-func update(darkness:float) -> void:
+func update(darkness:float,night:bool) -> void:
+	lit=night
+	for lamp in lamps:
+		if is_instance_valid(lamp):lamp.refresh(night)
 	if absf(previous-darkness)<.004:return
 	previous=darkness
 	grade.set_shader_parameter("strength",smoothstep(.45,1.0,darkness))

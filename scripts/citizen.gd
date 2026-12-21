@@ -21,6 +21,14 @@ var last_position:=Vector3.ZERO
 var design_id:=""
 var simulation_active:=true
 var pursuing:=false
+var retreat:=Vector3.ZERO
+var retreat_left:=0.0
+
+func turn_away(at:Vector3) -> void:
+	retreat=position-at
+	retreat.y=0
+	retreat=retreat.normalized() if retreat.length_squared()>.001 else Vector3.RIGHT
+	retreat_left=1.3
 static var atlas_cache:Dictionary={}
 var ground_clock:=0.0
 var ground_height:=0.0
@@ -146,6 +154,9 @@ func _physics_process(delta:float) -> void:
 			movement=seek.limit_length(.45)*8.5
 			if path_blocked and blocked>.15:
 				movement=movement.rotated(Vector3.UP,1.24 if get_index()%2 else -1.24)
+		elif retreat_left>0:
+			retreat_left=maxf(0,retreat_left-delta)
+			movement=retreat*2.8
 		if movement.length()>.1:facing=atan2(-movement.x,-movement.z)
 		walk_motion(movement,delta)
 		var traveled:=Vector2(position.x-last_position.x,position.z-last_position.z).length()

@@ -197,8 +197,10 @@ func run(scene:Node) -> void:
 	check(town.portrait.speaker=="MARKET" and town.primary.text.contains("$12"),"market speaker and offer")
 	town.choose_primary()
 	check(town.run_active() and town.ledger.run_state()=="pickup","accept independent work")
+	var pickups:int=game.gameplay_feedback.audio_counts.package_pickup
 	game.cargo.actor.position=town.guidance_target()+Vector3.UP*.25
 	await frames(5)
+	check(game.gameplay_feedback.audio_counts.package_pickup==pickups+1,"one market box sound")
 	check(town.ledger.run_state()=="carrying" and town.guidance_target()==town.shop_target,"collect independent box")
 	game.cargo.actor.position=town.shop_target+Vector3.UP*.25
 	game.cargo.interact()
@@ -331,11 +333,27 @@ func night_case(town:Node) -> void:
 	cycle.set_hour(14)
 	actor.position=town.source_target+Vector3(0,.25,-1.5)
 	game.cargo.interact()
+	var lamp=cycle.lighting.lamps[0]
+	check(not lamp.visible and not cycle.lighting.in_light(lamp.global_position),"daytime streetlights off")
 	check(town.wait_for_dark() and town.primary.text.contains("8:00 PM"),"night option")
 	town.choose_primary()
 	await frames(25)
 	var alien:Node=game.city_life.citizens[4]
 	var friend:Node=game.city_life.citizens[5]
+	for condition in [lamp.Condition.OFF,lamp.Condition.DAMAGED,lamp.Condition.BROKEN,lamp.Condition.FLICKERING]:
+		lamp.condition=condition
+		lamp.refresh(true)
+		check(not cycle.lighting.in_light(lamp.global_position),"unreliable lamps cannot shelter")
+	lamp.condition=lamp.Condition.STEADY
+	actor.position=lamp.global_position+Vector3.RIGHT
+	alien.position=actor.position+Vector3.RIGHT
+	alien.pursuing=true
+	cycle.alert=5
+	cycle.grace=0
+	await frames(4)
+	check(not alien.pursuing and alien.retreat_left>0 and cycle.alert==0 and cycle.grace>0,"steady lamp ends chase")
+	cycle.grace=0
+	alien.retreat_left=0
 	check(cycle.night and alien.sprite.modulate.r<.1,"night silhouettes")
 	check(game.traffic.cars.any(func(car):return not car.visible) and game.city_life.citizens.any(func(p):return not p.visible),"night population")
 	actor.mark_checkpoint()

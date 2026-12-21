@@ -177,7 +177,7 @@ func _draw() -> void:
 		caption(Vector2(1025,108),"ZEN DRIVE / NO RUSH",18,CYAN,true)
 	else:
 		panel(Rect2(1012,78,242,48))
-		caption(Vector2(1025,95),"TRUCK ENERGY",12,GOLD,true)
+		caption(Vector2(1025,95),"DRIVER ENERGY" if cargo and cargo.on_foot else "TRUCK ENERGY",12,GOLD,true)
 		draw_energy(Rect2(1025,102,216,14))
 	if cargo:
 		preload("res://scripts/objective_ribbon.gd").paint(self,Rect2(365,64,610,86),24,13)
@@ -373,7 +373,7 @@ func objective_presentation() -> Dictionary:
 			result.title="SHADOWS / %s" % time
 			result.urgent=true
 			result.text="SHAKE OR RUN / %d%%" % ceili(energy) if cycle.crowd else "SHADOWS / KEEP MOVING"
-			result.detail="CHANGE DIRECTION FAST / %d OF 4" % cycle.shakes
+			result.detail=("SHAKE %d/4 OR FIND A STEADY STREETLIGHT" if cargo.on_foot else "CHANGE DIRECTION FAST / %d OF 4") % cycle.shakes
 			if cargo.game.career.night_lead() and cargo.game.career.scan_count()==4:
 				result.detail="STAY WITH THE CYAN ECHO / 5 OF 6"
 		elif cycle.grace>3 and not cycle.notice.is_empty():
@@ -504,7 +504,7 @@ func energy_fraction() -> float:
 	return clampf(1.0-cargo.damage/100.0,0,1) if cargo else clampf(1.0-vehicle.flip_count/3.0,0,1)
 
 func draw_energy(rect:Rect2) -> void:
-	var energy:=energy_fraction()
+	var energy:float=clampf(cargo.actor.energy/100.0,0,1) if cargo and cargo.on_foot and cargo.actor else energy_fraction()
 	var low:=energy>0 and energy<.35
 	var tone:=Color("69df93") if energy>.68 else (GOLD if energy>.35 else Color("ff654d"))
 	if low:tone=tone.lerp(Color("ffe3a4"),.35+.35*sin(Time.get_ticks_msec()*.012))

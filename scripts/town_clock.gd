@@ -99,7 +99,7 @@ func set_hour(value:float) -> void:
 	sun.light_energy=.22+.58*daylight
 	sun.light_color=Color("a1b9ff").lerp(Color("fff0da").lerp(Color.WHITE,sin(afternoon*PI)),daylight).lerp(Color("ffb76f"),gold*.8)
 	var darkness:=1.0-daylight
-	lighting.update(darkness)
+	lighting.update(darkness,night)
 	var grade:Material=lighting.grade if darkness>.45 else null
 	if tint.material!=grade:tint.material=grade
 	tint.color=Color(.012,.035,.16,.54*darkness).lerp(Color(.92,.32,.08,.12),gold*daylight)
@@ -158,6 +158,13 @@ func _physics_process(delta:float) -> void:
 	if game.caught:return
 	grace=maxf(0,grace-delta)
 	if not night or grace>0:return
+	if game.cargo.on_foot and lighting.in_light(at):
+		if alert>0 or crowd>0:
+			for shadow in aliens:
+				if shadow.pursuing:shadow.turn_away(at)
+			notice="SHADOWS LOST / SAFE IN THE LIGHT"
+			release(4)
+		return
 	if not game.cargo.on_foot and absf(game.van.speed)>11:
 		if alert>0:notice="SHADOWS LOST";release(4)
 		return

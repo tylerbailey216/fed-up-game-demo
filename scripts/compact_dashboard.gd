@@ -52,7 +52,7 @@ func draw(c:Control) -> void:
 		var info:Dictionary=c.objective_presentation()
 		text(c,Vector2(140,29),info.title,16,Color("ffad53") if info.urgent else GOLD)
 		if not zen:
-			text(c,Vector2(450,29),"ENERGY",11,GOLD);c.draw_energy(Rect2(510,20,180,10))
+			text(c,Vector2(450,29),"DRIVER" if walking else "ENERGY",11,GOLD);c.draw_energy(Rect2(510,20,180,10))
 		preload("res://scripts/objective_ribbon.gd").paint(c,Rect2(22,40,676,64),28,0)
 	if not wide:
 		var hint:="POINT TO WALK / WALK OVER BOXES" if walking else "POINT TO DRIVE / RELEASE TO STOP"

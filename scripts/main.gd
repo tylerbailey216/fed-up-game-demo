@@ -249,7 +249,6 @@ func _ready() -> void:
 		zen_connections=preload("res://scripts/zen_connections.gd").new();zen_connections.game=self;add_child(zen_connections)
 	build_ui()
 	garage=preload("res://scripts/fleet_garage.gd").new();garage.game=self;garage.theme=menu.theme
-	var foot_meter:=preload("res://scripts/foot_energy.gd").new();foot_meter.game=self;hud.add_child(foot_meter)
 	menu.get_parent().add_child(garage);garage.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	garage.visible=qa_run and not automated_run and not seasonal_enabled and not bool(get_tree().get_meta("start_selected_location",false))
 	# The garage's ready handler takes focus while its controls are built.
