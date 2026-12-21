@@ -35,6 +35,9 @@ func finish(parent:Node3D,material:Material) -> MeshInstance3D:
 	var visual:=MeshInstance3D.new();visual.mesh=tool.commit();visual.material_override=material
 	visual.set_meta("source_vertices",triangles*3);visual.set_meta("stored_vertices",visual.mesh.surface_get_array_len(0))
 	for point in lights:preload("res://scripts/street_moves.gd").register(parent,point,"lamp")
+	if not lights.is_empty():
+		visual.set_meta("lanterns",lights.duplicate())
+		visual.add_to_group("shop_lantern")
 	lights.clear()
 	parent.add_child(visual);return visual
 func planter(at:Vector3,tone:Color,flowers:=false) -> void:

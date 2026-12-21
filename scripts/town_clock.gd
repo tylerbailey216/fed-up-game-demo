@@ -1,6 +1,7 @@
 extends Node
 ## Shared daylight and ambient traffic. Only Mayhem runs pursuit logic.
 var game:Node
+var lighting:=preload("res://scripts/town_lighting.gd").new()
 var sun:DirectionalLight3D
 var sky:ShaderMaterial
 var tint:=ColorRect.new()
@@ -80,6 +81,7 @@ func _ready() -> void:
 	game.hud.add_child(tint)
 	game.hud.move_child(tint,0)
 	tint.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	lighting.setup(game)
 	set_hour(hour)
 	if game.zen:return
 	for car in game.traffic.cars:
@@ -96,7 +98,11 @@ func set_hour(value:float) -> void:
 	sun.rotation_degrees=Vector3(-12-48*maxf(0,sin((hour-6)*PI/13)),-85+hour*6,0)
 	sun.light_energy=.22+.58*daylight
 	sun.light_color=Color("a1b9ff").lerp(Color("fff0da").lerp(Color.WHITE,sin(afternoon*PI)),daylight).lerp(Color("ffb76f"),gold*.8)
-	tint.color=Color(.035,.045,.18,.42*(1-daylight)).lerp(Color(.92,.32,.08,.12),gold)
+	var darkness:=1.0-daylight
+	lighting.update(darkness)
+	var grade:Material=lighting.grade if darkness>.45 else null
+	if tint.material!=grade:tint.material=grade
+	tint.color=Color(.012,.035,.16,.54*darkness).lerp(Color(.92,.32,.08,.12),gold*daylight)
 	tint.color=tint.color.lerp(Color(.98,.55,.16,.095*absf(2*afternoon-1)),smoothstep(.85,1.0,daylight))
 	sky.set_shader_parameter("daylight",daylight)
 	sky.set_shader_parameter("dusk",gold)

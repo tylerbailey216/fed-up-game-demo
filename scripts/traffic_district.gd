@@ -158,6 +158,7 @@ func make_signal(at: Vector3, axis: String, heading: float) -> void:
 	add_child(pole)
 	pole.position = at
 	pole.rotation.y = heading
+	pole.add_to_group("junction_lantern")
 	if game.get("recovery_mode"):preload("res://scripts/street_moves.gd").register(pole,Vector3.UP*5.4,"signal")
 	var solid:=StaticBody3D.new();var shape:=CollisionShape3D.new();var cylinder:=CylinderShape3D.new()
 	cylinder.radius=.13;cylinder.height=5.2;shape.shape=cylinder;shape.position.y=2.6;solid.add_child(shape);pole.add_child(solid)

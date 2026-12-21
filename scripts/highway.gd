@@ -219,6 +219,7 @@ func build_clouds(rng: RandomNumberGenerator) -> void:
 	cloud_batch.material_override.set_shader_parameter("distant_haze",false)
 
 func build_lamp(segment: Node3D) -> void:
+	segment.add_to_group("road_lantern")
 	block(segment,Vector3(8.8,4.6,0),Vector3(0.16,9.2,0.16),Color("252c3b"),true)
 	var arm := block(segment,Vector3(7.5,9.35,0),Vector3(2.7,0.12,0.13),Color("252c3b"))
 	arm.rotation.z = -0.12
