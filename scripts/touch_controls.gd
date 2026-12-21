@@ -82,6 +82,7 @@ func _input(event:InputEvent) -> void:
 	var scale_factor:=size.x/720
 	if event is InputEventScreenTouch:
 		if event.pressed:
+			if game.flight_button and game.flight_button.is_visible_in_tree() and game.flight_button.get_global_rect().has_point(event.position):return
 			var pos:Vector2=event.position/scale_factor
 			for key in regions:
 				if key=="upright" and not game.van.overturned:continue

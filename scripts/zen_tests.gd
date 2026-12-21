@@ -35,6 +35,7 @@ func run(game:Node,captures:=false) -> Array[String]:
 	check(cycle.hour>8,"Zen starts ticking without any mission")
 	cycle.set_hour(19.499)
 	await frames(6)
+	check(game.audio_manager.world_audio.crickets.playing,"Zen evening crickets")
 	check(cycle.night and cycle.alert==0 and cycle.patrols.is_empty() and game.town_clock==null,"Peaceful Zen dusk")
 	check(game.dashboard.objective_presentation().title.contains("PM"),"Zen clock visible")
 	if game.city_life:

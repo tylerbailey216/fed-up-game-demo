@@ -1258,6 +1258,20 @@ func _process(_delta:float) -> void:
 	if farm_return_button:farm_return_button.visible=seasonal!=null and seasonal.borrowed()
 	if not flight_button and hud:
 		flight_button=Button.new();flight_button.theme=menu.theme;flight_button.custom_minimum_size=Vector2(150,52)
+		style_menu_button(flight_button)
+		flight_button.add_theme_font_override("font",preload("res://assets/fonts/Bangers-Regular.ttf"))
+		for state in ["normal","hover","pressed"]:
+			var plate:=StyleBoxFlat.new()
+			plate.bg_color=Color("432357") if state=="normal" else Color("6b3886")
+			plate.border_color=Color("ffd044") if state=="normal" else Color("86fff1")
+			plate.set_border_width_all(3)
+			plate.set_corner_radius_all(6)
+			plate.content_margin_left=18
+			plate.content_margin_right=18
+			plate.shadow_color=Color("120e20")
+			plate.shadow_size=4
+			plate.shadow_offset=Vector2(0,3)
+			flight_button.add_theme_stylebox_override(state,plate)
 		flight_button.pressed.connect(func():
 			if winter or vehicle_id=="sleigh":flight.toggle()
 			elif gate_available():archive.begin("winter"))
@@ -1266,16 +1280,20 @@ func _process(_delta:float) -> void:
 		var ratio:=hud.size.y/maxf(1,get_window().size.y)
 		flight_button.custom_minimum_size.y=maxf(52,44*ratio)
 		flight_button.add_theme_font_size_override("font_size",maxi(21,roundi(16*ratio)))
+		# Hiding a pressed Button cancels the pending mouse/touch release.
+		if gate_available():
+			flight_button.disabled=false
+			flight_button.text="SWITCH TO WINTER / END SHIFT" if incident.state=="delivery" and cargo.recovered>0 else "START WINTER JOB"
+			flight_button.reset_size()
+			flight_button.position=Vector2((hud.size.x-flight_button.size.x)*.5,hud.size.y*.58)
+			flight_button.visible=true
+			return
 		flight_button.visible=vehicle_id=="sleigh" and driving and not paused and not options.visible and not van.driver_on_foot and not van.wrecked and not van.delivery_complete
 		if winter:flight_button.visible=flight_button.visible and (flight.enabled or flight.landing)
 		flight_button.disabled=flight.landing
 		flight_button.text="LANDING" if flight.landing else (("LAND" if flight.enabled else "FLY")+("" if dashboard.touch_input() else " [V]"))
 		flight_button.position=Vector2(hud.size.x-flight_button.size.x-16,hud.size.y*.42)
 
-		if gate_available():
-			flight_button.text="SWITCH TO WINTER / END SHIFT" if incident.state=="delivery" and cargo.recovered>0 else "START WINTER JOB"
-			flight_button.visible=true
-			flight_button.position=Vector2((hud.size.x-flight_button.size.x)*.5,hud.size.y*.58)
 
 func gate_available() -> bool:
 	if not recovery_mode or winter or not career or not seasonal or not incident or not archive:return false
@@ -1423,6 +1441,13 @@ func _input(event: InputEvent) -> void:
 		elif career.inventory_ui.handle_input(event):
 			get_viewport().set_input_as_handled()
 		return
+	if flight_button and flight_button.visible and gate_available():
+		var enter:bool=event is InputEventKey and event.keycode in [KEY_ENTER,KEY_KP_ENTER] and event.pressed and not event.echo
+		var confirm:bool=event is InputEventJoypadButton and event.button_index==JOY_BUTTON_A and event.pressed
+		if enter or confirm:
+			get_viewport().set_input_as_handled()
+			archive.begin("winter")
+			return
 	if package_launch and package_launch.handle_key(event):
 		get_viewport().set_input_as_handled();return
 	if garage and garage.visible:return
@@ -1452,6 +1477,7 @@ func report_open() -> bool:
 	return recovery_mode and report!=null and report.is_visible_in_tree() and driving and not paused and not options.visible
 
 func can_drag_camera(at:Vector2) -> bool:
+	if flight_button and flight_button.is_visible_in_tree() and flight_button.get_global_rect().has_point(at):return false
 	if report_open():return false
 	if arcade and highway.get("manual_arcade")!=true:return false
 	if dashboard.compact_layout():return touch_controls.world_point(at/(touch_controls.size.x/720))

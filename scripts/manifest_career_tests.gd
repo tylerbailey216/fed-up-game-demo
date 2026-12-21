@@ -169,11 +169,25 @@ func run(scene:Node) -> void:
 	game.cargo.actor.position=game.seasonal.WINTER_GATE+Vector3(0,.2,-3)
 	await frames(4)
 	check(game.gate_available() and game.flight_button.is_visible_in_tree() and game.flight_button.text=="START WINTER JOB","winter gate after turkey return")
+	var sound:Node=game.audio_manager.world_audio
+	var gate_position:Vector3=game.cargo.actor.position
+	Input.action_press("steer_right")
+	await frames(20)
+	check(sound.walking.playing and not sound.running.playing,"walk loop")
+	Input.action_press("sprint")
+	await frames(8)
+	check(sound.running.playing and not sound.walking.playing,"run loop")
+	Input.action_release("sprint")
+	Input.action_release("steer_right")
+	await frames(26)
+	check(not sound.running.playing and not sound.walking.playing,"rest stops footsteps")
+	game.cargo.actor.position=gate_position
 	var town:Node=game.career
 	game.cargo.actor.position=town.source_target+Vector3(0,.25,-1.5)
 	check(town.nearby_interaction()=="source" and town.guidance_target()==town.source_target,"stored original after farm")
 	game.cargo.interact()
 	await frames(3)
+	check(sound.orb.playing,"orb interaction cue")
 	check(town.prompt=="source" and town.portrait.speaker=="BEACON","beacon responds")
 	town.choose_secondary()
 	check(town.survey() and town.ledger.orb_count()==2,"keep and trace")
@@ -205,12 +219,17 @@ func run(scene:Node) -> void:
 	game.cargo.actor.position=town.shop_target+Vector3.UP*.25
 	game.cargo.interact()
 	town.choose_primary()
+	await frames(3)
+	check(sound.cash.playing,"market payment cue")
+	sound.cash.stop()
 	check(town.ledger.money==62 and not town.ledger.advance_run("carrying") and town.ledger.market_run().pay==18,"unique payout and new offer")
 	game.cargo.actor.position=game.seasonal.FARM+Vector3.UP*.25
 	game.cargo.interact()
 	await frames(3)
 	check(game.seasonal.portrait.speaker=="TURKEY TRAIL","farm portrait")
 	game.seasonal.confirm()
+	await frames(3)
+	check(sound.cash.playing,"scanner purchase cue")
 	check(town.ledger.money==22 and town.ledger.has_scanner() and not town.ledger.buy_scanner(),"single scanner purchase")
 	game.seasonal.close()
 	game.cargo.actor.position=town.relay_target()+Vector3(2.7,.25,0)
@@ -354,6 +373,7 @@ func night_case(town:Node) -> void:
 	check(not alien.pursuing and alien.retreat_left>0 and cycle.alert==0 and cycle.grace>0,"steady lamp ends chase")
 	cycle.grace=0
 	alien.retreat_left=0
+	check(game.audio_manager.world_audio.crickets.playing,"night crickets")
 	check(cycle.night and alien.sprite.modulate.r<.1,"night silhouettes")
 	check(game.traffic.cars.any(func(car):return not car.visible) and game.city_life.citizens.any(func(p):return not p.visible),"night population")
 	actor.mark_checkpoint()

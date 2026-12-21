@@ -6,6 +6,7 @@ const MOUNT_THEMES:={
 	"sleigh":"res://assets/audio/holiday_sprinkle.mp3",
 }
 var mount_theme:AudioStreamPlayer
+var world_audio:=preload("res://scripts/world_audio.gd").new()
 var van: Node
 var master_volume := 0.7
 var nature_volume := 0.5
@@ -23,6 +24,7 @@ func _exit_tree() -> void:
 
 func shutdown() -> void:
 	set_process(false)
+	world_audio.stop_all()
 	if mount_theme:
 		mount_theme.stop()
 		mount_theme.stream=null
@@ -32,6 +34,7 @@ func shutdown() -> void:
 	players.clear()
 
 func _ready() -> void:
+	add_child(world_audio)
 	var vehicle:String=van.get_parent().vehicle_id
 	if MOUNT_THEMES.has(vehicle):
 		var song:AudioStreamMP3=load(MOUNT_THEMES[vehicle])
@@ -70,6 +73,7 @@ func effect(sound: String, amount := 0.5) -> void:
 		player.play()
 
 func _process(delta: float) -> void:
+	world_audio.tick(van.get_parent(),delta,master_volume,nature_volume)
 	# Inventory and docking can disable movement without dismounting.
 	if mount_theme:
 		var mounted:bool=van.get_parent().driving and not van.driver_on_foot and not van.wrecked
