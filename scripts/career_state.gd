@@ -42,8 +42,9 @@ func equipped_orb_id() -> String:
 	return ""
 
 func select_orb(id:String) -> bool:
+	var before:=snapshot()
 	if not orbs.has(id) or orbs[id].state not in ["stored","equipped"]:return false
-	selected_orb=id;save_progress();return true
+	selected_orb=id;return commit_seasonal(before)
 
 func available_orb_id() -> String:
 	if orbs.has(selected_orb) and orbs[selected_orb].state in ["stored","equipped"]:return selected_orb
@@ -61,12 +62,13 @@ func original_equipped() -> bool:
 	return equipped_orb_id()==EGG_ID
 
 func cycle_orb() -> void:
+	var before:=snapshot()
 	var ids:Array=[]
 	for id in orbs:
 		if orbs[id].state in ["stored","equipped"]:
 			orbs[id].state="stored";ids.append(id)
 	if ids.is_empty():return
-	selected_orb=ids[(ids.find(available_orb_id())+1)%ids.size()];orb_equipped=false;save_progress()
+	selected_orb=ids[(ids.find(available_orb_id())+1)%ids.size()];orb_equipped=false;commit_seasonal(before)
 
 func snapshot() -> Dictionary:
 	var result:Dictionary={}
@@ -105,25 +107,28 @@ func return_farm_vehicle() -> bool:
 	return commit_seasonal(before)
 
 func set_orb_equipped(value:bool) -> bool:
+	var before:=snapshot()
 	sync_orbs();var id:=available_orb_id()
 	if id.is_empty():return false
 	if value:
 		for item in orbs.values():
 			if item.state=="equipped":item.state="stored"
 	selected_orb=id;orbs[id].state="equipped" if value else "stored"
-	orb_equipped=not equipped_orb_id().is_empty();save_progress();return true
+	orb_equipped=not equipped_orb_id().is_empty();return commit_seasonal(before)
 
 func forfeit_orb() -> bool:
+	var before:=snapshot()
 	sync_orbs();var id:=available_orb_id()
 	if id.is_empty():return false
 	orbs[id].state="forfeited"
 	if id==EGG_ID:egg="dumpster"
-	selected_orb="";orb_equipped=not equipped_orb_id().is_empty();save_progress();return true
+	selected_orb="";orb_equipped=not equipped_orb_id().is_empty();return commit_seasonal(before)
 
 func return_orb() -> bool:
+	var before:=snapshot()
 	if egg!="inventory" or contracts.get("market_recovery","")!="completed":return false
 	sync_orbs();orbs[EGG_ID].state="returned";selected_orb=""
-	egg="source";orb_equipped=not equipped_orb_id().is_empty();contracts["orb_return"]="completed";save_progress();return true
+	egg="source";orb_equipped=not equipped_orb_id().is_empty();contracts["orb_return"]="completed";return commit_seasonal(before)
 
 func vehicle_access(id:String,qualified:bool) -> bool:
 	return personal_vehicles.has(id) or vehicle_loans.has(id) or (employment=="fedup" and qualified)
@@ -165,24 +170,27 @@ func buy_scanner() -> bool:
 	return commit_seasonal(before)
 
 func accept_civilian_job() -> bool:
+	var before:=snapshot()
 	if employment!="terminated" or uniform!="dumpster" or contracts.has("market_recovery"):return false
 	contracts["market_recovery"]="accepted";occupation="independent_courier"
 	if not contacts.has("market_shop"):contacts.append("market_shop")
-	save_progress();return true
+	return commit_seasonal(before)
 
 func collect_civilian_parcel() -> bool:
+	var before:=snapshot()
 	if contracts.get("market_recovery","")!="accepted":return false
-	contracts["market_recovery"]="carrying";save_progress();return true
+	contracts["market_recovery"]="carrying";return commit_seasonal(before)
 
 func finish_civilian_job() -> bool:
+	var before:=snapshot()
 	if contracts.get("market_recovery","")!="carrying" or reward_receipts.has("market_recovery"):return false
 	contracts["market_recovery"]="completed";reward_receipts.append("market_recovery");money+=25
-	occupation="independent";save_progress();return true
+	occupation="independent";return commit_seasonal(before)
 
 func load_progress() -> void:
 	if not persistent:return
 	var file:=ConfigFile.new()
-	if file.load(path)!=OK:return
+	if preload("res://scripts/campaign_save.gd").read(file,path)!=OK:return
 	employment=str(file.get_value("career","employment","fedup"))
 	uniform=str(file.get_value("objects",UNIFORM_ID,"worn"))
 	egg=str(file.get_value("objects",EGG_ID,"dumpster"))
@@ -220,10 +228,7 @@ func save_progress() -> void:
 	file.set_value("profile","reward_receipts",reward_receipts)
 	file.set_value("access","qualifications",qualifications);file.set_value("access","personal_vehicles",personal_vehicles)
 	file.set_value("access","vehicle_loans",vehicle_loans)
-	var error:=file.save(path+".tmp")
-	if error==OK:error=DirAccess.rename_absolute(ProjectSettings.globalize_path(path+".tmp"),ProjectSettings.globalize_path(path))
-	if error!=OK:push_error("Career preview save failed: "+str(error))
-	save_error=error
+	save_error=preload("res://scripts/campaign_save.gd").write(file,path)
 
 func log_signal() -> bool:
 	if employment!="fedup" or h17_logs>=3:return false
@@ -241,9 +246,11 @@ func terminate(reason:="ignored_calls") -> bool:
 	return commit_seasonal(before)
 
 func deposit_uniform() -> bool:
+	var before:=snapshot()
 	if employment!="terminated" or uniform!="worn":return false
-	uniform="dumpster";encounter_seen=true;save_progress();return true
+	uniform="dumpster";encounter_seen=true;return commit_seasonal(before)
 
 func take_egg() -> bool:
+	var before:=snapshot()
 	if uniform!="dumpster" or egg!="dumpster":return false
-	orbs.erase(EGG_ID);egg="inventory";encounter_seen=true;sync_orbs();save_progress();return true
+	orbs.erase(EGG_ID);egg="inventory";encounter_seen=true;sync_orbs();return commit_seasonal(before)

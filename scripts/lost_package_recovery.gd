@@ -257,8 +257,13 @@ func advance_dock(delta:float) -> void:
 			var awarded:bool=game.seasonal.ledger.complete_farm_job(receipt)
 			game.incident.state="harvest_orb" if awarded else "harvest_report"
 		else:
-			if dispatch:dispatch.completed()
-			game.fleet.award(receipt)
+			if dispatch and dispatch.persistent and game.practice.is_empty():
+				game.incident.state="delivery"
+				dispatch.journaled=false
+				if not dispatch.commit_dock():return
+			else:
+				if dispatch:dispatch.completed()
+				game.fleet.award(receipt)
 		if not game.practice.is_empty():game.archive.record(receipt)
 		game.gameplay_feedback.completed()
 		if capture:capture_frame()

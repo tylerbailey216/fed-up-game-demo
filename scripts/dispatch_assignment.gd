@@ -18,26 +18,103 @@ var original_points:Array=[]
 var original_bay:=Vector3.ZERO
 var initialized:=false
 var elapsed:=0.0
+# The Dispatch file is the journal. The fleet can safely replay a missing receipt.
+var pending:Dictionary={}
+var dock_failed:=false
+var journaled:=false
 
 func load_progress() -> void:
 	if not persistent:return
 	var file:=ConfigFile.new()
-	if file.load(path)!=OK:return
+	if preload("res://scripts/campaign_save.gd").read(file,path)!=OK:return
 	ignores=clampi(int(file.get_value("dispatch","ignores",0)),0,3)
 	active=bool(file.get_value("dispatch","active",false)) and ignores>0
 	review_pending=bool(file.get_value("dispatch","review_pending",ignores==3 and not active))
 	attempt=maxi(0,int(file.get_value("dispatch","attempt",0)))
 	history=file.get_value("dispatch","history",[])
+	pending=file.get_value("dispatch","pending",{})
+	# A committed lead or dismissal supersedes the old journal, even if the
+	# process stopped before clearing it from the Dispatch file.
+	if not pending.is_empty() and story.game.career and (story.game.career.active() or story.investigation()>int(pending.logs)):
+		pending={}
+		review_pending=false
 
-func save_progress() -> void:
-	if not persistent:return
+func save_progress() -> bool:
+	if not persistent:return true
 	var file:=ConfigFile.new()
 	file.set_value("dispatch","ignores",ignores);file.set_value("dispatch","active",active)
 	file.set_value("dispatch","attempt",attempt);file.set_value("dispatch","history",history)
 	file.set_value("dispatch","review_pending",review_pending)
-	if file.save(path+".tmp")==OK:
-		var error:=DirAccess.rename_absolute(ProjectSettings.globalize_path(path+".tmp"),ProjectSettings.globalize_path(path))
-		if error!=OK:push_error("Dispatch progress could not be saved: "+str(error))
+	file.set_value("dispatch","pending",pending)
+	return preload("res://scripts/campaign_save.gd").write(file,path)==OK
+
+func commit_dock() -> bool:
+	var c:Node=story.game.cargo
+	if not journaled:
+		var was_active:=active
+		var was_review:=review_pending
+		var old_size:=history.size()
+		if active:
+			record("passed",false)
+			active=false
+			review_pending=ignores==3
+		pending={"receipt":c.hunt.receipt.duplicate(true),"logs":story.investigation(),"stage":"delivery",
+			"mission":c.hunt.mission,"pose":c.hunt.pose,"damage":c.damage,"collisions":c.collision_count,
+			"energy":c.arcade_run.energy_used,"spilled":c.spilled}
+		if not save_progress():
+			active=was_active
+			review_pending=was_review
+			history.resize(old_size)
+			dock_failed=true
+			return false
+		journaled=true
+	var fleet:RefCounted=story.game.fleet
+	var receipt:Dictionary=pending.receipt
+	dock_failed=false
+	if not fleet.receipts.has(str(receipt.job_id)):
+		dock_failed=not fleet.award(receipt)
+	return not dock_failed
+
+func checkpoint(stage:String,answered:=false,line:=0) -> bool:
+	if pending.is_empty():return true
+	var previous:=pending.duplicate(true)
+	pending.stage=stage
+	pending.answered=answered
+	pending.line=line
+	story.save_failed=not save_progress()
+	if story.save_failed:pending=previous
+	return not story.save_failed
+
+func resume_dock() -> void:
+	var c:Node=story.game.cargo
+	var hunt:Node=c.hunt
+	journaled=true
+	hunt.receipt=pending.receipt
+	hunt.mission=int(pending.mission)
+	hunt.pose=pending.pose
+	hunt.phase=hunt.Phase.DOCKED
+	for parcel in hunt.parcels.values():parcel.queue_free()
+	hunt.parcels.clear()
+	c.quota=int(pending.receipt.packages)
+	c.ledger.begin(c.quota,str(pending.receipt.job_id))
+	c.ledger.receipt(true,true)
+	c.recovered=c.quota
+	c.damage=pending.damage
+	c.collision_count=pending.collisions
+	c.spilled=pending.spilled
+	c.arcade_run.energy_used=pending.energy
+	c.arcade_run.elapsed=pending.receipt.seconds
+	c.complete=true
+	story.game.van.delivery_complete=true
+	story.game.van.global_transform=hunt.pose
+	hunt.secure_here()
+	story.state="delivery"
+	if not commit_dock():return
+	if pending.stage=="call" or pending.stage=="recall":
+		story.begin_call(false)
+		story.answered=pending.get("answered",false)
+		story.line=int(pending.get("line",0))
+		if pending.stage=="recall":story.begin_recall(false)
 
 func initialize() -> void:
 	original_points=story.game.highway.route_points.duplicate();original_bay=story.game.cargo.checkpoint_position
@@ -51,6 +128,7 @@ func initialize() -> void:
 		story.game.cargo.checkpoint.hide()
 		story.game.cargo.complete=true
 		story.begin_audit()
+	elif story.game.cargo.hunt and not pending.is_empty():resume_dock()
 	elif active:start_attempt(true)
 	elif review_pending:resume_review()
 	elif story.game.cargo.hunt and story.game.career.ledger.h17_logs>0:
@@ -74,7 +152,14 @@ func resume_review() -> void:
 
 func ignore_call() -> void:
 	if story.state!="call" or ignores>=3 or review_pending:return
-	ignores+=1;active=true;save_progress();start_attempt(false)
+	var previous:=pending
+	pending={}
+	ignores+=1;active=true
+	if not save_progress():
+		ignores-=1;active=false;pending=previous;story.save_failed=true
+		return
+	journaled=false
+	start_attempt(false)
 
 func definition() -> Dictionary:
 	return definitions[clampi(ignores-1,0,definitions.size()-1)]
@@ -173,12 +258,12 @@ func requirements_met() -> bool:
 	peak_damage=maxf(peak_damage,story.game.cargo.peak_damage)
 	return pedestrians<=5 and vehicles<=5 and peak_damage<=100-minimum_energy()
 
-func record(result:String) -> void:
+func record(result:String,persist:=true) -> void:
 	history.append({"assignment":ignores,"attempt":attempt,"job":story.game.cargo.ledger.job_id,"result":result,"pedestrians":pedestrians,"vehicles":vehicles,"minimum_energy":100-peak_damage,"seconds":elapsed})
 	if story.game.cargo.hunt and result=="passed":
 		history.back()["medal"]=story.game.cargo.hunt.receipt.medal
 		history.back()["mission"]=story.game.cargo.hunt.title()
-	save_progress()
+	if persist:save_progress()
 
 func can_complete() -> bool:
 	if not active:return true

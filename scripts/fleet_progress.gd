@@ -25,7 +25,7 @@ var contract_notice:=""
 func load_progress() -> void:
 	if not persistent:return
 	var cfg:=ConfigFile.new()
-	var loaded:=cfg.load(path)
+	var loaded:=preload("res://scripts/campaign_save.gd").read(cfg,path)
 	if loaded==ERR_FILE_NOT_FOUND and not legacy_import_path.is_empty():loaded=cfg.load(legacy_import_path)
 	if loaded!=OK:
 		if loaded!=ERR_FILE_NOT_FOUND:save_error=loaded;return
@@ -66,13 +66,18 @@ func choose(id:String) -> bool:
 func award(receipt:Dictionary) -> bool:
 	if receipt.is_empty() or not receipt.has("job_id") or int(receipt.get("packages",0))<=0:return false
 	if receipts.has(str(receipt.job_id)):return false
+	var before:=snapshot() if persistent else {}
 	if receipt.has("medal") and receipt.has("mission") and receipt.has("seconds"):
 		var grades:=["BRONZE","SILVER","GOLD"]
 		var record:Dictionary=recovery_records.get(receipt.mission,{})
 		if grades.find(receipt.medal)>grades.find(record.get("best","")):record["best"]=receipt.medal
 		record["fastest"]=minf(record.get("fastest",receipt.seconds),receipt.seconds)
 		recovery_records[receipt.mission]=record
-	receipts.append(str(receipt.job_id));deliveries+=1;refresh_opportunities();save_progress();return true
+	receipts.append(str(receipt.job_id));deliveries+=1;refresh_opportunities();save_progress()
+	if persistent and save_error!=OK:
+		restore_snapshot(before)
+		return false
+	return true
 
 func save_progress() -> void:
 	if not persistent:return
@@ -83,8 +88,7 @@ func save_progress() -> void:
 	if opportunities_enabled:
 		cfg.set_value("progress","schema",2);cfg.set_value("progress","owned",owned);cfg.set_value("progress","discovered",discovered);cfg.set_value("progress","facts",facts)
 		cfg.set_value("progress","contracts",completed_contracts);cfg.set_value("progress","contract_jobs",contract_jobs);cfg.set_value("progress","active_contract",active_contract)
-	save_error=cfg.save(path+".tmp")
-	if save_error==OK:save_error=DirAccess.rename_absolute(ProjectSettings.globalize_path(path+".tmp"),ProjectSettings.globalize_path(path))
+	save_error=preload("res://scripts/campaign_save.gd").write(cfg,path)
 
 func snapshot() -> Dictionary:
 	return {"deliveries":deliveries,"selected":selected,"receipts":receipts.duplicate(),"recovery_records":recovery_records.duplicate(true),"owned":owned.duplicate(),"discovered":discovered.duplicate(),"facts":facts.duplicate(),"completed_contracts":completed_contracts.duplicate(),"contract_jobs":contract_jobs.duplicate(),"active_contract":active_contract}

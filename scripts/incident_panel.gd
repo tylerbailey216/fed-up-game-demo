@@ -89,6 +89,8 @@ func _process(_delta:float) -> void:
 	next.visible=true;skip_button.visible=story.state=="call" or (story.state=="disciplinary" and not story.audit_due() and story.line<story.DISCIPLINARY_LINES.size()-1)
 	skip_button.text="FAST-FORWARD / FINAL REVIEW" if story.state=="disciplinary" else "FAST-FORWARD / ACCEPT RECALL"
 	ignore_button.visible=story.state=="call" and story.dispatch!=null and not story.answered and story.dispatch.ignores<3 and not story.dispatch.review_pending
+	if story.save_failed and story.state=="call":
+		message.text="Save failed. Check storage and choose again. Your decision has not been recorded."
 	card.size.y=0;card.position=Vector2((viewport_size.x-width)*.5,viewport_size.y-card.get_combined_minimum_size().y-20)
 	portrait.present(card,who,ratio,story.state=="revealed")
 

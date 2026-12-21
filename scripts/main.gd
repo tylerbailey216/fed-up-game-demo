@@ -1204,7 +1204,11 @@ func archive_story(paths:Array[String]) -> Error:
 				if DirAccess.rename_absolute(original+suffix,original)!=OK:push_error("Story backup retained at "+original+suffix)
 			return error
 		saved.append(source)
-	return OK
+	var cleared:=preload("res://scripts/campaign_save.gd").clear(paths)
+	if cleared!=OK:
+		for original in saved:
+			if DirAccess.rename_absolute(original+suffix,original)!=OK:push_error("Story backup retained at "+original+suffix)
+	return cleared
 
 func confirm_new_game() -> void:
 	var dialog:=ConfirmationDialog.new();dialog.title="START FROM THE BEGINNING?";dialog.dialog_text="Delete saved career, deliveries, vehicle unlocks and orb progress on THIS device? Audio and display settings stay saved. This cannot be undone.";dialog.ok_button_text="DELETE PROGRESS / NEW GAME";dialog.cancel_button_text="KEEP MY PROGRESS";dialog.theme=menu.theme;add_child(dialog)
@@ -1227,7 +1231,7 @@ func erase_progress_paths(paths:Array) -> Error:
 		if not FileAccess.file_exists(path):continue
 		var error:=DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 		if error!=OK:return error
-	return OK
+	return preload("res://scripts/campaign_save.gd").clear(paths)
 
 func open_garage() -> void:
 	if recovery_mode or seasonal_enabled:van.notify_driver("WORK VEHICLES ARE ISSUED BY EMPLOYERS / DISCOVER JOBS IN TOWN");return
@@ -1314,6 +1318,8 @@ func update_case_briefing() -> void:
 		assignment_active=career.active()
 		case_progress=career.ledger.h17_logs
 	var continuing:bool=assignment_active or case_progress>0 or has_started or (incident and incident.dispatch and (incident.dispatch.ignores>0 or incident.dispatch.review_pending))
+	var pending_call:bool=incident and incident.dispatch and not incident.dispatch.pending.is_empty()
+	continuing=continuing or pending_call
 	new_game_button.visible=continuing and practice.is_empty()
 	start_button.text="CONTINUE STORY" if continuing else "NEW GAME"
 	var briefings:=[
@@ -1327,6 +1333,7 @@ func update_case_briefing() -> void:
 		briefing=cargo.hunt.title()+" / Dispatch assignment.\nFind eight boxes and dock.\nYour saved investigation will wait."
 	if continuing and not assignment_active:
 		briefing=briefing.get_slice("\n",0)+"\n"+briefing.get_slice("\n",1)+"\nWalk into cyan beams to earn extra cash."
+	if pending_call:briefing="Manifest recovered.\\nContinue your pending Dispatch decision."
 	if career and career.after_farm():briefing=career.journal()
 	if not practice.is_empty():briefing="Replay progress stays separate.\nChoose Exit Replay to return to your story."
 	case_briefing.text=briefing

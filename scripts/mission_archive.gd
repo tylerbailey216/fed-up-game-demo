@@ -103,7 +103,7 @@ func record(receipt:Dictionary) -> void:
 	# Never copy the replay's receipts, money, deliveries or quest flags.
 	if game.automated_run:return
 	var cfg:=ConfigFile.new()
-	if cfg.load(game.fleet.path)!=OK:return
+	if preload("res://scripts/campaign_save.gd").read(cfg,game.fleet.path)!=OK:return
 	var records:Dictionary=cfg.get_value("progress","recovery_records",{})
 	var best:Dictionary=records.get(receipt.mission,{})
 	var medals:=["BRONZE","SILVER","GOLD"]
@@ -111,4 +111,4 @@ func record(receipt:Dictionary) -> void:
 	best.fastest=minf(best.get("fastest",receipt.seconds),receipt.seconds)
 	records[receipt.mission]=best
 	cfg.set_value("progress","recovery_records",records)
-	if cfg.save(game.fleet.path)!=OK:game.van.notify_driver("Could not save this record.")
+	if preload("res://scripts/campaign_save.gd").write(cfg,game.fleet.path)!=OK:game.van.notify_driver("Could not save this record.")

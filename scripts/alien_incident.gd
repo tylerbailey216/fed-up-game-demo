@@ -117,8 +117,9 @@ func lock_driver(value:bool) -> void:
 	if value:
 		game.van.speed=0;game.van.velocity=Vector3.ZERO;game.van.planar_velocity=Vector3.ZERO
 
-func begin_call() -> void:
+func begin_call(persist:=true) -> void:
 	if state!="delivery" or not game.cargo.complete:return
+	if dispatch and persist and not dispatch.checkpoint("call"):return
 	state="call";line=0;answered=false;recalled_job=game.cargo.ledger.job_id;game.cargo.popup_time=0;lock_driver(true)
 	if dispatch and dispatch.review_pending:state="disciplinary"
 
@@ -138,15 +139,24 @@ func advance() -> void:
 		return
 	if state=="assignment_failed" and dispatch:dispatch.start_attempt(false);return
 	if state=="call":
-		if dispatch and not answered:answered=true;return
-		line+=1
-		if line>=conversation().size():begin_recall()
+		if dispatch and not answered:
+			if dispatch.checkpoint("call",true):answered=true
+			return
+		if line+1>=conversation().size():begin_recall()
+		elif not dispatch or dispatch.checkpoint("call",true,line+1):line+=1
 	elif state=="revealed":
 		if game.cargo.hunt and game.career:
 			save_failed=not game.career.ledger.log_signal()
 			if save_failed:return
+			if dispatch:
+				dispatch.pending={}
+				dispatch.journaled=false
 		elif game.career and game.career.ledger.egg=="dumpster":
-			game.career.ledger.egg="inventory";game.career.ledger.sync_orbs();game.career.ledger.save_progress()
+			var before:Dictionary=game.career.ledger.snapshot()
+			game.career.ledger.egg="inventory"
+			game.career.ledger.sync_orbs()
+			save_failed=not game.career.ledger.commit_seasonal(before)
+			if save_failed:return
 		state="report";report_dismissed=false;parcel.hide();reveal_driver.hide();marker.hide();game.cargo.checkpoint.show();lock_driver(game.recovery_mode);game.van.delivery_complete=true
 
 func skip() -> void:
@@ -160,15 +170,16 @@ func finish_review() -> void:
 			save_failed=true;line=review_length()-1;return
 		save_failed=false
 		if game.cargo.hunt and dispatch:
-			dispatch.review_pending=false;dispatch.save_progress()
+			dispatch.pending={};dispatch.review_pending=false;dispatch.save_progress()
 		return
 	state="report";report_dismissed=false;lock_driver(false);game.van.delivery_complete=true
 
 func ignore_call() -> void:
 	if dispatch:dispatch.ignore_call()
 
-func begin_recall() -> void:
+func begin_recall(persist:=true) -> void:
 	if state!="call":return
+	if dispatch and persist and not dispatch.checkpoint("recall",true):return
 	if game.cargo.hunt:
 		game.cargo.hunt.suspend()
 		target=SIGNAL_SITES[investigation()]

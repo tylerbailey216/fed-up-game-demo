@@ -65,7 +65,13 @@ func title(id:String) -> String:
 	return "FIRST DISCOVERY" if id==story.ledger.EGG_ID else "HARVEST BONUS"
 
 func select(id:String) -> void:
-	confirming=false;story.ledger.select_orb(id);refresh()
+	confirming=false
+	if not story.ledger.select_orb(id):save_warning();return
+	refresh()
+
+func save_warning() -> void:
+	warning.text="Could not save. Check storage and try again."
+	warning.show()
 
 func refresh() -> void:
 	var ledger:RefCounted=story.ledger
@@ -108,12 +114,14 @@ func refresh() -> void:
 func primary_action() -> void:
 	if confirming:confirming=false;refresh();return
 	var ledger:RefCounted=story.ledger
-	ledger.set_orb_equipped(ledger.available_orb_id()!=ledger.equipped_orb_id());refresh()
+	if not ledger.set_orb_equipped(ledger.available_orb_id()!=ledger.equipped_orb_id()):save_warning();return
+	refresh()
 
 func secondary_action() -> void:
 	if not confirming:
 		confirming=true;refresh();story.primary.grab_focus();return
-	story.ledger.forfeit_orb();story.refresh_props();confirming=false;refresh()
+	if not story.ledger.forfeit_orb():save_warning();return
+	story.refresh_props();confirming=false;refresh()
 	if story.primary.disabled:story.dismiss.grab_focus()
 	else:story.primary.grab_focus()
 

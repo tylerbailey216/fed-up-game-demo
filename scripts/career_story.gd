@@ -414,6 +414,9 @@ func refresh_panel() -> void:
 	primary.text="RETURN UNIFORM" if prompt=="uniform" else ("TAKE THE ORB" if prompt=="egg" else ("OPEN ORB INVENTORY" if ledger.egg=="inventory" else "CONTINUE ON FOOT"))
 	secondary.text="NOT YET" if prompt=="uniform" else "LEAVE ORB / KEEP EXPLORING";secondary.visible=prompt!="stored"
 
+func save_warning() -> void:
+	message.text="Could not save. Check storage and try again. Your progress has not changed."
+
 func choose_primary() -> void:
 	if prompt=="stored" and ledger.egg=="inventory":open_inventory();return
 	if prompt=="ending":close_panel();return
@@ -426,16 +429,23 @@ func choose_primary() -> void:
 				return
 			prompt="ending";refresh_panel();return
 		if wait_for_dark():
+			var old_hour:float=game.town_clock.hour
 			game.town_clock.set_hour(20)
 			ledger.save_progress()
+			if ledger.persistent and ledger.save_error!=OK:
+				game.town_clock.set_hour(old_hour)
+				save_warning()
+				return
 			close_panel();return
 		if decode_pending():
+			var prior:=ledger.snapshot()
 			ledger.contracts["relay_decoded"]=true
-			ledger.save_progress()
+			if not ledger.commit_seasonal(prior):save_warning();return
 			refresh_panel()
 			return
 		if ledger.egg=="source":close_panel();return
-		ledger.return_orb();game.cargo.actor.mark_checkpoint();game.van.notify_driver("POWER RESTORED / FOLLOW THE NEXT SIGNAL");close_panel();return
+		if not ledger.return_orb():save_warning();return
+		game.cargo.actor.mark_checkpoint();game.van.notify_driver("POWER RESTORED / FOLLOW THE NEXT SIGNAL");close_panel();return
 	if prompt=="orb_inventory":
 		inventory_ui.primary_action();return
 	if prompt=="civilian_job":
@@ -449,22 +459,26 @@ func choose_primary() -> void:
 			update_civilian_job()
 			close_panel()
 			return
-		if ledger.contracts.get("market_recovery","").is_empty():ledger.accept_civilian_job()
+		if ledger.contracts.get("market_recovery","").is_empty():
+			if not ledger.accept_civilian_job():save_warning();return
 		elif ledger.contracts.get("market_recovery","")=="carrying":
 			var before:=ledger.money
-			ledger.finish_civilian_job()
+			if not ledger.finish_civilian_job():save_warning();return
 			if ledger.money>before:game.van.notify_driver("PAYMENT RECEIVED / +$%d" % (ledger.money-before))
 		game.cargo.actor.mark_checkpoint();update_civilian_job();close_panel();return
 	if prompt=="uniform":
-		ledger.deposit_uniform();game.cargo.actor.set_outfit("civilian");refresh_props();prompt="egg" if ledger.egg=="dumpster" else "stored";refresh_panel();return
+		if not ledger.deposit_uniform():save_warning();return
+		game.cargo.actor.set_outfit("civilian");refresh_props();prompt="egg" if ledger.egg=="dumpster" else "stored";refresh_panel();return
 	if prompt=="egg":
-		ledger.take_egg();refresh_props();game.van.notify_driver("ORB STORED / "+game.inventory_hint()+" / EQUIP TO DISCOVER ITS EFFECT")
+		if not ledger.take_egg():save_warning();return
+		refresh_props();game.van.notify_driver("ORB STORED / "+game.inventory_hint()+" / EQUIP TO DISCOVER ITS EFFECT")
 	close_panel()
 
 func choose_secondary() -> void:
 	if prompt=="source" and after_farm() and not decode_pending() and not final_lead() and not wait_for_dark():
+		var prior:=ledger.snapshot()
 		ledger.contracts["beacon_deferred"]=true
-		ledger.save_progress()
+		if not ledger.commit_seasonal(prior):save_warning();return
 	if prompt=="orb_inventory":inventory_ui.secondary_action();return
 	close_panel()
 
@@ -502,10 +516,13 @@ func _process(_delta:float) -> void:
 				pickup_retry=3
 				game.van.notify_driver("MARKET PICKUP / SAVE FAILED")
 	marker.visible=active() and not near_target() and not ledger.orb_equipped and ledger.egg=="dumpster"
-	if game.driving and not game.paused and not game.options.visible and not panel.visible and ledger.contracts.get("market_recovery","")=="accepted" and game.cargo.player_position().distance_to(parcel_target+Vector3.UP*.3)<1.4:
+	if pickup_retry==0 and game.driving and not game.paused and not game.options.visible and not panel.visible and ledger.contracts.get("market_recovery","")=="accepted" and game.cargo.player_position().distance_to(parcel_target+Vector3.UP*.3)<1.4:
 		if ledger.collect_civilian_parcel():
 			game.gameplay_feedback.cue("package_pickup",.55)
 			game.van.notify_driver("MARKET PARCEL COLLECTED / RETURN TO MARKET SHOP / GOLD MARKER")
+		else:
+			pickup_retry=3
+			game.van.notify_driver("MARKET PICKUP / SAVE FAILED / TRY AGAIN")
 	if not game.driving:game.start_button.text="CONTINUE ON FOOT"
 	if active() and not activated and game.driving:begin_on_foot()
 	if not game.driving or game.paused or game.options.visible:panel.hide();return

@@ -25,6 +25,10 @@ func _ready() -> void:
 	replay.pressed.connect(func():
 		game.touch_controls.release_inputs()
 		if game.winter:game.archive.leave();return
+		if game.recovery_mode and game.incident and game.incident.dispatch and game.incident.dispatch.dock_failed:
+			if game.incident.dispatch.commit_dock():game.gameplay_feedback.completed()
+			queue_redraw()
+			return
 		if game.recovery_mode and game.incident:
 			match game.incident.state:
 				"delivery":game.incident.begin_call();return
@@ -86,6 +90,7 @@ func _process(delta:float) -> void:
 		if game.incident.state=="delivery":replay.text="FINISH WINTER JOB" if game.winter else "DISPATCH"
 		if game.incident.state=="report" and game.incident.audit_due():replay.text="REVIEW"
 		if game.incident.state=="harvest_report":replay.text="RETURN TURKEY" if game.seasonal.completed() else "RETRY SAVE"
+		if save_pending():replay.text="RETRY SAVE"
 	garage.position=Vector2(188,426) if compact else Vector2(398,368)
 	garage.size=Vector2(152,54) if compact else Vector2(186,62)
 	var button_px:=21 if compact else 28
@@ -120,6 +125,7 @@ func wrapped(at:Vector2,value:String,px:int,width:float,tone:Color,face:Font=FAC
 	if not line.is_empty():words(Vector2(at.x,y),line,px,tone,face)
 
 func completion_seal(at:Vector2) -> void:
+	if game.recovery_mode and save_pending():return
 	var stamp:=clampf((report_age-.2)/.34,0,1)
 	var tone:=Color("8de0e9");tone.a=.35+.65*stamp
 	var width:=266.0 if compact else 548.0
@@ -130,7 +136,11 @@ func completion_seal(at:Vector2) -> void:
 	words(at+Vector2(26,22),"NEW RIDE UNLOCKED!" if unlocked else "MANIFEST COMPLETE",20,tone,LOGO)
 	if not compact:words(at+Vector2(237,22),str(game.cargo.unlocked_names[0]) if unlocked else "DISPATCH CAN EXHALE.",17,Color("b9a8c6"))
 
+func save_pending() -> bool:
+	return game.incident and ((game.incident.dispatch and game.incident.dispatch.dock_failed) or game.incident.save_failed)
+
 func recovery_verdict() -> String:
+	if save_pending():return "SAVE FAILED / CHECK STORAGE AND RETRY"
 	var hunt:Node=game.cargo.hunt
 	var medal:String=hunt.receipt.get("medal","")
 	if hunt.harvest:return medal+" / ONE ORB STORED" if game.seasonal.completed() else "RETRY TO SAVE YOUR ORB"
