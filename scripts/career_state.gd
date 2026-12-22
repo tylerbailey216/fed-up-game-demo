@@ -23,6 +23,8 @@ var orbs:Dictionary={}
 var selected_orb:=""
 var seasonal_receipts:Dictionary={}
 var save_error:Error=OK
+const WINTER_JOB:="winter-wonderland-001"
+const WINTER_PAY:=100
 const FARM_JOB:="turkey-trail-harvest-001"
 
 func sync_orbs() -> void:

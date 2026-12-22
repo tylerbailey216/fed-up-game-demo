@@ -1278,7 +1278,7 @@ func _process(_delta:float) -> void:
 			flight_button.add_theme_stylebox_override(state,plate)
 		flight_button.pressed.connect(func():
 			if winter or vehicle_id=="sleigh":flight.toggle()
-			elif gate_available():archive.begin("winter"))
+			elif gate_available():archive.enter_winter())
 		hud.add_child(flight_button)
 	if flight_button:
 		var ratio:=hud.size.y/maxf(1,get_window().size.y)
@@ -1287,7 +1287,11 @@ func _process(_delta:float) -> void:
 		# Hiding a pressed Button cancels the pending mouse/touch release.
 		if gate_available():
 			flight_button.disabled=false
-			flight_button.text="SWITCH TO WINTER / END SHIFT" if incident.state=="delivery" and cargo.recovered>0 else "START WINTER JOB"
+			var replay:bool=not practice.is_empty() or career.ledger.seasonal_receipts.has(career.ledger.WINTER_JOB)
+			if incident.state=="delivery" and cargo.recovered>0:
+				flight_button.text="REPLAY WINTER / END SHIFT" if replay else "SWITCH TO WINTER / END SHIFT"
+			else:
+				flight_button.text="REPLAY WINTER JOB" if replay else "START WINTER JOB / EARN $%d" % career.ledger.WINTER_PAY
 			flight_button.reset_size()
 			flight_button.position=Vector2((hud.size.x-flight_button.size.x)*.5,hud.size.y*.58)
 			flight_button.visible=true
@@ -1319,7 +1323,7 @@ func update_case_briefing() -> void:
 		case_progress=career.ledger.h17_logs
 	var continuing:bool=assignment_active or case_progress>0 or has_started or (incident and incident.dispatch and (incident.dispatch.ignores>0 or incident.dispatch.review_pending))
 	var pending_call:bool=incident and incident.dispatch and not incident.dispatch.pending.is_empty()
-	continuing=continuing or pending_call
+	continuing=continuing or pending_call or (career and career.ledger.seasonal_receipts.has(career.ledger.WINTER_JOB))
 	new_game_button.visible=continuing and practice.is_empty()
 	start_button.text="CONTINUE STORY" if continuing else "NEW GAME"
 	var briefings:=[
@@ -1453,7 +1457,7 @@ func _input(event: InputEvent) -> void:
 		var confirm:bool=event is InputEventJoypadButton and event.button_index==JOY_BUTTON_A and event.pressed
 		if enter or confirm:
 			get_viewport().set_input_as_handled()
-			archive.begin("winter")
+			archive.enter_winter()
 			return
 	if package_launch and package_launch.handle_key(event):
 		get_viewport().set_input_as_handled();return

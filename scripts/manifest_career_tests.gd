@@ -168,7 +168,7 @@ func run(scene:Node) -> void:
 	check(game.career.ledger.orb_count()==2 and game.career.ledger.money==25,"original and seasonal orbs after return")
 	game.cargo.actor.position=game.seasonal.WINTER_GATE+Vector3(0,.2,-3)
 	await frames(4)
-	check(game.gate_available() and game.flight_button.is_visible_in_tree() and game.flight_button.text=="START WINTER JOB","winter gate after turkey return")
+	check(game.gate_available() and game.flight_button.is_visible_in_tree() and game.flight_button.text=="START WINTER JOB / EARN $100","winter gate after turkey return")
 	var sound:Node=game.audio_manager.world_audio
 	var gate_position:Vector3=game.cargo.actor.position
 	Input.action_press("steer_right")

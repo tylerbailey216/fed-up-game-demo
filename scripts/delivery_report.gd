@@ -24,7 +24,12 @@ func _ready() -> void:
 	replay.add_theme_font_override("font",LOGO);replay.add_theme_font_size_override("font_size",28)
 	replay.pressed.connect(func():
 		game.touch_controls.release_inputs()
-		if game.winter:game.archive.leave();return
+		if game.winter:
+			if game.archive.winter_save_failed:
+				if game.archive.finish_winter(game.cargo.hunt.receipt):game.gameplay_feedback.completed()
+				queue_redraw()
+			else:game.archive.leave()
+			return
 		if game.recovery_mode and game.incident and game.incident.dispatch and game.incident.dispatch.dock_failed:
 			if game.incident.dispatch.commit_dock():game.gameplay_feedback.completed()
 			queue_redraw()
@@ -137,12 +142,16 @@ func completion_seal(at:Vector2) -> void:
 	if not compact:words(at+Vector2(237,22),str(game.cargo.unlocked_names[0]) if unlocked else "DISPATCH CAN EXHALE.",17,Color("b9a8c6"))
 
 func save_pending() -> bool:
+	if game.winter:return game.archive.winter_save_failed
 	return game.incident and ((game.incident.dispatch and game.incident.dispatch.dock_failed) or game.incident.save_failed)
 
 func recovery_verdict() -> String:
 	if save_pending():return "SAVE FAILED / CHECK STORAGE AND RETRY"
 	var hunt:Node=game.cargo.hunt
 	var medal:String=hunt.receipt.get("medal","")
+	if game.winter:
+		if game.archive.winter_paid:return medal+" / FIRST JOB +$%d" % game.career.ledger.WINTER_PAY
+		return medal+" / REPLAY COMPLETE"
 	if hunt.harvest:return medal+" / ONE ORB STORED" if game.seasonal.completed() else "RETRY TO SAVE YOUR ORB"
 	if game.incident and game.incident.state=="report":
 		return medal+" / "+["","SIGNAL 1/3 LOGGED","SCANS 2/3 SAVED","EVIDENCE 3/3"][game.incident.investigation()]

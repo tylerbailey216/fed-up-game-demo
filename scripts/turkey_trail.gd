@@ -203,7 +203,7 @@ func build_winter_gate(m:RefCounted) -> void:
 	m.batch()
 	var banner:=label(base+Vector3(0,6.55,0),"WINTER WONDERLAND",self)
 	banner.modulate=ice;banner.pixel_size=.026;banner.no_depth_test=true
-	var soon:=label(base+Vector3(0,4.88,0),"STOP HERE / OR USE MISSION ARCHIVE",self)
+	var soon:=label(base+Vector3(0,4.88,0),"STOP HERE / ARCHIVE FOR REPLAYS",self)
 	soon.pixel_size=.019;soon.no_depth_test=true
 	var snow:=CPUParticles3D.new()
 	snow.position=base+Vector3.UP*6

@@ -4,6 +4,10 @@ var game:Node
 var opener:Button
 var tough:=false
 var busy:=false
+const Save=preload("res://scripts/campaign_save.gd")
+const Career=preload("res://scripts/career_state.gd")
+var winter_save_failed:=false
+var winter_paid:=false
 
 func option(label:String,action:Callable=Callable()) -> Button:
 	var item:=Button.new()
@@ -31,8 +35,13 @@ func open() -> void:
 	var close:=option("BACK TO MAIN MENU",back)
 	var winter_best:Dictionary=game.fleet.recovery_records.get("WINTER WONDERLAND",{})
 	var winter_text:="WINTER WONDERLAND / SLEIGH"
-	if not winter_best.is_empty():winter_text+=" / "+str(winter_best.get("best",""))
-	option(winter_text,begin.bind("winter"))
+	if not winter_best.is_empty():
+		var seconds:=floori(winter_best.get("fastest",0))
+		winter_text+="\n%s   %d:%02d" % [winter_best.get("best",""),seconds/60,seconds%60]
+	if game.career.ledger.seasonal_receipts.has(Career.WINTER_JOB):winter_text+=" / PAID"
+	else:winter_text+=("\n" if winter_best.is_empty() else " / ")+"EARN $%d AT GATE" % Career.WINTER_PAY
+	var winter_row:=option(winter_text,begin.bind("winter"))
+	winter_row.add_theme_font_size_override("font_size",20)
 	var harder:=option("RECOVERY / NORMAL")
 	harder.text="RECOVERY / HARD" if tough else "RECOVERY / NORMAL"
 	harder.pressed.connect(func():
@@ -62,11 +71,16 @@ func open() -> void:
 	elif count==0:add_child(game.text_label("Finish your first shift to unlock replays.",21))
 	close.grab_focus()
 
-func begin(id:String) -> void:
+func enter_winter() -> void:
+	# Free Play and the Archive are always score-only, even before a paid run.
+	begin("winter",game.practice.is_empty() and game.career.ledger.persistent)
+
+func begin(id:String,career_gate:=false) -> void:
 	if busy:return
 	busy=true
 	var state:=preload("res://scripts/career_state.gd").new()
 	state.persistent=false
+	if career_gate:state.money=game.career.ledger.money
 	if id=="4":state.log_signal()
 	if id=="5":state.log_signal();state.log_signal()
 	if id=="audit":
@@ -85,7 +99,7 @@ func begin(id:String) -> void:
 			state.contracts["case_readings"]=3 if id=="signals" else (4 if id=="night" else 6)
 			if id!="signals":state.contracts["relay_decoded"]=true
 			if id=="night":state.contracts["town_hour"]=20.0
-	get_tree().set_meta("practice",{"id":id,"hard":tough and id.is_valid_int()})
+	get_tree().set_meta("practice",{"id":id,"hard":tough and id.is_valid_int(),"career_gate":career_gate and id=="winter"})
 	get_tree().set_meta("seasonal_snapshot",state.snapshot())
 	get_tree().set_meta("start_selected_location",true)
 	get_tree().paused=false
@@ -99,11 +113,37 @@ func leave() -> void:
 	get_tree().paused=false
 	get_tree().reload_current_scene.call_deferred()
 
-func record(receipt:Dictionary) -> void:
+func finish_winter(receipt:Dictionary) -> bool:
+	winter_save_failed=not save_winter(receipt)
+	return not winter_save_failed
+
+func save_winter(receipt:Dictionary) -> bool:
+	if not game.winter or receipt.get("mission")!="WINTER WONDERLAND" or receipt.get("packages")!=8 or not game.cargo.complete:return false
+	if not record(receipt):return false
+	if game.automated_run or not game.practice.get("career_gate",false):return true
+	# The active ledger is a sandbox. Patch only the career's cash and
+	# permanent receipt together, never copy replay state into the story.
+	var ledger:RefCounted=game.career.ledger
+	var file:=ConfigFile.new()
+	if Save.read(file,ledger.path)!=OK:return false
+	var paid:Dictionary=file.get_value("orbs","seasonal_receipts",{})
+	if paid.has(Career.WINTER_JOB):return true
+	var balance:int=file.get_value("profile","money",0)
+	paid[Career.WINTER_JOB]=receipt.duplicate(true)
+	paid[Career.WINTER_JOB]["payment"]=Career.WINTER_PAY
+	file.set_value("orbs","seasonal_receipts",paid)
+	file.set_value("profile","money",balance+Career.WINTER_PAY)
+	if Save.write(file,ledger.path)!=OK:return false
+	winter_paid=true
+	ledger.money=balance+Career.WINTER_PAY
+	return true
+
+func record(receipt:Dictionary) -> bool:
 	# Never copy the replay's receipts, money, deliveries or quest flags.
-	if game.automated_run:return
+	if game.automated_run:return true
 	var cfg:=ConfigFile.new()
-	if preload("res://scripts/campaign_save.gd").read(cfg,game.fleet.path)!=OK:return
+	var loaded:=Save.read(cfg,game.fleet.path)
+	if loaded!=OK and loaded!=ERR_FILE_NOT_FOUND:return false
 	var records:Dictionary=cfg.get_value("progress","recovery_records",{})
 	var best:Dictionary=records.get(receipt.mission,{})
 	var medals:=["BRONZE","SILVER","GOLD"]
@@ -111,4 +151,6 @@ func record(receipt:Dictionary) -> void:
 	best.fastest=minf(best.get("fastest",receipt.seconds),receipt.seconds)
 	records[receipt.mission]=best
 	cfg.set_value("progress","recovery_records",records)
-	if preload("res://scripts/campaign_save.gd").write(cfg,game.fleet.path)!=OK:game.van.notify_driver("Could not save this record.")
+	if Save.write(cfg,game.fleet.path)!=OK:return false
+	game.fleet.recovery_records[receipt.mission]=best
+	return true

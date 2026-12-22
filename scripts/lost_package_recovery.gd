@@ -253,7 +253,9 @@ func advance_dock(delta:float) -> void:
 		phase=Phase.DOCKED
 		cargo.complete=true;van.delivery_complete=true
 		lock_vehicle()
-		if harvest:
+		if winter_job:
+			if not game.archive.finish_winter(receipt):return
+		elif harvest:
 			var awarded:bool=game.seasonal.ledger.complete_farm_job(receipt)
 			game.incident.state="harvest_orb" if awarded else "harvest_report"
 		else:
@@ -264,7 +266,8 @@ func advance_dock(delta:float) -> void:
 			else:
 				if dispatch:dispatch.completed()
 				game.fleet.award(receipt)
-		if not game.practice.is_empty():game.archive.record(receipt)
+		if not winter_job and not game.practice.is_empty() and not game.archive.record(receipt):
+			game.van.notify_driver("Could not save this record.")
 		game.gameplay_feedback.completed()
 		if capture:capture_frame()
 		return
